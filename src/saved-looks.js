@@ -1,3 +1,5 @@
+import {createLookPreview} from './look-preview.js?v=782b2166f8e1';
+
 const lookKey='ink-saved-looks-v1';
 const games={spl3:'喷3',raiders:'涂击队'};
 
@@ -16,7 +18,7 @@ function savedLooks(){
     typeof row.state==='object' && !Array.isArray(row.state)):[];
 }
 
-export function mountSavedLooks(trigger,{current,apply,game}){
+export function mountSavedLooks(trigger,{current,apply,game,previewAssets}){
   const dialog=document.createElement('dialog');
   dialog.className='saved-looks';
   dialog.id='saved-looks';
@@ -24,29 +26,53 @@ export function mountSavedLooks(trigger,{current,apply,game}){
   dialog.innerHTML=`
     <header><h2 id="saved-looks-title">我的搭配</h2>
       <button type="button" class="looks-close" aria-label="关闭我的搭配">×</button></header>
-    <form class="looks-save">
-      <input name="lookName" aria-label="搭配名称" maxlength="32" autocomplete="off">
-      <button type="submit">保存当前搭配</button>
-    </form>
-    <p class="looks-empty">还没有保存的搭配。</p>
-    <ul></ul>
-    <p role="status" class="looks-status"></p>`;
+    <div class="looks-layout">
+      <figure class="looks-preview">
+        <div class="looks-stage"><p role="status"></p></div>
+        <figcaption><span></span><button type="button" class="looks-current" hidden>看当前</button></figcaption>
+      </figure>
+      <div class="looks-library">
+        <form class="looks-save">
+          <input name="lookName" aria-label="搭配名称" maxlength="32" autocomplete="off">
+          <button type="submit">保存当前搭配</button>
+        </form>
+        <p class="looks-empty">还没有保存的搭配。</p>
+        <ul></ul>
+        <p role="status" class="looks-status"></p>
+      </div>
+    </div>`;
   document.body.append(dialog);
   const form=dialog.querySelector('form'), field=form.elements.lookName;
   const saveButton=form.querySelector('button'), list=dialog.querySelector('ul');
   const close=dialog.querySelector('.looks-close'), status=dialog.querySelector('.looks-status');
   const empty=dialog.querySelector('.looks-empty');
+  const caption=dialog.querySelector('figcaption span'), showCurrent=dialog.querySelector('.looks-current');
+  const preview=createLookPreview(dialog.querySelector('.looks-stage'),previewAssets);
+  let previewId=null;
   const button=(label,onClick)=>{
     const node=document.createElement('button');
     node.type='button';node.textContent=label;node.onclick=onClick;
     return node;
   };
-  function draw(){
-    const rows=savedLooks().filter(row=>!game||row.game===game);
+  const visibleLooks=()=>savedLooks().filter(row=>!game||row.game===game);
+  function selectPreview(look){
+    previewId=look?.id||null;
+    caption.textContent=previewId?look.name:'当前搭配';
+    showCurrent.hidden=!previewId||!current();
+    for(const option of list.querySelectorAll('.looks-option')){
+      option.setAttribute('aria-pressed',String(option.dataset.id===previewId));
+    }
+    preview.show(look);
+  }
+  function draw(rows=visibleLooks()){
+    if(previewId&&!rows.some(row=>row.id===previewId))selectPreview(current()||rows[0]);
     empty.hidden=rows.length>0;
     list.replaceChildren(...rows.map(row=>{
-      const item=document.createElement('li'), name=document.createElement('span');
-      name.textContent=game?row.name:row.name+' · '+games[row.game];
+      const item=document.createElement('li');
+      const name=button(game?row.name:row.name+' · '+games[row.game],()=>selectPreview(row));
+      name.className='looks-option';name.dataset.id=row.id;
+      name.setAttribute('aria-label','预览 '+row.name);
+      name.setAttribute('aria-pressed',String(row.id===previewId));
       const use=button('套用',()=>{dialog.close();apply(row);});
       use.setAttribute('aria-label','套用 '+row.name);
       const remove=button('删除',()=>{
@@ -65,12 +91,16 @@ export function mountSavedLooks(trigger,{current,apply,game}){
   }
   trigger.addEventListener('click',()=>{
     const look=current();
+    const rows=visibleLooks();
     field.value='';field.placeholder=look?.name||'搭配名称';
     field.disabled=saveButton.disabled=!look;
-    status.textContent='';draw();dialog.showModal();close.focus();
+    status.textContent='';dialog.showModal();selectPreview(look||rows[0]);draw(rows);close.focus();
   });
+  showCurrent.onclick=()=>selectPreview(current());
   close.onclick=()=>dialog.close();
-  dialog.addEventListener('close',()=>trigger.focus({preventScroll:true}));
+  dialog.addEventListener('close',()=>{
+    if(!dialog.open){preview.stop();trigger.focus({preventScroll:true});}
+  });
   window.addEventListener('storage',event=>{if(event.key===lookKey&&dialog.open)draw();});
   form.addEventListener('submit',event=>{
     event.preventDefault();
@@ -85,7 +115,7 @@ export function mountSavedLooks(trigger,{current,apply,game}){
     if(!writeStored(lookKey,[record,...rows])){
       status.textContent='搭配保存失败，请检查浏览器的存储设置。';return;
     }
-    field.value='';status.textContent='搭配已保存。';draw();
+    field.value='';status.textContent='搭配已保存。';draw();selectPreview(record);
   });
   trigger.disabled=false;
 }

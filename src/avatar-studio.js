@@ -1,12 +1,25 @@
 import * as THREE from './vendor/three/build/three.module.min.js';
 import {facialControls, portraitCameras, actionCamera, squarePng} from './customizer-portrait.js?v=bd7137f375b1';
-import {mountSavedLooks, readStored, writeStored} from './saved-looks.js?v=49574352130d';
+import {mountSavedLooks, readStored, writeStored} from './saved-looks.js?v=a01836dbe035';
 
 const $ = id => document.getElementById(id);
 const profiles = {
   spl3:{core:'./customizer-spl3-core.js?v=66f4c97fa0d9',catalog:'./catalog/spl3/customizer.json?v=c662621acc70'},
   raiders:{core:'./customizer-core.js?v=29bd5c9b69f2',catalog:'./catalog/raiders/customizer.json?v=afa33936a92f'}
 };
+const catalogs=new Map();
+function loadProfile(game){
+  if(!catalogs.has(game)){
+    const profile=profiles[game];
+    const pending=Promise.all([
+      import(profile.core),
+      fetch(profile.catalog).then(response=>{if(!response.ok)throw Error();return response.json();})
+    ]).then(([core,data])=>({core,catalog:core.expandCatalog?core.expandCatalog(data):data}))
+      .catch(error=>{catalogs.delete(game);throw error;});
+    catalogs.set(game,pending);
+  }
+  return catalogs.get(game);
+}
 const modeNames={head:'正脸',bust:'半身',free:'自由'};
 const faceNames=['neutral','smile','pout','brow'];
 const defaults={yaw:0,pitch:0,zoom:1,panX:0,panY:0};
@@ -250,10 +263,9 @@ async function loadGame(nextGame,{look,source}={}){
   $('actor').inert=$('wear').inert=true;$('game').value=game;
   status('正在加载搭配目录…');
   try{
-    const profile=profiles[game];
-    const [engine,data]=await Promise.all([import(profile.core),fetch(profile.catalog).then(r=>{if(!r.ok)throw Error();return r.json();})]);
+    const loaded=await loadProfile(game);
     if(ticket!==modelTicket)return;
-    core=engine;catalog=engine.expandCatalog ? engine.expandCatalog(data) : data;
+    ({core,catalog}=loaded);
     const restored=look||(useSource?source.state:draft.state);
     let initial=core.restoreSkinSave(restored||read(game+'-character-v1'))||core.DEFAULTS;
     if(!fromCustomizer&&!restored&&Number.isInteger(recipe.actor)&&((recipe.actor>=4)===(game==='raiders'))){
@@ -392,6 +404,7 @@ function init(){
 }
 mountSavedLooks($('open-looks'),{
   current:()=>state?{game,state,name:(game==='spl3'?catalog.clothes:catalog.outfits).find(item=>item.id===state.outfit)?.name}:null,
+  previewAssets:loadProfile,
   apply:look=>look.game===game&&state?change(look.state):loadGame(look.game,{look:look.state})
 });
 window.addEventListener('pagehide',()=>{if(raf)persistDraft();});
