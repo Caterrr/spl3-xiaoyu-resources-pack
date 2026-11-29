@@ -165,6 +165,7 @@ html[data-game=spl3] [data-edition=spl3],html[data-game=raiders] [data-edition=r
 @media(max-width:760px) and (min-height:620px) {
   .customizer-layout {--mobile-preview:clamp(200px,35svh,390px)}
   .preview-surface {position:sticky;top:0;z-index:6;background:var(--editor-bg)}
+  .identity-toolbar:has(.identity-picker[data-open=true]) {z-index:7}
   .character-stage {height:var(--mobile-preview)}
   .tab-toolbar {top:calc(var(--mobile-preview) + 50px)}
   .editor-panel :is(button,select,input) {scroll-margin-top:calc(var(--mobile-preview) + 102px)}
