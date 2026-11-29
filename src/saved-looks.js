@@ -18,7 +18,7 @@ function savedLooks(){
     typeof row.state==='object' && !Array.isArray(row.state)):[];
 }
 
-export function mountSavedLooks(trigger,{current,apply,game,previewAssets}){
+export function mountSavedLooks(trigger,{current,apply,game,previewAssets,applyLabel='套用'}){
   const dialog=document.createElement('dialog');
   dialog.className='saved-looks';
   dialog.id='saved-looks';
@@ -73,8 +73,8 @@ export function mountSavedLooks(trigger,{current,apply,game,previewAssets}){
       name.className='looks-option';name.dataset.id=row.id;
       name.setAttribute('aria-label','预览 '+row.name);
       name.setAttribute('aria-pressed',String(row.id===previewId));
-      const use=button('套用',()=>{dialog.close();apply(row);});
-      use.setAttribute('aria-label','套用 '+row.name);
+      const use=button(applyLabel,()=>{dialog.close();apply(row);});
+      use.setAttribute('aria-label',applyLabel+' '+row.name);
       const remove=button('删除',()=>{
         if(writeStored(lookKey,savedLooks().filter(look=>look.id!==row.id))){
           const index=rows.indexOf(row);

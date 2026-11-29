@@ -1,6 +1,6 @@
 import * as THREE from './vendor/three/build/three.module.min.js';
 import {facialControls, portraitCameras, actionCamera, squarePng} from './customizer-portrait.js?v=bd7137f375b1';
-import {mountSavedLooks, readStored, writeStored} from './saved-looks.js?v=a01836dbe035';
+import {mountSavedLooks, readStored, writeStored} from './saved-looks.js?v=00032fc727c1';
 
 const $ = id => document.getElementById(id);
 const profiles = {
@@ -63,9 +63,12 @@ let stageWidth=0,stageHeight=0,edge=0,raf=0;
 const display=new THREE.OrthographicCamera();
 const drafts=new Map();
 const draftKey=game=>projectKey+'-'+game;
+function photoSettings(){
+  return {mode,face,pose,paper,camera:{...settings}};
+}
 function persistDraft(){
   if(!state)return;
-  const draft={game,state,mode,face,pose,paper,camera:{...settings},editorSource,editorPose};
+  const draft={game,state,...photoSettings(),editorSource,editorPose};
   drafts.set(game,draft);
   writeStored(draftKey(game),draft);
   writeStored(projectKey,draft);
@@ -224,10 +227,10 @@ function showActor(){
   $('ink').value=state.color;$('skin').value=state.skinColor;
   chooseSwatch($('eyes'),catalog.eyes.map((x,i)=>({label:x.name,color:x.color,value:i})),state.eye,value=>change({eye:value}));
 }
-function change(patch){
+function change(patch,{replace=false}={}){
   if(!core||!catalog||!state)return;
   const prev=state;
-  state=core.normalize({...state,...patch},catalog);persistDraft();
+  state=core.normalize(replace?patch:{...state,...patch},catalog);persistDraft();
   const structure=['species','gender','hair','brow','outfit','bottom','headgear','shoes'].some(key=>prev[key]!==state[key]);
   if(structure){
     const galleryParent=document.activeElement?.closest('.choices');
@@ -242,11 +245,11 @@ function change(patch){
     if(prev.skinColor!==state.skinColor||prev.skinPreset!==state.skinPreset)core.setSkinColor(model.skin,state.skinColor,state.skinPreset);
     model.state={...state};present();
   }
-  if('eye' in patch)for(const b of $('eyes').children)pressed(b,Number(b.dataset.value)===state.eye);
-  if('color' in patch)$('ink').value=state.color;
-  if('skinColor' in patch)$('skin').value=state.skinColor;
+  if(prev.eye!==state.eye)for(const b of $('eyes').children)pressed(b,Number(b.dataset.value)===state.eye);
+  if(prev.color!==state.color)$('ink').value=state.color;
+  if(prev.skinColor!==state.skinColor)$('skin').value=state.skinColor;
 }
-async function loadGame(nextGame,{look,source}={}){
+async function loadGame(nextGame,{look,source,frame}={}){
   persistDraft();
   game=nextGame;const ticket=++modelTicket;
   ++poseTicket;state=catalog=core=null;built=ready=false;actionState();
@@ -259,7 +262,7 @@ async function loadGame(nextGame,{look,source}={}){
   const useSource=signature&&(!draft.state||changedAppearance||changedPose);
   editorSource=signature||draft.editorSource||null;
   editorPose=selectedPose||(changedAppearance?null:draft.editorPose)||null;
-  frameFromDraft(useSource?{...draft,pose:selectedPose||'stand',mode:selectedPose?'free':'head'}:draft);
+  frameFromDraft(frame||(useSource?{...draft,pose:selectedPose||'stand',mode:selectedPose?'free':'head'}:draft));
   $('actor').inert=$('wear').inert=true;$('game').value=game;
   status('正在加载搭配目录…');
   try{
@@ -277,7 +280,7 @@ async function loadGame(nextGame,{look,source}={}){
     pickPoseOptions();showActor();showGallery();$('actor').inert=$('wear').inert=false;
     persistDraft();
     await build();
-  }catch{if(ticket===modelTicket)status('搭配目录加载失败。',()=>loadGame(game,{look,source}));}
+  }catch{if(ticket===modelTicket)status('搭配目录加载失败。',()=>loadGame(game,{look,source,frame}));}
 }
 function updatePaper(color){
   paper=color;$('background').value=color;
@@ -405,7 +408,11 @@ function init(){
 mountSavedLooks($('open-looks'),{
   current:()=>state?{game,state,name:(game==='spl3'?catalog.clothes:catalog.outfits).find(item=>item.id===state.outfit)?.name}:null,
   previewAssets:loadProfile,
-  apply:look=>look.game===game&&state?change(look.state):loadGame(look.game,{look:look.state})
+  applyLabel:'套用到头像',
+  apply:look=>{
+    if(look.game===game&&state)change(core.restoreSkinSave(look.state),{replace:true});
+    else loadGame(look.game,{look:look.state,frame:photoSettings()});
+  }
 });
 window.addEventListener('pagehide',()=>{if(raf)persistDraft();});
 init();
