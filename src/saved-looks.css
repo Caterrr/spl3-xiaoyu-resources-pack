@@ -1,0 +1,74 @@
+.looks-trigger {
+  font: inherit;
+  white-space: nowrap;
+  color: inherit;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 99px;
+  background: #242424;
+  cursor: pointer;
+}
+
+.looks-trigger:hover:enabled { background: #303030; }
+.looks-trigger:disabled { opacity: .45; cursor: default; }
+.studio-bar .looks-trigger { justify-self: end; font-size: 14px; }
+
+.saved-looks {
+  color-scheme: dark;
+  box-sizing: border-box;
+  width: min(440px, calc(100% - 28px));
+  max-height: min(620px, calc(100svh - 28px));
+  padding: 20px;
+  border: 1px solid #414141;
+  border-radius: 16px;
+  background: #1a1a1a;
+  color: #f5f4f2;
+}
+
+.saved-looks::backdrop { background: rgb(0 0 0 / .66); }
+.saved-looks :is(header, form, li) { display: flex; align-items: center; gap: 8px; }
+.saved-looks header { justify-content: space-between; margin-bottom: 12px; }
+.saved-looks h2 { margin: 0; font-size: 20px; }
+.saved-looks form { margin: 0; }
+.saved-looks input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid #505050;
+  border-radius: 8px;
+  background: #242424;
+  color: inherit;
+  font: inherit;
+}
+.saved-looks button {
+  flex: none;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: #303030;
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.saved-looks button:hover:enabled { background: #444; }
+.saved-looks button:disabled { opacity: .45; cursor: default; }
+.saved-looks button[type="submit"] { background: #ff692d; color: #15110e; font-weight: 700; }
+.saved-looks button[type="submit"]:hover:enabled { background: #ff8856; }
+.saved-looks :focus-visible { outline: 2px solid #ff692d; outline-offset: 2px; }
+.saved-looks .looks-close { min-width: 44px; font-size: 22px; }
+.saved-looks .looks-remove { background: transparent; color: #bfbcba; }
+.saved-looks ul { list-style: none; padding: 0; margin: 0; }
+.saved-looks li { min-height: 52px; padding-block: 4px; border-bottom: 1px solid #353535; }
+.saved-looks li span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.saved-looks :is(.looks-empty, .looks-status) { color: #bfbcba; font-size: 14px; margin: 12px 0 0; }
+.saved-looks .looks-status:empty { display: none; }
+
+@media (max-width: 480px) {
+  .looks-trigger { padding-inline: 9px; }
+  .studio-bar .looks-trigger { font-size: 13px; }
+  .saved-looks { padding: 14px; }
+}

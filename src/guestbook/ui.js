@@ -10,7 +10,7 @@ export function mountBoard(root, {api,avatarURL,store,refresh=true}) {
   let drafts=read('ink-board-drafts',{}), target=read('ink-board-target',null);
   let avatar=store.getItem('ink-board-avatar') || '', busy=false, loading=false;
   let entries=[], next=null, serial=0, syncVersion=0;
-  const expanded=new Map(), likeBusy=new Set();
+  const threads=new Map(), threadErrors=new Set(), likeBusy=new Set();
   let confirming=null, removing=null, pinBusy=false;
   const make=(tag,cls,value)=>{const node=document.createElement(tag);if(cls)node.className=cls;if(value!=null)node.textContent=value;return node;};
   const btn=(cls,label,handler)=>{const b=make('button',cls,label);b.type='button';b.addEventListener('click',handler);return b;};
@@ -119,16 +119,17 @@ export function mountBoard(root, {api,avatarURL,store,refresh=true}) {
       if(row.thread){
         const root=entries.find(item=>item.id===row.thread);
         if(root)root.replies=Math.max(0,root.replies-1);
-        const open=expanded.get(row.thread);
-        if(open) {
-          open.items=open.items.filter(item=>item.id!==row.id);
-          for(const item of open.items)if(item.parent===row.id)item.target=null;
+        const thread=threads.get(row.thread);
+        if(thread) {
+          const remaining=thread.filter(item=>item.id!==row.id);
+          for(const item of remaining)if(item.parent===row.id)item.target=null;
+          threads.set(row.thread,remaining);
         }
         if(root?.deleted && !root.replies)entries=entries.filter(item=>item!==root);
       } else if(row.replies) {
         Object.assign(row,{deleted:true,canDelete:false,canPin:false,pinOrder:0,author:'',body:'',avatar:'removed',likes:0,liked:false});
       } else entries=entries.filter(item=>item.id!==row.id);
-      if(!entries.some(item=>item.id===(row.thread||row.id)))expanded.delete(row.thread||row.id);
+      if(!entries.some(item=>item.id===(row.thread||row.id)))threads.delete(row.thread||row.id);
       status.textContent='已删除。';
       listStatus.textContent=entries.length?'':'还没有留言。';
     } catch(error){status.textContent=error.message;listStatus.textContent=error.message;}
@@ -204,23 +205,11 @@ export function mountBoard(root, {api,avatarURL,store,refresh=true}) {
     }
     el.append(actions);
     if(!nested && row.replies) {
-      const thread=expanded.get(row.id);
-      const toggle=btn('gb-thread-toggle',thread?'收起回复':'查看 '+row.replies+' 条回复',async()=>{
-        if(expanded.has(row.id)) {expanded.delete(row.id);++syncVersion;render();return;}
-        toggle.disabled=true;
-        try {expanded.set(row.id,await api('messages?thread='+row.id));++syncVersion;render();}
-        catch (e) {listStatus.textContent=e.message;toggle.disabled=false;}
-      });
-      toggle.setAttribute('aria-expanded',String(!!thread));actions.append(toggle);
-      if(thread) {
+      const thread=threads.get(row.id);
+      if(thread?.length || threadErrors.has(row.id)) {
         const kids=make('section','gb-replies');kids.setAttribute('aria-label','回复');
-        for(const item of thread.items)kids.append(article(item,true));
-        if(thread.next)kids.append(btn('gb-more','更多回复',async e=>{
-          e.currentTarget.disabled=true;
-          try { const page=await api('messages?thread='+row.id+'&cursor='+thread.next);thread.items.push(...page.items);thread.next=page.next; }
-          catch(err){listStatus.textContent=err.message;}
-          ++syncVersion;render();
-        }));
+        for(const item of thread||[])kids.append(article(item,true));
+        if(threadErrors.has(row.id))kids.append(btn('gb-more','重试加载回复',()=>load()));
         el.append(kids);
       }
     }
@@ -231,7 +220,19 @@ export function mountBoard(root, {api,avatarURL,store,refresh=true}) {
     feed.replaceChildren(...entries.map(row=>article(row)));more.hidden=!next;
     if(ref && action)feed.querySelector('[data-id="'+ref+'"] [data-action="'+action+'"]')?.focus({preventScroll:true});
   }
-  async function load(append=false,quiet=false) {
+  async function loadThread(id){
+    const path='messages?thread='+id;
+    const items=new Map();
+    let cursor=null;
+    do{
+      const page=await api(path+(cursor?'&cursor='+encodeURIComponent(cursor):''));
+      for(const item of page.items)items.set(item.id,item);
+      if(page.next&&page.next===cursor)throw Error('回复分页加载失败。');
+      cursor=page.next;
+    }while(cursor);
+    return [...items.values()];
+  }
+  async function load(append=false,quiet=false,refreshThreads=false) {
     if(loading && (append||quiet))return;
     const run=++serial, version=syncVersion;loading=true;more.disabled=true;
     try {
@@ -242,23 +243,32 @@ export function mountBoard(root, {api,avatarURL,store,refresh=true}) {
           const extra=await api('messages?cursor='+page.next);
           page.items.push(...extra.items);page.next=extra.next;
         }
-        const threads=await Promise.all([...expanded].map(async ([id,old])=>{
-          const fresh=await api('messages?thread='+id);
-          while(fresh.next && fresh.items.length<old.items.length) {
-            const part=await api('messages?thread='+id+'&cursor='+fresh.next);
-            fresh.items.push(...part.items);fresh.next=part.next;
-          }
-          return [id,fresh];
-        }));
         if(run!==serial || version!==syncVersion || likeBusy.size || pinBusy || busy)return;
-        const changed=threads.some(([id,data])=>JSON.stringify(data)!==JSON.stringify(expanded.get(id)));
-        if(!changed && JSON.stringify(page.items)===JSON.stringify(entries) && page.next===next)return;
-        for(const [id,data] of threads)expanded.set(id,data);
       }
       const merged=append?[...entries,...page.items]:page.items;
-      entries=[...new Map(merged.map(item=>[item.id,item])).values()].sort(feedOrder);
+      const rows=[...new Map(merged.map(item=>[item.id,item])).values()].sort(feedOrder);
+      const changed=JSON.stringify(rows)!==JSON.stringify(entries)||page.next!==next;
+      if(changed)entries=rows;
       next=page.next;
-      listStatus.textContent=entries.length?'':'还没有留言。';render();
+      const active=new Set(entries.filter(row=>row.replies).map(row=>row.id));
+      for(const id of threads.keys())if(!active.has(id))threads.delete(id);
+      for(const id of threadErrors)if(!active.has(id))threadErrors.delete(id);
+      listStatus.textContent=entries.length?'':'还没有留言。';
+      if(changed||!quiet)render();
+      const pending=entries.filter(row=>row.replies&&(refreshThreads||threads.get(row.id)?.length!==row.replies));
+      const results=await Promise.allSettled(pending.map(row=>loadThread(row.id)));
+      if(run!==serial||version!==syncVersion)return;
+      let update=false;
+      for(const [index,result] of results.entries()){
+        const id=pending[index].id;
+        if(result.status==='fulfilled'){
+          if(threadErrors.delete(id)||JSON.stringify(result.value)!==JSON.stringify(threads.get(id)))update=true;
+          threads.set(id,result.value);
+        }else if(!threads.has(id)&&!threadErrors.has(id)){
+          threadErrors.add(id);update=true;
+        }
+      }
+      if(update)render();
     } catch(err) {
       if(run!==serial || quiet)return;
       listStatus.replaceChildren(document.createTextNode(err.message+' '),btn('','重试',()=>load(append)));
@@ -279,7 +289,7 @@ export function mountBoard(root, {api,avatarURL,store,refresh=true}) {
     const signature=JSON.stringify([author,text,photoFingerprint(avatar),dest?.id||null]);
     const ticket=signature===draft.signature?draft.ticket:random();
     drafts[key]={body:body.value,ticket,signature};write('ink-board-drafts',drafts);
-    busy=true;send.disabled=true;status.textContent='正在发送…';
+    busy=true;++syncVersion;send.disabled=true;status.textContent='正在发送…';
     let sent=false;
     try {
       const result=await api('messages','POST',{author,body:text,avatar,parent:dest?.id||null,ticket});
@@ -289,14 +299,10 @@ export function mountBoard(root, {api,avatarURL,store,refresh=true}) {
       if(target===dest) {target=null;write('ink-board-target',target);showTarget();}
       status.textContent=dest?'回复已发送。':'留言已发送。';
       if(dest) {
-        const pages=await api('messages?thread='+dest.thread);
-        while(pages.next && !pages.items.some(item=>item.id===result.id)) {
-          const page=await api('messages?thread='+dest.thread+'&cursor='+pages.next);
-          pages.items.push(...page.items);pages.next=page.next;
-        }
-        expanded.set(dest.thread,pages);
+        const replies=await loadThread(dest.thread);
+        threads.set(dest.thread,replies);threadErrors.delete(dest.thread);
         const row=entries.find(item=>item.id===dest.thread);
-        if(row){row.replies=Math.max(row.replies+1,pages.items.length);render();}
+        if(row){row.replies=Math.max(row.replies+(replies.some(item=>item.id===result.id)?0:1),replies.length);render();}
         else await load();
       } else {await load();}
     } catch(err) {status.textContent=sent?'已发送，稍后刷新可查看。':err.message;}
@@ -305,7 +311,7 @@ export function mountBoard(root, {api,avatarURL,store,refresh=true}) {
   more.addEventListener('click',()=>load(true));
   load();
   if(refresh) {
-    const update=()=>{if(!document.hidden&&!busy&&!likeBusy.size&&!pinBusy&&confirming===null)load(false,true);};
-    window.addEventListener('focus',update);window.setInterval(update,20000);
+    const update=refreshThreads=>{if(!document.hidden&&!busy&&!likeBusy.size&&!pinBusy&&confirming===null)load(false,true,refreshThreads);};
+    window.addEventListener('focus',()=>update(true));window.setInterval(update,20000);
   }
 }

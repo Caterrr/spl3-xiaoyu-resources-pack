@@ -2,6 +2,7 @@ import {captureTransparentPng} from '../customizer-png.js?v=b7b45e1e3bf5';
 import * as THREE from '../vendor/three/build/three.module.min.js';
 import {OrbitControls} from '../vendor/three/examples/jsm/controls/OrbitControls.js';
 import {setupPosePanel} from '../customizer-pose-menu.js?v=a9f289512a99';
+import {mountSavedLooks} from '../saved-looks.js?v=49574352130d';
 const gameKey=new URLSearchParams(location.search).get('game')==='spl3'?'spl3':'raiders';
 const gameName=gameKey==='spl3'?'喷3':'涂击队';
 import {profiles} from './customizer-profiles.js?v=1c057120481d';
@@ -240,6 +241,11 @@ async function init(){
     controls.addEventListener('start',()=>{if(poseFrame){cancelPoseMotion();setPreviewPose(model,poseData);render();}});
     new ResizeObserver(()=>{const r=stage.getBoundingClientRect();camera.aspect=r.width/r.height;camera.updateProjectionMatrix();renderer.setSize(r.width,r.height,false);fitCamera();}).observe(stage);
     fitCamera(true);hairChoices();browChoices();outfitChoices();
+    mountSavedLooks($('#open-looks'),{
+      game:gameKey,
+      current:()=>({game:gameKey,state,name:(gameKey==='spl3'?catalog.clothes:catalog.outfits).find(item=>item.id===state.outfit)?.name}),
+      apply:look=>change(restoreSkinSave(look.state)||look.state)
+    });
     swatches($('#hair-swatches'),['#ff5d1c','#f5cc26','#a5d83d','#25b89a','#3587ed','#6147d4','#b546da','#ef68ae','#eeeeee','#222222'].map(x=>({id:x,color:x,name:x})),color=>change({color}));
     swatches($('#eye-swatches'),catalog.eyes.map((x,i)=>({...x,id:String(i)})),eye=>change({eye:Number(eye)}));sync();
     for(const input of document.querySelectorAll('.identity-options input'))input.addEventListener('change',()=>{if(input.checked)change({[input.name]:input.value});});

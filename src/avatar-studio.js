@@ -1,5 +1,6 @@
 import * as THREE from './vendor/three/build/three.module.min.js';
 import {facialControls, portraitCameras, actionCamera, squarePng} from './customizer-portrait.js?v=bd7137f375b1';
+import {mountSavedLooks, readStored, writeStored} from './saved-looks.js?v=49574352130d';
 
 const $ = id => document.getElementById(id);
 const profiles = {
@@ -16,44 +17,57 @@ const projectKey='ink-board-portrait-project';
 const hex=color=>/^#[a-f0-9]{6}$/i.test(color||'');
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 function read(key,session=false) {
-  try {return JSON.parse((session?sessionStorage:localStorage).getItem(key));} catch {return null;}
+  try {return readStored(key,session?sessionStorage:localStorage);} catch {return null;}
 }
 const params=new URLSearchParams(location.search);
 const from=params.get('from');
 const fromCustomizer=from==='customizer'||from==='preview';
-const saved=read(projectKey)||{};
+const lastDraft=read(projectKey)||{};
 const recipe=read('ink-board-recipe')||{};
-const source=fromCustomizer?read('ink-studio-source',true):null;
 const originGame=params.get('game')==='raiders'?'raiders':'spl3';
-const gameValue=fromCustomizer?originGame:(saved.game || (recipe.actor>=4?'raiders':'spl3'));
+function takeSource(){
+  if(!fromCustomizer)return null;
+  const item=read('ink-studio-source',true);
+  try{sessionStorage.removeItem('ink-studio-source');}catch{}
+  return item?.game===originGame&&item.state?item:null;
+}
+const source=takeSource();
+const gameValue=source?.game||lastDraft.game||(fromCustomizer?originGame:recipe.actor>=4?'raiders':'spl3');
 let game=gameValue==='raiders'?'raiders':'spl3';
 const boardURL='./guestbook.html?compose=1'+(location.hash==='#author'?'#author':'');
 $('back').href=boardURL;
 if(fromCustomizer){
-  $('back').href=(from==='preview'?'./studio-preview/':'./')+'customizer.html?game='+game;
+  $('back').href=(from==='preview'?'./studio-preview/':'./')+'customizer.html?game='+originGame;
   $('back').lastChild.textContent=' 返回奇迹鱿鱿';
   $('use').textContent='用于留言';
 }
-let mode=Object.hasOwn(modeNames,saved.mode)?saved.mode:'head';
-let face=faceNames.includes(saved.face)?saved.face:(faceNames[recipe.face]||'neutral');
-let paper=hex(saved.paper)?saved.paper:(hex(recipe.paper)?recipe.paper:paperColors[0][1]);
-let pose=saved.pose || 'stand';
-if(fromCustomizer && source?.game===game){
-  pose=source.pose && source.pose!=='rest'?source.pose:'stand';
-  mode=pose==='stand'?'head':'free';
-}
+let mode='head',face='neutral',paper=paperColors[0][1],pose='stand',editorSource=null,editorPose=null;
 const settings={...defaults};
-for(const [key,min,max] of [['yaw',-180,180],['pitch',-75,75],['zoom',.5,2.5],['panX',-1,1],['panY',-1,1]]){
-  if(Number.isFinite(saved.camera?.[key]))settings[key]=clamp(saved.camera[key],min,max);
-}
 let activePanel='camera',feature='hair',gear='clothes';
 let renderer,scene,model,core,catalog,state,bases,applyFace,shot;
 let modelTicket=0,poseTicket=0,built=false,ready=false,saving=false,retryAction;
 let stageWidth=0,stageHeight=0,edge=0,raf=0;
 const display=new THREE.OrthographicCamera();
-const states={};
-if(saved.state && Object.hasOwn(profiles,saved.game))states[saved.game]=saved.state;
-if(source?.game===game && source.state)states[game]=source.state;
+const drafts=new Map();
+const draftKey=game=>projectKey+'-'+game;
+function persistDraft(){
+  if(!state)return;
+  const draft={game,state,mode,face,pose,paper,camera:{...settings},editorSource,editorPose};
+  drafts.set(game,draft);
+  writeStored(draftKey(game),draft);
+  writeStored(projectKey,draft);
+}
+function frameFromDraft(draft){
+  mode=Object.hasOwn(modeNames,draft.mode)?draft.mode:'head';
+  face=faceNames.includes(draft.face)?draft.face:(faceNames[recipe.face]||'neutral');
+  pose=draft.pose||'stand';
+  Object.assign(settings,defaults);
+  for(const [key,min,max] of [['yaw',-180,180],['pitch',-75,75],['zoom',.5,2.5],['panX',-1,1],['panY',-1,1]]){
+    if(Number.isFinite(draft.camera?.[key]))settings[key]=clamp(draft.camera[key],min,max);
+  }
+  updatePaper(hex(draft.paper)?draft.paper:(hex(recipe.paper)?recipe.paper:paperColors[0][1]));
+  showModes();
+}
 function pressed(element,value){element.setAttribute('aria-pressed',String(value));}
 function buttons(selector,attr,value){for(const button of document.querySelectorAll(selector))pressed(button,button.dataset[attr]===value);}
 function actionState(){for(const id of ['use','save'])$(id).disabled=!ready||saving;}
@@ -78,7 +92,7 @@ function updateShot(){
   present();
 }
 function scheduleShot(){
-  if(!raf)raf=requestAnimationFrame(()=>{raf=0;updateShot();});
+  if(!raf)raf=requestAnimationFrame(()=>{raf=0;persistDraft();updateShot();});
 }
 function resize(){
   const stage=$('stage');
@@ -200,7 +214,7 @@ function showActor(){
 function change(patch){
   if(!core||!catalog||!state)return;
   const prev=state;
-  state=core.normalize({...state,...patch},catalog);states[game]=state;
+  state=core.normalize({...state,...patch},catalog);persistDraft();
   const structure=['species','gender','hair','brow','outfit','bottom','headgear','shoes'].some(key=>prev[key]!==state[key]);
   if(structure){
     const galleryParent=document.activeElement?.closest('.choices');
@@ -216,11 +230,23 @@ function change(patch){
     model.state={...state};present();
   }
   if('eye' in patch)for(const b of $('eyes').children)pressed(b,Number(b.dataset.value)===state.eye);
+  if('color' in patch)$('ink').value=state.color;
+  if('skinColor' in patch)$('skin').value=state.skinColor;
 }
-async function loadGame(nextGame){
-  if(state)states[game]=state;
+async function loadGame(nextGame,{look,source}={}){
+  persistDraft();
   game=nextGame;const ticket=++modelTicket;
   ++poseTicket;state=catalog=core=null;built=ready=false;actionState();
+  const draft=drafts.get(game)||read(draftKey(game))||(lastDraft.game===game?lastDraft:{});
+  const signature=source?.state?JSON.stringify(source.state):null;
+  const selectedPose=source?.pose&&source.pose!=='rest'?source.pose:null;
+  // Reopening the studio with the same editor selection resumes the studio draft.
+  const changedAppearance=signature&&draft.editorSource&&signature!==draft.editorSource;
+  const changedPose=selectedPose&&selectedPose!==draft.editorPose;
+  const useSource=signature&&(!draft.state||changedAppearance||changedPose);
+  editorSource=signature||draft.editorSource||null;
+  editorPose=selectedPose||(changedAppearance?null:draft.editorPose)||null;
+  frameFromDraft(useSource?{...draft,pose:selectedPose||'stand',mode:selectedPose?'free':'head'}:draft);
   $('actor').inert=$('wear').inert=true;$('game').value=game;
   status('正在加载搭配目录…');
   try{
@@ -228,16 +254,18 @@ async function loadGame(nextGame){
     const [engine,data]=await Promise.all([import(profile.core),fetch(profile.catalog).then(r=>{if(!r.ok)throw Error();return r.json();})]);
     if(ticket!==modelTicket)return;
     core=engine;catalog=engine.expandCatalog ? engine.expandCatalog(data) : data;
-    let initial=core.restoreSkinSave(states[game]||read(game+'-character-v1'))||core.DEFAULTS;
-    if(!fromCustomizer&&!saved.state&&Number.isInteger(recipe.actor)&&!states[game]&&((recipe.actor>=4)===(game==='raiders'))){
+    const restored=look||(useSource?source.state:draft.state);
+    let initial=core.restoreSkinSave(restored||read(game+'-character-v1'))||core.DEFAULTS;
+    if(!fromCustomizer&&!restored&&Number.isInteger(recipe.actor)&&((recipe.actor>=4)===(game==='raiders'))){
       initial={...initial,species:recipe.actor%4<2?'squid':'octopus',gender:recipe.actor%2?'male':'female',color:hex(recipe.ink)?recipe.ink:initial.color};
     }
     state=core.normalize(initial,catalog);gear=game==='raiders'?'outfits':'clothes';
     const types=game==='raiders'?['outfits']:['clothes','headgear','bottoms','shoes'];
     $('gear').replaceChildren(...types.map(id=>new Option(gearLabels[id],id)));$('gear').value=gear;
     pickPoseOptions();showActor();showGallery();$('actor').inert=$('wear').inert=false;
+    persistDraft();
     await build();
-  }catch{if(ticket===modelTicket)status('搭配目录加载失败。',()=>loadGame(game));}
+  }catch{if(ticket===modelTicket)status('搭配目录加载失败。',()=>loadGame(game,{look,source}));}
 }
 function updatePaper(color){
   paper=color;$('background').value=color;
@@ -251,10 +279,10 @@ for(const b of document.querySelectorAll('[data-panel]'))b.onclick=()=>{
   showGallery();
 };
 for(const b of document.querySelectorAll('[data-mode]'))b.onclick=()=>{
-  mode=b.dataset.mode;showModes();applyPose();
+  mode=b.dataset.mode;showModes();persistDraft();applyPose();
 };
 for(const b of document.querySelectorAll('[data-face]'))b.onclick=()=>{
-  face=b.dataset.face;showModes();
+  face=b.dataset.face;showModes();persistDraft();
   if(ready){applyFace(face);updateShot();}
 };
 for(const b of document.querySelectorAll('[data-feature]'))b.onclick=()=>{feature=b.dataset.feature;showGallery();};
@@ -263,20 +291,21 @@ for(const id of ['species','gender'])$(id).onchange=()=>change({[id]:$(id).value
 $('ink').oninput=()=>change({color:$('ink').value});
 $('skin').oninput=()=>change({skinColor:$('skin').value,skinPreset:null});
 $('gear').onchange=()=>{gear=$('gear').value;showGallery();};
-$('pose').onchange=()=>{pose=$('pose').value;if(mode==='free')applyPose();};
+$('pose').onchange=()=>{pose=$('pose').value;persistDraft();if(mode==='free')applyPose();};
 $('dice').onclick=()=>{
   if(mode!=='free'||!core)return;
   const choices=core.previewPoses.filter(p=>p.id!==pose);
   if(!choices.length)return;
   pose=choices[Math.floor(Math.random()*choices.length)].id;
-  $('pose').value=pose;applyPose();
+  $('pose').value=pose;persistDraft();applyPose();
 };
 $('center').onclick=()=>{Object.assign(settings,defaults);showModes();scheduleShot();};
 for(const id of ['yaw','pitch','zoom'])$(id).oninput=()=>{
   settings[id]=Number($(id).value);showModes();scheduleShot();
 };
-chooseSwatch($('papers'),paperColors.map(([label,color])=>({label,color,value:color})),paper,updatePaper);
-$('background').oninput=()=>updatePaper($('background').value);
+function changePaper(color){updatePaper(color);persistDraft();}
+chooseSwatch($('papers'),paperColors.map(([label,color])=>({label,color,value:color})),paper,changePaper);
+$('background').oninput=()=>changePaper($('background').value);
 updatePaper(paper);
 function installGestures(canvas){
   const pointers=new Map();
@@ -325,7 +354,7 @@ function useAvatar(){
     }finally{renderer.setDrawingBufferSize(stageWidth,stageHeight,ratio);present();}
     if(!avatar.startsWith('data:image/png;base64,'))throw Error();
     localStorage.setItem('ink-board-avatar',avatar);
-    try{localStorage.setItem(projectKey,JSON.stringify({game,state,mode,face,pose,paper,camera:{...settings}}));}catch{}
+    persistDraft();
     location.replace(boardURL.replace('compose=1','compose=avatar'));
   }catch{
     $('feedback').textContent='头像保存失败，请允许浏览器存储后重试。';saving=false;actionState();
@@ -358,7 +387,12 @@ function init(){
       event.preventDefault();++modelTicket;++poseTicket;built=ready=false;actionState();
       status('三维预览已中断。',()=>location.reload());
     });
-    installGestures(renderer.domElement);new ResizeObserver(resize).observe($('stage'));resize();showModes();loadGame(game);
+    installGestures(renderer.domElement);new ResizeObserver(resize).observe($('stage'));resize();loadGame(game,{source});
   }catch{status('无法打开三维预览，请开启浏览器硬件加速。',()=>location.reload());}
 }
+mountSavedLooks($('open-looks'),{
+  current:()=>state?{game,state,name:(game==='spl3'?catalog.clothes:catalog.outfits).find(item=>item.id===state.outfit)?.name}:null,
+  apply:look=>look.game===game&&state?change(look.state):loadGame(look.game,{look:look.state})
+});
+window.addEventListener('pagehide',()=>{if(raf)persistDraft();});
 init();

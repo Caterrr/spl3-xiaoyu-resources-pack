@@ -1,4 +1,4 @@
-import {mountBoard} from './ui.js?v=ec548f3fa51d';
+import {mountBoard} from './ui.js?v=83a45991e0f5';
 const base=new URL(document.querySelector('meta[name=guestbook-api]').content,document.baseURI);
 const memory=new Map();
 let store;
