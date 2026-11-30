@@ -50,3 +50,15 @@
   .pose-list button:hover:not([aria-pressed=true]) {border-color:#777}
 }
 #free-tools .pose-list {max-height:min(35svh,310px)}
+
+.weapon-picker {margin-top:10px; min-width:0}
+.weapon-picker[hidden] {display:none}
+.weapon-picker summary {cursor:pointer; padding:7px 0; overflow-wrap:anywhere}
+.weapon-options {max-height:min(32svh,265px);overflow:auto;scrollbar-width:thin;padding:4px}
+.weapon-options strong {display:block;margin:8px 0 4px;font-size:13px}
+.weapon-grid {display:grid;grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:5px}
+.weapon-options button {color:inherit;background:#242424;border:2px solid transparent;border-radius:7px}
+.weapon-grid button {width:100%;aspect-ratio:1;min-width:0;padding:2px;overflow:hidden;font-size:10px;overflow-wrap:anywhere}
+.weapon-grid img {width:100%;height:100%;object-fit:contain}
+.weapon-options button[aria-pressed=true] {border-color:var(--editor-active,var(--accent,#ff6a2e))}
+.weapon-options button:focus-visible,.weapon-picker summary:focus-visible {outline:2px solid currentColor}

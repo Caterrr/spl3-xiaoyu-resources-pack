@@ -1,3 +1,4 @@
+import {createWeaponMount} from '../pose-weapons.js?v=eedceeabf9fe';
 import * as THREE from '../vendor/three/build/three.module.min.js';
 import {OrbitControls} from '../vendor/three/examples/jsm/controls/OrbitControls.js';
 import {GLTFLoader} from '../vendor/three/examples/jsm/loaders/GLTFLoader.js';
@@ -188,7 +189,7 @@ export class StudioStage {
     const slot=this.slots.get(id);
     if (!slot) return;
     this.slots.delete(id);
-    slot.controller.abort();
+    slot.controller.abort();slot.weaponMount?.clear();
     if (slot.group) { this.world.remove(slot.group); dispose(slot.group); }
     this.render();
   }
@@ -207,6 +208,7 @@ export class StudioStage {
     const pose=await slot.core.loadPreviewPose(wanted);
     if(this.slots.get(actor.id)!==slot || actor.pose!==wanted)return;
     slot.core.setPreviewPose(slot.model,pose);
+    await slot.weaponMount.set(slot.model,wanted,actor.weapon);
     this.render();
   }
   async load(actor) {
@@ -218,7 +220,7 @@ export class StudioStage {
       if (actor.kind==='character') {
         const {core,catalog}=await characterSource(actor.game);
         if(this.slots.get(actor.id)!==slot)return;
-        slot.core=core;
+        slot.core=core;slot.weaponMount=createWeaponMount();
         slot.model=await core.assemble(catalog,core.normalize(actor.look,catalog));
         object=slot.model.character;
       } else {

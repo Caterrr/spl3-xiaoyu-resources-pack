@@ -1,5 +1,6 @@
+import {compatibleWeapon} from '../pose-weapons.js?v=eedceeabf9fe';
 import {loadingFailure} from '../loading-failure.js?v=69a02a24ac31';
-import {StudioStage,characterSource,dimensions,paintBackground} from './studio-stage.js';
+import {StudioStage,characterSource,dimensions,paintBackground} from './studio-stage.js?v=19b774efc1b6';
 import {actor,project,records,writeProject,lightPresets,handoff,handoffURL} from './studio-store.js';
 
 const el=id=>document.getElementById(id);
@@ -58,9 +59,9 @@ function rememberProject() {
   url.searchParams.set('project',current.id);url.hash='';
   history.replaceState(null,'',url);
 }
-function character(game,look=null,pose='rest') {
+function character(game,look=null,pose='rest',weapon='') {
   if(!look){try{look=JSON.parse(remembered('studio-preview-'+game+'-character-v1')||remembered(game+'-character-v1'));}catch{}}
-  return {kind:'character',game,look:look||{},pose:pose||'rest'};
+  return {kind:'character',game,look:look||{},pose:pose||'rest',weapon:compatibleWeapon(pose,weapon)};
 }
 function loadStatus(){
   el('retry').hidden=failures.size===0;
@@ -229,16 +230,16 @@ async function start(){
   const game=Object.hasOwn(gameNames,data?.game)?data.game:entryGame;
   if(editId && p){
     const a=p.actors.find(item=>item.id===editId && item.kind==='character' && item.game===game);
-    if(a){a.look=data.state;a.pose=data.pose||'rest';p.selected=a.id;}
+    if(a){a.look=data.state;a.pose=data.pose||'rest';a.weapon=compatibleWeapon(a.pose,data.weapon);p.selected=a.id;}
   }else if(data?.state && p){
-    const same=p.actors.find(a=>a.kind==='character' && a.game===game && a.pose===(data.pose||'rest') && JSON.stringify(a.look)===JSON.stringify(data.state));
+    const same=p.actors.find(a=>a.kind==='character' && a.game===game && a.pose===(data.pose||'rest') && (a.weapon||'')===(data.weapon||'') && JSON.stringify(a.look)===JSON.stringify(data.state));
     if(same)p.selected=same.id;
     else{
-      const a=actor(character(game,data.state,data.pose),p.actors.length);
+      const a=actor(character(game,data.state,data.pose,data.weapon),p.actors.length);
       p.actors.push(a);p.selected=a.id;p.camera=null;
     }
   }
-  if(!p)p=project('我的摄影棚',actor(character(game,data?.state,data?.pose),0));
+  if(!p)p=project('我的摄影棚',actor(character(game,data?.state,data?.pose,data?.weapon),0));
   if(!projectId || !p.revision || data){
     const written=await writeProject(p,p.revision);
     p.id=written.id;p.name=written.name;p.revision=written.revision;
@@ -250,13 +251,13 @@ el('actors').onchange=()=>{current.selected=el('actors').value;drawActors();chan
 el('pose').onchange=safe(async()=>{
   const a=selected();if(!a)return;
   const old=a.pose, next=el('pose').value;a.pose=next;
-  try{await stage.pose(a);changed();}
+  try{await stage.pose(a);if(a.pose===next)a.weapon=compatibleWeapon(next,a.weapon);changed();}
   catch{if(a.pose===next){a.pose=old;drawActors();}note(loadingFailure('动作加载失败。'));}
 });
 el('dress').onclick=safe(async()=>{
   const a=selected();if(a?.kind!=='character')return;
   await save();
-  location.assign(handoffURL('./customizer.html',{game:a.game},{edit:a.id,project:current.id,entryGame,state:a.look,pose:a.pose}));
+  location.assign(handoffURL('./customizer.html',{game:a.game},{edit:a.id,project:current.id,entryGame,state:a.look,pose:a.pose,weapon:a.weapon}));
 });
 el('remove').onclick=()=>{
   const a=selected();if(!a)return;
@@ -372,7 +373,7 @@ el('delete').onclick=safe(async()=>{
 el('save-look').onclick=safe(async()=>{
   const a=selected(),name=prompt('搭配名称',a.name);
   if(!name?.trim())return;
-  await records('looks','put',{id:crypto.randomUUID(),name:name.trim(),game:a.game,look:a.look,pose:a.pose});
+  await records('looks','put',{id:crypto.randomUUID(),name:name.trim(),game:a.game,look:a.look,pose:a.pose,weapon:a.weapon});
   note('已收藏搭配');
 });
 async function looks(){
@@ -382,8 +383,8 @@ async function looks(){
     const title=document.createElement('span');title.textContent=look.name;
     const apply=document.createElement('button'),addButton=document.createElement('button'),remove=document.createElement('button');
     apply.textContent='应用';apply.disabled=selected()?.game!==look.game||selected()?.kind!=='character';
-    apply.onclick=safe(async()=>{const a=selected();a.look=structuredClone(look.look);a.pose=look.pose;el('add-dialog').close();changed();drawActors();await loadActor(a);});
-    addButton.textContent='加入';addButton.onclick=safe(()=>add(character(look.game,look.look,look.pose)));
+    apply.onclick=safe(async()=>{const a=selected();a.look=structuredClone(look.look);a.pose=look.pose;a.weapon=compatibleWeapon(a.pose,look.weapon);el('add-dialog').close();changed();drawActors();await loadActor(a);});
+    addButton.textContent='加入';addButton.onclick=safe(()=>add(character(look.game,look.look,look.pose,look.weapon)));
     remove.textContent='删除';remove.onclick=safe(async()=>{if(confirm('删除收藏「'+look.name+'」？')){await records('looks','delete',look.id);await looks();}});
     row.append(title,apply,addButton,remove);root.append(row);
   }

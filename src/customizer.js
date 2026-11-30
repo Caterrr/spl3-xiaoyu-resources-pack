@@ -1,3 +1,4 @@
+import {compatibleWeapon, createWeaponMount, setupWeaponPicker} from './pose-weapons.js?v=eedceeabf9fe';
 import {loadingFailure} from './loading-failure.js?v=69a02a24ac31';
 import {captureTransparentPng} from './customizer-png.js?v=b7b45e1e3bf5';
 import * as THREE from './vendor/three/build/three.module.min.js';
@@ -13,6 +14,33 @@ const $=s=>document.querySelector(s),stage=$('#character-stage'),status=$('#stag
 let catalog,state,model,renderer,controls,camera,scene,requestId=0,exporting=false,loading=true,hasError=false;
 const storageKey=gameKey+'-character-v1';
 let previewPose='rest',poseData=null,poseTicket=0,poseFrame=0,poseMenu,loadPreviewPose,setPreviewPose;
+const weaponMount = createWeaponMount();
+let weapon = '', weaponBusy = false, weaponRevision = 0;
+const showWeapon = setupWeaponPicker($('#panel-pose'), key => {
+  weapon = key;
+  refreshWeapon();
+});
+async function refreshWeapon() {
+  const revision = ++weaponRevision;
+  weapon = compatibleWeapon(previewPose, weapon);
+  showWeapon(previewPose, weapon);
+  weaponBusy = Boolean(weapon && model && !loading);
+  updateDownload();
+  try {
+    await weaponMount.set(loading ? null : model, previewPose, weapon);
+    if (revision !== weaponRevision || !model || loading) return;
+    if (!poseFrame) fitCamera();
+    downloadStatus.textContent = '';
+  } catch (error) {
+    if (revision !== weaponRevision) return;
+    weapon = '';
+    showWeapon(previewPose, weapon);
+    downloadStatus.textContent = loadingFailure('武器加载失败，请重新选择。');
+    render();
+  } finally {
+    if (revision === weaponRevision) { weaponBusy = false; updateDownload(); }
+  }
+}
 let wearKind='clothes';
 const wearKey=()=>({clothes:'outfit',bottoms:'bottom'})[wearKind]||wearKind;
 function showStatus(message,error=false){status.textContent=message;overlay.hidden=!message;retry.hidden=!error;}
@@ -46,7 +74,7 @@ function rollDiceIcon() {
   ], {duration: 300, easing: 'ease-in-out'});
   roll.onfinish = land;
 }
-function updateDownload(){portraitButton.disabled=downloadPng.disabled=dice.disabled=downloadVRM.disabled=downloadBlend.disabled=download.disabled=loading||exporting||hasError||!model;for(const el of document.querySelectorAll('.editor-toolbar,.editor-panel'))el.inert=exporting;$('#reset-character').disabled=exporting;}
+function updateDownload(){portraitButton.disabled=downloadPng.disabled=dice.disabled=downloadVRM.disabled=downloadBlend.disabled=download.disabled=loading||weaponBusy||exporting||hasError||!model;for(const el of document.querySelectorAll('.editor-toolbar,.editor-panel'))el.inert=exporting;$('#reset-character').disabled=exporting;}
 function persist(){try{localStorage.setItem(storageKey,JSON.stringify(state));}catch{} }
 function render(){if(renderer&&scene&&camera)renderer.render(scene,camera);}
 function framing(reset=false){
@@ -91,6 +119,7 @@ function transitionToPose(){
     blend(t);controls.target.lerpVectors(startTarget,end.center,t);camera.position.lerpVectors(startCamera,end.position,t);
     if(!controls.update())render();
     poseFrame=time<1?requestAnimationFrame(tick):0;
+    if (!poseFrame && weapon) fitCamera();
   }
   tick(start);
 }
@@ -100,8 +129,10 @@ async function choosePose(id,reveal=false){
   try{
     const data=await loadPreviewPose(id);
     if(ticket!==poseTicket)return;
+    if (!compatibleWeapon(id,weapon)) weaponMount.clear();
     previewPose=id;poseData=data;
     if(model&&!loading&&!hasError)transitionToPose();
+    await refreshWeapon();
   }catch(error){
     if(ticket!==poseTicket)return;
     poseMenu.select(previewPose,reveal);downloadStatus.textContent=loadingFailure('姿势加载失败。');
@@ -156,6 +187,7 @@ function swatches(target,entries,onSelect){
   target.replaceChildren(...entries.map(e=>{const b=document.createElement('button');b.type='button';b.className='swatch';b.style.setProperty('--swatch',e.color);b.dataset.id=e.id;b.title=e.name;b.setAttribute('aria-label',e.name);b.setAttribute('aria-pressed','false');b.addEventListener('click',()=>onSelect(e.id));return b;}));
 }
 async function rebuild(resetView=false){
+  ++weaponRevision;weaponMount.clear();weaponBusy=false;
   cancelPoseMotion();
   const ticket=++requestId;loading=true;hasError=false;updateDownload();showStatus('加载搭配…');downloadStatus.textContent='';
   const requested={...state};
@@ -167,6 +199,7 @@ async function rebuild(resetView=false){
     if(setPreviewPose && previewPose!=='rest')setPreviewPose(next,poseData);
     const previous=model;model=next;scene.add(model.character);if(previous){scene.remove(previous.character);dispose(previous.character);}
     showStatus('');loading=false;hasError=false;updateDownload();fitCamera(resetView||!previous);
+    if(weapon) await refreshWeapon();
   }catch(e){if(ticket!==requestId)return;loading=false;hasError=true;showStatus(loadingFailure('搭配加载失败。'),true);updateDownload();}
 }
 function change(patch){
@@ -287,7 +320,7 @@ async function init(){
         label.animate([{transform: 'var(--pressed-transform)'}, {transform: 'none'}],
           {duration: 180, easing: 'ease-out'});
       }
-      ++poseTicket;previewPose='rest';poseData=null;poseMenu?.reset();
+      weapon='';showWeapon('rest','');++poseTicket;previewPose='rest';poseData=null;poseMenu?.reset();
       state=normalize(DEFAULTS,catalog);persist();hairChoices();browChoices();outfitChoices();sync();rebuild(true);
     });
     retry.addEventListener('click',()=>rebuild());
@@ -322,7 +355,7 @@ async function init(){
       url.searchParams.set('from','customizer');
       url.searchParams.set('game',gameKey);
       // Carry the active outfit even when the user chose not to persist a change.
-      try {sessionStorage.setItem('ink-studio-source',JSON.stringify({game:gameKey,state,pose:previewPose}));} catch {}
+      try {sessionStorage.setItem('ink-studio-source',JSON.stringify({game:gameKey,state,pose:previewPose,weapon}));} catch {}
       location.assign(url.href);
     });
     downloadPng.addEventListener('click',()=>downloadModel('png'));

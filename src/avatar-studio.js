@@ -1,3 +1,4 @@
+import {compatibleWeapon, createWeaponMount, setupWeaponPicker} from './pose-weapons.js?v=eedceeabf9fe';
 import {loadingFailure} from './loading-failure.js?v=69a02a24ac31';
 import {setupPosePanel} from './customizer-pose-menu.js?v=3cb8be3b02f8';
 import {savePhoto,session as activeAccount} from './account.js?v=52b9739029fc';
@@ -73,11 +74,11 @@ const display=new THREE.OrthographicCamera();
 const drafts=new Map();
 const draftKey=game=>projectKey+'-'+game;
 function photoSettings(){
-  return {mode,face,pose,paper,camera:{...settings}};
+  return {mode,face,pose,weapon,paper,camera:{...settings}};
 }
 function persistDraft(){
   if(!state)return;
-  const draft={game,state,...photoSettings(),editorSource,editorPose};
+  const draft={game,state,...photoSettings(),editorSource,editorPose,editorWeapon};
   drafts.set(game,draft);
   writeStored(draftKey(game),draft);
   writeStored(projectKey,draft);
@@ -86,6 +87,7 @@ function frameFromDraft(draft){
   mode=Object.hasOwn(modeNames,draft.mode)?draft.mode:'head';
   face=faceNames.includes(draft.face)?draft.face:(faceNames[recipe.face]||'neutral');
   pose=draft.pose||'stand';
+  weapon=compatibleWeapon(pose,draft.weapon);
   Object.assign(settings,defaults);
   for(const [key,min,max] of [['yaw',-180,180],['pitch',-75,75],['zoom',.5,2.5],['panX',-1,1],['panY',-1,1]]){
     if(Number.isFinite(draft.camera?.[key]))settings[key]=clamp(draft.camera[key],min,max);
@@ -142,22 +144,28 @@ function showModes(){
     document.querySelector('output[for="'+id+'"]').value=id==='zoom'?Math.round(settings.zoom*100)+'%':settings[id]+'°';
   }
 }
+const weaponMount = createWeaponMount();
+let weapon = '', editorWeapon = '';
+const showWeapon = setupWeaponPicker($('studio-poses'), key => {
+  weapon = key; persistDraft(); applyPose();
+});
 let poseMenu;
 function chooseStudioPose(id, reveal=false){
   if(mode!=='free'||!core)return;
-  pose=id;poseMenu.select(id,reveal);persistDraft();applyPose();
+  pose=id;weapon=compatibleWeapon(id,weapon);poseMenu.select(id,reveal);persistDraft();applyPose();
 }
 function pickPoseOptions(){
   poseMenu?.destroy();
   poseMenu=setupPosePanel($('studio-poses'),core.previewPoses,id=>chooseStudioPose(id),{includeRest:false});
   if(!core.previewPoses.some(item=>item.id===pose))pose='stand';
-  poseMenu.select(pose,true);
+  poseMenu.select(pose,true);showWeapon(pose,weapon);
 }
 let appliedPose='';
 async function applyPose(){
   if(!built)return;
   const ticket=++poseTicket;
   const chosen=mode==='free'?pose:'stand';
+  showWeapon(chosen,weapon);
   ready=false;actionState();
   try {
     if(appliedPose!==chosen){
@@ -168,6 +176,15 @@ async function applyPose(){
       core.setPreviewPose(model,data);
       applyFace=facialControls(model.character);appliedPose=chosen;
     }
+    try {
+      await weaponMount.set(model,chosen,weapon);
+    } catch (error) {
+      if(ticket!==poseTicket)return;
+      applyFace(face);updateShot();
+      status(loadingFailure('武器加载失败。'),applyPose);
+      return;
+    }
+    if(ticket!==poseTicket||!built)return;
     applyFace(face);updateShot();
     status();ready=true;actionState();
   } catch {if(ticket===poseTicket)status(loadingFailure('动作加载失败。'),applyPose);}
@@ -177,6 +194,7 @@ function colors(){
   core.setSkinColor(model.skin,state.skinColor,state.skinPreset);model.state={...state};
 }
 async function build(){
+  weaponMount.clear();
   const ticket=++modelTicket,engine=core;
   ++poseTicket;built=ready=false;actionState();status('正在加载角色…');
   let next;
@@ -258,7 +276,7 @@ function change(patch,{replace=false}={}){
   if(prev.skinColor!==state.skinColor)$('skin').value=state.skinColor;
 }
 async function loadGame(nextGame,{look,source,frame}={}){
-  persistDraft();
+  persistDraft();weaponMount.clear();
   game=nextGame;const ticket=++modelTicket;
   ++poseTicket;state=catalog=core=null;built=ready=false;actionState();
   const draft=drafts.get(game)||read(draftKey(game))||(lastDraft.game===game?lastDraft:{});
@@ -267,10 +285,12 @@ async function loadGame(nextGame,{look,source,frame}={}){
   // Reopening the studio with the same editor selection resumes the studio draft.
   const changedAppearance=signature&&draft.editorSource&&signature!==draft.editorSource;
   const changedPose=selectedPose&&selectedPose!==draft.editorPose;
-  const useSource=signature&&(!draft.state||changedAppearance||changedPose);
+  const sourceWeapon=compatibleWeapon(selectedPose,source?.weapon);
+  const useSource=signature&&(!draft.state||changedAppearance||changedPose||sourceWeapon!==(draft.editorWeapon||''));
+  editorWeapon=signature?sourceWeapon:(draft.editorWeapon||'');
   editorSource=signature||draft.editorSource||null;
   editorPose=selectedPose||(changedAppearance?null:draft.editorPose)||null;
-  frameFromDraft(frame||(useSource?{...draft,pose:selectedPose||'stand',mode:selectedPose?'free':'head'}:draft));
+  frameFromDraft(frame||(useSource?{...draft,pose:selectedPose||'stand',weapon:sourceWeapon,mode:selectedPose?'free':'head'}:draft));
   $('actor').inert=$('wear').inert=true;$('game').value=game;
   status('正在加载搭配目录…');
   try{
