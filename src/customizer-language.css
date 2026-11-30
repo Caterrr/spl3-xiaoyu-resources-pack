@@ -1,0 +1,30 @@
+.language-switch {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  white-space: nowrap;
+  border: 1px solid #424242;
+  border-radius: 999px;
+  background: #202020;
+}
+.language-switch > button {
+  min-height: 32px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #ddd;
+  font: 650 12px/1 system-ui, sans-serif;
+  cursor: pointer;
+}
+.language-switch > button[aria-pressed="true"] {background: #eee; color: #161616}
+.language-switch > button:focus-visible {outline: 2px solid #ff793d; outline-offset: 2px}
+:lang(en) .weapon-grid span {hyphens: auto}
+:lang(en) .pose-caption {white-space: normal; line-height: 1.18; text-align: center}
+@media (max-width: 520px) {
+  .studio-bar .ink-profile-actions {gap: 4px}
+  .studio-bar .language-switch > button {padding-inline: 6px}
+  .studio-bar h1 > span {display:none}
+}
