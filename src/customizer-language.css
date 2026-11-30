@@ -25,15 +25,6 @@
 :lang(en) .pose-caption {white-space: normal; line-height: 1.18; text-align: center}
 @media (max-width: 520px) {
   .studio-bar .ink-profile-actions {gap: 4px}
-  .studio-bar .language-switch > button {padding-inline: 6px}
-  .studio-bar h1 > span {display:none}
-}
-@media (max-width: 420px) {
-  html[lang="en"] .studio-bar:has(.ink-profile-actions) {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-  html[lang="en"] .studio-bar h1 {grid-column: 1; grid-row: 2; overflow-wrap: anywhere}
-  html[lang="en"] .studio-bar .ink-profile-actions {grid-column: 2; grid-row: 1 / 3}
 }
 
 :root {

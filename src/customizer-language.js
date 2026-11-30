@@ -944,59 +944,60 @@ function update(root) {
 }
 
 const switcher = document.querySelector('[data-language]');
-if (switcher) {
-  const params = new URL(location.href).searchParams;
-  let choice = params.get('lang');
-  if (!['zh', 'en'].includes(choice)) {
-    try { choice = localStorage.getItem(languageKey); } catch {}
-  }
-  function show(language) {
-    english = language === 'en';
-    document.documentElement.lang = english ? 'en' : 'zh-CN';
+const params = new URL(location.href).searchParams;
+let choice = params.get('lang');
+if (!['zh', 'en'].includes(choice)) {
+  try { choice = localStorage.getItem(languageKey); } catch {}
+}
+function show(language) {
+  english = language === 'en';
+  document.documentElement.lang = english ? 'en' : 'zh-CN';
+  if (switcher) {
     for (const button of switcher.children) button.setAttribute('aria-pressed', String(button.value === (english ? 'en' : 'zh')));
     switcher.setAttribute('aria-label', english ? 'Language' : '语言');
-    update(document.head.querySelector('title'));
-    const description = document.head.querySelector('meta[name=description]');
-    if (description) updateAttributes(description);
-    update(document.body);
   }
-  function linkAvatar() {
-    const avatar = document.querySelector('.ink-user-button');
-    if (avatar && avatar.previousElementSibling !== switcher) avatar.before(switcher);
-  }
-  linkAvatar();
-  show(choice);
-  if (['zh', 'en'].includes(choice)) {
-    try { localStorage.setItem(languageKey, choice); } catch {}
-  }
-  const observer = new MutationObserver(records => {
-    linkAvatar();
-    for (const change of records) {
-      if (change.type === 'attributes') updateAttributes(change.target);
-      else if (change.type === 'characterData') updateText(change.target);
-      else for (const node of change.addedNodes) update(node);
-    }
-  });
-  observer.observe(document.body, {subtree:true, childList:true, characterData:true, attributes:true, attributeFilter:attributes});
-  observer.observe(document.head.querySelector('title'), {subtree:true, childList:true, characterData:true});
-  // Preserve the chosen language when following an internal page link.
-  const rootPath = new URL('.', import.meta.url);
-  document.addEventListener('click', event => {
-    const link = event.target.closest('a[href]');
-    if (!link || link.download || link.getAttribute('href').startsWith('#')) return;
-    const next = new URL(link.href, location.href);
-    if (next.origin !== rootPath.origin || !next.pathname.startsWith(rootPath.pathname) ||
-        !(/\.html$/.test(next.pathname) || next.pathname === rootPath.pathname)) return;
-    next.searchParams.set('lang', english ? 'en' : 'zh');
-    if (next.href !== link.href) link.href = next.href;
-  }, {capture:true});
-  switcher.addEventListener('click', event => {
-    const button = event.target.closest('button');
-    if (!button || button.getAttribute('aria-pressed') === 'true') return;
-    show(button.value);
-    try { localStorage.setItem(languageKey, button.value); } catch {}
-    const url = new URL(location.href);
-    url.searchParams.set('lang', button.value);
-    history.replaceState(history.state, '', url);
-  });
+  update(document.head.querySelector('title'));
+  const description = document.head.querySelector('meta[name=description]');
+  if (description) updateAttributes(description);
+  update(document.body);
 }
+function linkAvatar() {
+  if (!switcher) return;
+  const avatar = document.querySelector('.ink-user-button');
+  if (avatar && avatar.previousElementSibling !== switcher) avatar.before(switcher);
+}
+linkAvatar();
+show(choice);
+if (['zh', 'en'].includes(choice)) {
+  try { localStorage.setItem(languageKey, choice); } catch {}
+}
+const observer = new MutationObserver(records => {
+  linkAvatar();
+  for (const change of records) {
+    if (change.type === 'attributes') updateAttributes(change.target);
+    else if (change.type === 'characterData') updateText(change.target);
+    else for (const node of change.addedNodes) update(node);
+  }
+});
+observer.observe(document.body, {subtree:true, childList:true, characterData:true, attributes:true, attributeFilter:attributes});
+observer.observe(document.head.querySelector('title'), {subtree:true, childList:true, characterData:true});
+// Preserve the chosen language when following an internal page link.
+const rootPath = new URL('.', import.meta.url);
+document.addEventListener('click', event => {
+  const link = event.target.closest('a[href]');
+  if (!link || link.download || link.getAttribute('href').startsWith('#')) return;
+  const next = new URL(link.href, location.href);
+  if (next.origin !== rootPath.origin || !next.pathname.startsWith(rootPath.pathname) ||
+      !(/\.html$/.test(next.pathname) || next.pathname === rootPath.pathname)) return;
+  next.searchParams.set('lang', english ? 'en' : 'zh');
+  if (next.href !== link.href) link.href = next.href;
+}, {capture:true});
+switcher?.addEventListener('click', event => {
+  const button = event.target.closest('button');
+  if (!button || button.getAttribute('aria-pressed') === 'true') return;
+  show(button.value);
+  try { localStorage.setItem(languageKey, button.value); } catch {}
+  const url = new URL(location.href);
+  url.searchParams.set('lang', button.value);
+  history.replaceState(history.state, '', url);
+});
