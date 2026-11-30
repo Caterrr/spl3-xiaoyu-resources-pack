@@ -35,7 +35,7 @@
 @media(max-width:700px){
  .site-header .header-layout{flex-wrap:wrap;gap:6px}
  .site-header .category-navigation{flex:1 0 100%;width:100%}
- .site-header .game-navigation{--menu-font-size:16px;justify-content:space-between;column-gap:clamp(12px,3vw,22px)!important;row-gap:0}
+ .site-header .game-navigation{--menu-font-size:16px;width:100%;flex-wrap:nowrap;justify-content:space-between;gap:0!important}
  .site-header .game-navigation>li>a,.site-header .game-menu-trigger{min-height:44px;font-size:var(--menu-font-size)}
  .site-header .social-links{gap:4px;margin-left:auto}
  .site-header .social-links>a,.site-header .social-links>button{width:44px;height:44px;padding:10px}
@@ -60,13 +60,13 @@
 }
 
 @media(max-width:420px){
- .site-header .game-navigation{column-gap:4px!important}
  .site-header .game-navigation>li>a,.site-header .game-menu-trigger{min-width:44px;justify-content:center}
+ .site-header .game-navigation>li:first-child>a{justify-content:flex-start}
+ .site-header .game-navigation>li:last-child>a{justify-content:flex-end}
  .site-header .game-menu-caret{margin-left:5px}
 }
 @media(max-width:359px){
- .site-header .category-navigation{margin-inline:-6px;flex-basis:calc(100% + 12px)}
- .site-header .game-navigation{--menu-font-size:15px;column-gap:0!important}
+ .site-header .game-navigation{--menu-font-size:15px}
 }
 
 @media(max-width:900px),(max-width:1080px) and (orientation:portrait),(max-width:1400px) and (any-pointer:coarse),(max-height:560px) and (orientation:landscape){
@@ -104,5 +104,3 @@
 @media(prefers-reduced-motion:reduce){
  .about-answer,.about-section--long .about-answer{transition:none}
 }
-
-@media(max-width:700px){.site-header .game-navigation:has(a[href$="guestbook.html"]){flex-wrap:wrap;justify-content:flex-start}}

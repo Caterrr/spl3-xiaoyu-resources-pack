@@ -1,3 +1,4 @@
+import {setupPosePanel} from './customizer-pose-menu.js?v=3cb8be3b02f8';
 import {savePhoto,session as activeAccount} from './account.js?v=89eccaa3ed4b';
 import * as THREE from './vendor/three/build/three.module.min.js';
 import {facialControls, portraitCameras, actionCamera, squarePng} from './customizer-portrait.js?v=bd7137f375b1';
@@ -140,17 +141,16 @@ function showModes(){
     document.querySelector('output[for="'+id+'"]').value=id==='zoom'?Math.round(settings.zoom*100)+'%':settings[id]+'°';
   }
 }
+let poseMenu;
+function chooseStudioPose(id, reveal=false){
+  if(mode!=='free'||!core)return;
+  pose=id;poseMenu.select(id,reveal);persistDraft();applyPose();
+}
 function pickPoseOptions(){
-  const groups=new Map();
-  for(const item of core.previewPoses){
-    if(!groups.has(item.group)){
-      const group=document.createElement('optgroup');group.label=item.group;groups.set(item.group,group);
-    }
-    groups.get(item.group).append(new Option(item.label,item.id));
-  }
-  $('pose').replaceChildren(...groups.values());
+  poseMenu?.destroy();
+  poseMenu=setupPosePanel($('studio-poses'),core.previewPoses,id=>chooseStudioPose(id),{includeRest:false});
   if(!core.previewPoses.some(item=>item.id===pose))pose='stand';
-  $('pose').value=pose;
+  poseMenu.select(pose,true);
 }
 let appliedPose='';
 async function applyPose(){
@@ -301,7 +301,7 @@ for(const b of document.querySelectorAll('[data-panel]'))b.onclick=()=>{
   showGallery();
 };
 for(const b of document.querySelectorAll('[data-mode]'))b.onclick=()=>{
-  mode=b.dataset.mode;showModes();persistDraft();applyPose();
+  mode=b.dataset.mode;showModes();if(mode==='free')poseMenu?.showSelected();persistDraft();applyPose();
 };
 for(const b of document.querySelectorAll('[data-face]'))b.onclick=()=>{
   face=b.dataset.face;showModes();persistDraft();
@@ -313,13 +313,11 @@ for(const id of ['species','gender'])$(id).onchange=()=>change({[id]:$(id).value
 $('ink').oninput=()=>change({color:$('ink').value});
 $('skin').oninput=()=>change({skinColor:$('skin').value,skinPreset:null});
 $('gear').onchange=()=>{gear=$('gear').value;showGallery();};
-$('pose').onchange=()=>{pose=$('pose').value;persistDraft();if(mode==='free')applyPose();};
 $('dice').onclick=()=>{
   if(mode!=='free'||!core)return;
   const choices=core.previewPoses.filter(p=>p.id!==pose);
   if(!choices.length)return;
-  pose=choices[Math.floor(Math.random()*choices.length)].id;
-  $('pose').value=pose;persistDraft();applyPose();
+  chooseStudioPose(choices[Math.floor(Math.random()*choices.length)].id,true);
 };
 $('center').onclick=()=>{Object.assign(settings,defaults);showModes();scheduleShot();};
 for(const id of ['yaw','pitch','zoom'])$(id).oninput=()=>{

@@ -1,0 +1,52 @@
+.pose-list {
+  --pose-accent:var(--editor-active,var(--accent,#ff6a2e));
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(min(86px,100%),1fr));
+  gap:8px;
+  align-content:start;
+  max-height:52svh;
+  overflow-y:auto;
+  margin-top:12px;
+  padding:4px;
+  scrollbar-width:thin;
+}
+.pose-list button {
+  display:grid;
+  grid-template-rows:minmax(0,1fr) auto;
+  place-items:center;
+  box-sizing:border-box;
+  width:100%;
+  min-width:0;
+  aspect-ratio:1;
+  padding:3px;
+  overflow:hidden;
+  border:2px solid transparent;
+  border-radius:9px;
+  background:#242424;
+  color:#e9e8e6;
+}
+.pose-list .pose-art {
+  width:auto;
+  height:100%;
+  max-width:100%;
+  aspect-ratio:1;
+  background-repeat:no-repeat;
+  background-size:600% 400%;
+}
+.pose-caption {
+  grid-row:2;
+  display:block;
+  max-width:100%;
+  overflow:hidden;
+  white-space:nowrap;
+  text-overflow:ellipsis;
+  font-size:12px;
+  font-weight:500;
+  line-height:1.35;
+}
+.pose-list button[aria-pressed=true] {border-color:var(--pose-accent);color:var(--pose-accent)}
+.pose-list button:focus-visible {outline:2px solid var(--pose-accent);outline-offset:1px}
+@media (hover:hover) {
+  .pose-list button:hover:not([aria-pressed=true]) {border-color:#777}
+}
+#free-tools .pose-list {max-height:min(35svh,310px)}

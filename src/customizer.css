@@ -128,16 +128,9 @@ html[data-game=spl3] [data-edition=spl3],html[data-game=raiders] [data-edition=r
 .color-inputs input[type=text] {width:105px;padding:7px 10px}
 .field-label {display:block;margin-bottom:8px}
 .pose-category {width:100%;padding:8px 10px;color-scheme:dark}
-.pose-list {display:grid;gap:5px;max-height:52svh;overflow-y:auto;margin-top:12px;padding:3px;scrollbar-width:thin}
-.pose-list button {
-  width:100%;min-height:44px;padding:7px 12px;text-align:left;
-  border:1px solid var(--editor-edge);border-radius:9px;background:var(--editor-surface);color:#ddd;
-}
-.pose-list button[aria-pressed=true] {border-color:var(--editor-active);color:var(--editor-active);background:#2b1d17}
-.pose-list button[data-more] {color:var(--editor-active);text-align:center}
 @media(hover:hover) {
   .heading-actions :is(button,a):hover:not(:disabled),.export-buttons button:hover:not(:disabled),
-  .identity-picker .game-menu-trigger:hover,.pose-list button:hover:not([aria-pressed=true]) {border-color:var(--editor-active)}
+  .identity-picker .game-menu-trigger:hover {border-color:var(--editor-active)}
   .choice-button:not([aria-pressed=true]):not(:disabled):hover {border-color:#777}
   .stage-tools button:not(:disabled):hover,.editor-tabs button:hover {color:#fff;background:#242424}
   #open-portrait:not(:disabled):hover {background:#fff}
