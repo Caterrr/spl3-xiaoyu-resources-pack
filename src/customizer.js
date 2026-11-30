@@ -1,17 +1,17 @@
-import {catalogEnglish, interfaceText} from './customizer-language.js?v=2aafb6ea2d0d';
+import {catalogEnglish, interfaceText} from './customizer-language.js?v=3efd5fe3905a';
 import {compatibleWeapon, createWeaponMount, setupWeaponPicker} from './pose-weapons.js?v=44909987c749';
 import {loadingFailure} from './loading-failure.js?v=69a02a24ac31';
-import {capturePng, setupPngExport} from './customizer-png.js?v=5d1accc82915';
+import {capturePng, setupExportDialog} from './customizer-png.js?v=39fec9bfe480';
 import * as THREE from './vendor/three/build/three.module.min.js';
 import {OrbitControls} from './vendor/three/examples/jsm/controls/OrbitControls.js';
 import {setupPosePanel} from './customizer-pose-menu.js?v=3cb8be3b02f8';
-import {mountSavedLooks} from './saved-looks.js?v=8a9c74dc6267';
+import {mountSavedLooks} from './saved-looks.js?v=7c6f304b4938';
 const gameKey=new URLSearchParams(location.search).get('game')==='spl3'?'spl3':'raiders';
 const gameName=gameKey==='spl3'?'喷3':'涂击队';
 const profiles={raiders:{catalog:'./catalog/raiders/customizer.json?v=afa33936a92f',core:'./customizer-core.js?v=29bd5c9b69f2'},spl3:{catalog:'./catalog/spl3/customizer.json?v=c662621acc70',core:'./customizer-spl3-core.js?v=66f4c97fa0d9'}};
 let DEFAULTS,setSkinColor,restoreSkinSave,normalize,assemble,dispose,tint,setEye,exportCharacter,supports,headgearAvailable,wearFlags;
 
-const $=s=>document.querySelector(s),stage=$('#character-stage'),status=$('#stage-message'),overlay=$('#stage-status'),retry=$('#retry-character'),download=$('#download-character'),downloadStatus=$('#download-status');
+const $=s=>document.querySelector(s),stage=$('#character-stage'),status=$('#stage-message'),overlay=$('#stage-status'),retry=$('#retry-character'),download=$('#download-character'),previewFeedback=$('#preview-feedback'),downloadStatus=$('#download-status');
 let catalog,state,model,renderer,controls,camera,scene,requestId=0,exporting=false,loading=true,hasError=false;
 const storageKey=gameKey+'-character-v1';
 let previewPose='rest',poseData=null,poseTicket=0,poseFrame=0,poseMenu,loadPreviewPose,setPreviewPose;
@@ -33,12 +33,12 @@ async function refreshWeapon(frame = true, enter = false) {
     if (revision !== weaponRevision || !model || loading) return;
     if (!poseFrame && (frame || (!wasEquipped && weapon))) fitCamera();
     else render();
-    downloadStatus.textContent = '';
+    previewFeedback.textContent = '';
   } catch (error) {
     if (revision !== weaponRevision) return;
     weapon = weaponMount.equipped;
     showWeapon(previewPose, weapon);
-    downloadStatus.textContent = loadingFailure('武器加载失败，请重新选择。');
+    previewFeedback.textContent = loadingFailure('武器加载失败，请重新选择。');
     render();
   } finally {
     if (revision === weaponRevision) { weaponBusy = false; showWeapon(previewPose, weapon); updateDownload(); }
@@ -48,7 +48,7 @@ let wearKind='clothes';
 const wearKey=()=>({clothes:'outfit',bottoms:'bottom'})[wearKind]||wearKind;
 function showStatus(message,error=false){status.textContent=message;overlay.hidden=!message;retry.hidden=!error;}
 const portraitButton = $('#open-portrait');
-const downloadPng=$('#download-png'),downloadBlend=$('#download-blend'),downloadVRM=$('#download-vrm'),dice=$('#randomize-character');
+const exportTrigger=$('#open-export'), exportOptions=$('#export-options'), dice=$('#randomize-character');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
 function rollDiceIcon() {
@@ -77,7 +77,13 @@ function rollDiceIcon() {
   ], {duration: 300, easing: 'ease-in-out'});
   roll.onfinish = land;
 }
-function updateDownload(){portraitButton.disabled=downloadPng.disabled=dice.disabled=downloadVRM.disabled=downloadBlend.disabled=download.disabled=loading||weaponBusy||exporting||hasError||!model;for(const el of document.querySelectorAll('.editor-toolbar,.editor-panel'))el.inert=exporting;$('#reset-character').disabled=exporting;}
+function updateDownload(){
+  const unavailable=loading||weaponBusy||exporting||hasError||!model;
+  portraitButton.disabled=exportTrigger.disabled=dice.disabled=unavailable;
+  for(const option of exportOptions.querySelectorAll('[data-format]'))option.disabled=unavailable;
+  for(const el of document.querySelectorAll('.editor-toolbar,.editor-panel'))el.inert=exporting;
+  $('#reset-character').disabled=exporting;
+}
 function persist(){try{localStorage.setItem(storageKey,JSON.stringify(state));}catch{} }
 function render(){if(renderer&&scene&&camera)renderer.render(scene,camera);}
 function framing(reset=false){
@@ -138,7 +144,7 @@ async function choosePose(id,reveal=false){
     await refreshWeapon(true,true);
   }catch(error){
     if(ticket!==poseTicket)return;
-    poseMenu.select(previewPose,reveal);downloadStatus.textContent=loadingFailure('姿势加载失败。');
+    poseMenu.select(previewPose,reveal);previewFeedback.textContent=loadingFailure('姿势加载失败。');
   }
 }
 function selectedButtons(container,id){for(const b of container.querySelectorAll('button[data-id]'))b.setAttribute('aria-pressed',String(b.dataset.id===String(id)));}
@@ -191,7 +197,7 @@ function swatches(target,entries,onSelect){
 async function rebuild(resetView=false){
   ++weaponRevision;weaponMount.clear();weaponBusy=false;
   cancelPoseMotion();
-  const ticket=++requestId;loading=true;hasError=false;updateDownload();showStatus('加载搭配…');downloadStatus.textContent='';
+  const ticket=++requestId;loading=true;hasError=false;updateDownload();showStatus('加载搭配…');previewFeedback.textContent='';downloadStatus.textContent='';
   const requested={...state};
   try{
     const next=await assemble(catalog,requested);
@@ -329,7 +335,7 @@ async function init(){
     renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();hasError=true;updateDownload();showStatus('三维预览已暂停，正在恢复…');});
     renderer.domElement.addEventListener('webglcontextrestored',()=>rebuild());
     async function downloadModel(format,transparent=false){
-      if(download.disabled||downloadBlend.disabled)return;exporting=true;updateDownload();downloadStatus.textContent=format==='png'?'正在导出 PNG…':'正在打包模型与贴图…';
+      if(exportTrigger.disabled)return;exporting=true;updateDownload();downloadStatus.textContent=format==='png'?'正在导出 PNG…':'正在打包模型与贴图…';
       const selected=model,selection={...model.state};
       try{
         const outfit=(gameKey==='spl3'?catalog.clothes:catalog.outfits).find(x=>x.id===selection.outfit);
@@ -347,7 +353,7 @@ async function init(){
             : new Blob([bytes],{type:'model/gltf-binary'});
         }
         const url=URL.createObjectURL(blob),a=document.createElement('a');
-        a.href=url;a.download=`${title}.${format}`;a.style.display='none';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+        a.href=url;a.download=`${title}${transparent?"-transparent":""}.${format}`;a.style.display='none';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
         downloadStatus.textContent=format==='blend'?'在 Blender 中打开文件，点击 ▶ 或按 Alt + P 载入搭配，然后保存。':`已生成 ${format.toUpperCase()} · ${(blob.size/1024/1024).toFixed(1)} MB`;
       }catch(e){downloadStatus.textContent='下载未完成，请重新点击下载。';console.error(e);}
       finally{exporting=false;updateDownload();}
@@ -361,10 +367,7 @@ async function init(){
       try {sessionStorage.setItem('ink-studio-source',JSON.stringify({game:gameKey,state,pose:previewPose,weapon}));} catch {}
       location.assign(url.href);
     });
-    setupPngExport(downloadPng,transparent=>downloadModel('png',transparent));
-    download.addEventListener('click',()=>downloadModel('glb'));
-    downloadVRM.addEventListener('click',()=>downloadModel('vrm'));
-    downloadBlend.addEventListener('click',()=>downloadModel('blend'));
+    setupExportDialog(exportTrigger,exportOptions,downloadModel);
     await rebuild();
     if (initialShot) {
       const notice = document.querySelector('#credit-dialog');

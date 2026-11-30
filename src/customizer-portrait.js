@@ -1,3 +1,4 @@
+import {capturePng} from './customizer-png.js?v=39fec9bfe480';
 import * as THREE from './vendor/three/build/three.module.min.js';
 import {clone} from './vendor/three/examples/jsm/utils/SkeletonUtils.js';
 import {restoreExportPose, setPreviewPose, loadPreviewPose} from './customizer-spl3-poses.js?v=7800c405309e';
@@ -92,14 +93,12 @@ function actionCamera(character,standCameras,framing,settings) {
   return camera;
 }
 
-function squarePng(renderer, scene, camera, restore) {
+function squarePng(renderer, scene, camera, restore, transparent=false) {
   const size = renderer.getSize(new THREE.Vector2());
   const ratio = renderer.getPixelRatio();
   try {
     renderer.setDrawingBufferSize(resolution, resolution, 1);
-    renderer.render(scene, camera);
-    return new Promise((resolve, reject) => renderer.domElement.toBlob(blob =>
-      blob ? resolve(blob) : reject(Error('照片生成失败，请重试。')), 'image/png'));
+    return capturePng(renderer,scene,camera,transparent);
   } finally {
     renderer.setDrawingBufferSize(size.x, size.y, ratio);
     restore();

@@ -28,10 +28,11 @@ const section=urls[game+':'+requested]?requested:'weapons',key=game+':'+section;
 <script src="./page-motion.js?v=fade-420" defer></script>
 <link rel="stylesheet" href="./weapon-ink/picker.css?v=ink-live-1">
 <link rel="stylesheet" href="./account.css?v=eb03185ef7bb">
-<script type="module" src="./account-ui.js?v=78ae1b5dc43c"></script>
+<script type="module" src="./account-ui.js?v=4f8d935c6fbe"></script>
 <link rel="stylesheet" href="./loading-failure.css?v=888ebf88cde7">
 <link rel="stylesheet" href="./customizer-language.css?v=82c5c1a0efb4">
-<script type="module" src="./customizer-language.js?v=2aafb6ea2d0d"></script>
+<script type="module" src="./customizer-language.js?v=3efd5fe3905a"></script>
+<link rel="stylesheet" href="./preview-actions.css?v=915afd1ab075">
 </head>
 <body class="library-page">
 <header class="site-header">
@@ -106,6 +107,7 @@ const section=urls[game+':'+requested]?requested:'weapons',key=game+':'+section;
 </dialog>
 <dialog id="model-dialog" aria-labelledby="model-title" data-state="loading">
 <div id="model-stage" class="model-stage"></div>
+<div class="frame-actions" id="model-frame-actions" hidden><button type="button" id="model-reset" class="frame-button" aria-label="重置" title="重置"><span class="frame-reset" aria-hidden="true"></span></button><button type="button" id="model-dice" class="frame-button" aria-label="随机动作" title="随机动作" hidden><span class="frame-dice" aria-hidden="true"></span></button></div>
 <div class="model-topbar"><div class="model-heading"><h2 id="model-title"></h2><label id="model-variant-control" hidden><span>版本</span><select id="model-variant" aria-label="模型版本"></select></label><details id="weapon-ink" hidden>
   <summary aria-label="墨水颜色"><span class="ink-chip" aria-hidden="true"></span>墨水颜色<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg></summary>
   <div class="ink-panel">
@@ -124,7 +126,7 @@ const section=urls[game+':'+requested]?requested:'weapons',key=game+':'+section;
 </dialog>
 <script src="./library-config.js?v=56789e613998" defer></script>
 <script src="./site-events.js?v=e9d7533d2f5a" defer></script>
-<script type="module" src="./app.js?v=09b99edbfe35"></script>
+<script type="module" src="./app.js?v=f4607f13b0a6"></script>
 <script type="module" src="./social.js?v=62a019780a11"></script>
 <script src="./model-menu.js?v=aa3c34cc0c26" defer></script>
 <script src="./site-analytics.js?v=19d2794a7ecf" defer></script>

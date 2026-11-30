@@ -45,6 +45,7 @@ GitHub 个人主页，在新标签页打开|GitHub profile (opens in a new tab)
 下载 Blender 文件（骨骼和控制器）|Download Blender file with rig and controls
 下载 GLB|Download GLB
 下载 VRM|Download VRM
+PNG 透明底|Transparent PNG
 导出 PNG|Export PNG
 带背景|With Background
 透明底|Transparent

@@ -9,7 +9,30 @@ export function createLookPreview(stage, assetsFor){
   const fill=new THREE.DirectionalLight(0xaabfff,1.2);
   key.position.set(3,5,5);fill.position.set(-3,2,-3);scene.add(key,fill);
 
+  const reset=stage.querySelector('#look-reset'), dice=stage.querySelector('#look-dice');
   let renderer, current, bounds, request=0;
+  async function setPose(id){
+    const entry=current, ticket=++request;
+    dice.disabled=true;
+    try {
+      const data=await entry.core.loadPreviewPose(id);
+      if(ticket!==request)return;
+      entry.core.setPreviewPose(entry.model,data);
+      entry.pose=id;
+      bounds=new THREE.Box3().setFromObject(entry.character,true);
+      status.textContent='';draw();
+    }catch{
+      if(ticket===request)status.textContent=loadingFailure('姿势加载失败。');
+    }finally{
+      if(ticket===request){dice.disabled=false;reset.disabled=entry.pose==='rest';}
+    }
+  }
+  reset.onclick=()=>{if(current)setPose('rest');};
+  dice.onclick=()=>{
+    if(!current)return;
+    const choices=current.core.previewPoses.filter(p=>p.id!==current.pose);
+    if(choices.length)setPose(choices[Math.floor(Math.random()*choices.length)].id);
+  };
   function draw(){
     const width=stage.clientWidth,height=stage.clientHeight;
     if(!renderer||!bounds||!width||!height)return;
@@ -25,6 +48,7 @@ export function createLookPreview(stage, assetsFor){
   }
   const resize=new ResizeObserver(draw);
   function releaseModel(){
+    reset.disabled=dice.disabled=true;
     if(!current)return;
     scene.remove(current.character);current.dispose(current.character);
     current=bounds=null;
@@ -48,9 +72,10 @@ export function createLookPreview(stage, assetsFor){
       if(ticket!==request)return;
       const state=core.normalize(core.restoreSkinSave(look.state)||look.state,catalog);
       // Assemble a separate character in its bind pose, including all visible gear.
-      const {character}=await core.assemble(catalog,state);
+      const model=await core.assemble(catalog,state);
+      const {character}=model;
       if(ticket!==request){core.dispose(character);return;}
-      current={character,dispose:core.dispose};
+      current={model,core,character,pose:'rest',dispose:core.dispose};
       scene.add(character);
       bounds=new THREE.Box3().setFromObject(character,true);
       if(bounds.isEmpty())throw Error('预览范围为空');
@@ -60,12 +85,12 @@ export function createLookPreview(stage, assetsFor){
         renderer.outputColorSpace=THREE.SRGBColorSpace;
         renderer.toneMapping=THREE.LinearToneMapping;
         renderer.domElement.setAttribute('role','img');
-        renderer.domElement.setAttribute('aria-label','全身 T 姿势预览');
+        renderer.domElement.setAttribute('aria-label','角色预览');
         renderer.domElement.hidden=true;
         stage.prepend(renderer.domElement);
         resize.observe(stage);
       }
-      draw();status.textContent='';
+      draw();status.textContent='';dice.disabled=!core.previewPoses?.length;
     }catch{
       if(ticket!==request)return;
       releaseModel();

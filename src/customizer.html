@@ -5,7 +5,7 @@
 <meta name="description" content="奇迹鱿鱿：搭配涂击队角色、发型与服装，实时预览并下载带骨骼和贴图的 GLB。">
 <link rel="icon" href="./assets/site-icon.ico"><link rel="stylesheet" href="./styles.css?v=0bea74d42a71">
 <link rel="stylesheet" href="./model-menu.css?v=c53c81d1bf0c"><link rel="stylesheet" href="./typography.css?v=a554d1e98007">
-<link rel="stylesheet" href="./responsive.css?v=a03f0f6625d7"><link rel="stylesheet" href="./customizer.css?v=f2e2314f43d9">
+<link rel="stylesheet" href="./responsive.css?v=a03f0f6625d7"><link rel="stylesheet" href="./customizer.css?v=2c31ba03d95e">
 <link rel="stylesheet" href="./pose-grid.css?v=67b854591186">
 <link rel="stylesheet" href="./page-motion.css?v=fade-420">
 <script src="./page-motion.js?v=fade-420" defer></script>
@@ -14,11 +14,12 @@
 <link rel="stylesheet" href="./customizer-credit.css?v=3aa8bdca283d">
 <script type="module" src="./customizer-credit.js?v=814a5a1b4310"></script>
 <link rel="stylesheet" href="./account.css?v=eb03185ef7bb">
-<script type="module" src="./account-ui.js?v=78ae1b5dc43c"></script>
+<script type="module" src="./account-ui.js?v=4f8d935c6fbe"></script>
 <link rel="stylesheet" href="./loading-failure.css?v=888ebf88cde7">
 <link rel="stylesheet" href="./customizer-language.css?v=82c5c1a0efb4">
-<script type="module" src="./customizer-language.js?v=2aafb6ea2d0d"></script>
-<link rel="stylesheet" href="./customizer-png.css?v=f6f3a3301912">
+<script type="module" src="./customizer-language.js?v=3efd5fe3905a"></script>
+<link rel="stylesheet" href="./customizer-png.css?v=8f0e02bafb61">
+<link rel="stylesheet" href="./preview-actions.css?v=915afd1ab075">
 </head><body class="customizer-page">
 <header class="site-header">
 <div class="container header-layout">
@@ -87,15 +88,14 @@
 <main id="content" class="container" aria-label="奇迹鱿鱿">
 <div class="customizer-heading">
   <h1>奇迹鱿鱿 <small><span data-edition="spl3">喷3</span><span data-edition="raiders">涂击队</span></small></h1>
-  <div class="heading-actions"><button type="button" id="open-looks" class="looks-trigger" aria-haspopup="dialog" aria-controls="saved-looks" disabled>我的搭配</button><button type="button" id="open-portrait" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 7.5h4l1.5-2.8h7L17 7.5h4v12H3z"/><circle cx="12" cy="13.2" r="3.5"/></svg>摄影棚</button></div>
+  <div class="heading-actions"><button type="button" id="open-looks" class="looks-trigger" aria-haspopup="dialog" aria-controls="saved-looks" disabled>我的搭配</button><button type="button" id="open-export" aria-haspopup="dialog" aria-controls="export-options" disabled>导出</button><button type="button" id="open-portrait" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 7.5h4l1.5-2.8h7L17 7.5h4v12H3z"/><circle cx="12" cy="13.2" r="3.5"/></svg>摄影棚</button></div>
 </div>
 <div class="customizer-layout">
   <div class="preview-column">
     <div class="preview-surface">
       <section class="character-stage" id="character-stage" aria-label="角色预览">
         <div class="stage-status" id="stage-status" role="status" aria-live="polite"><p id="stage-message">加载搭配…</p><button type="button" id="retry-character" hidden>重试</button></div>
-      </section>
-      <div class="stage-tools"><button type="button" id="reset-character"><span>重置</span></button><button type="button" id="randomize-character" aria-label="随机动作" title="随机动作" hidden disabled>
+        <div class="frame-actions"><button type="button" id="reset-character" class="frame-button" aria-label="重置" title="重置" disabled><span class="frame-reset" aria-hidden="true"></span></button><button type="button" id="randomize-character" class="frame-button" aria-label="随机动作" title="随机动作" hidden disabled>
   <svg data-face="5" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
     <rect x="3" y="3" width="18" height="18" rx="4" fill="none" stroke="currentColor" stroke-width="1.7"/>
     <g fill="currentColor">
@@ -107,14 +107,12 @@
       <circle data-faces="456" cx="8" cy="16" r="1.5"/>
       <circle data-faces="23456" cx="16" cy="16" r="1.5"/>
     </g>
-  </svg><span>随机动作</span>
+  </svg>
 </button></div>
+      </section>
+      <p class="download-status" id="preview-feedback" role="status"></p>
     </div>
-    <div class="editor-actions" role="group" aria-labelledby="export-label">
-      <h2 id="export-label">导出</h2>
-      <div class="export-buttons"><button type="button" id="download-png" class="download-character primary-export" disabled aria-label="导出 PNG" aria-haspopup="dialog" aria-controls="png-export-options">PNG</button><button type="button" id="download-blend" class="download-character" aria-label="下载 Blender 文件（骨骼和控制器）" disabled>Blender <span>骨骼＋控制器</span></button><button type="button" id="download-character" class="download-character" aria-label="下载 GLB" disabled>GLB</button><button type="button" id="download-vrm" class="download-character" aria-label="下载 VRM" disabled>VRM</button></div>
-      <p id="download-status" class="download-status" role="status" aria-live="polite"></p>
-    </div>
+
   </div>
   <aside class="customizer-controls" aria-label="搭配选项">
     <div class="editor-toolbar tab-toolbar"><div class="editor-tabs" role="tablist" aria-label="搭配类别">
@@ -162,13 +160,16 @@
 </div>
   </aside>
 </div></main>
-<dialog id="png-export-options" class="png-export-dialog" aria-labelledby="png-export-title">
-  <h2 id="png-export-title">导出 PNG</h2>
-  <form method="dialog">
-    <button type="submit" value="background">带背景</button>
-    <button type="submit" value="transparent" autofocus>透明底</button>
-    <button type="submit" value="cancel">取消</button>
-  </form>
+<dialog id="export-options" class="export-dialog" aria-labelledby="export-title">
+  <header><h2 id="export-title">导出</h2><form method="dialog"><button type="submit" class="export-close" aria-label="关闭">×</button></form></header>
+  <div class="export-formats">
+    <button type="button" id="download-png" data-format="png" class="primary-export" disabled>PNG</button>
+    <button type="button" id="download-png-transparent" data-format="png" data-transparent class="primary-export" disabled>PNG 透明底</button>
+    <button type="button" id="download-blend" data-format="blend" disabled>Blender <span>骨骼＋控制器</span></button>
+    <button type="button" id="download-character" data-format="glb" disabled>GLB</button>
+    <button type="button" id="download-vrm" data-format="vrm" disabled>VRM</button>
+  </div>
+  <p id="download-status" role="status" aria-live="polite"></p>
 </dialog>
 <dialog id="credit-dialog" closedby="none" aria-labelledby="credit-title" aria-describedby="credit-author">
   <h2 id="credit-title">使用请标明作者：</h2>
@@ -188,4 +189,4 @@
 <a id="social-qr-frame" class="social-qr-frame" target="_blank" rel="noopener noreferrer" hidden><img id="social-qr-image" class="social-qr-image" alt=""></a>
 <p id="social-pending" class="social-pending" role="status">加载中</p>
 </dialog>
-<script src="./model-menu.js?v=aa3c34cc0c26" defer></script><script type="module" src="./social.js?v=62a019780a11"></script><script src="./site-analytics.js?v=19d2794a7ecf" defer></script><script type="module" src="./customizer.js?v=5dff14c3d6cb"></script></body></html>
+<script src="./model-menu.js?v=aa3c34cc0c26" defer></script><script type="module" src="./social.js?v=62a019780a11"></script><script src="./site-analytics.js?v=19d2794a7ecf" defer></script><script type="module" src="./customizer.js?v=ba0a2fc6f03f"></script></body></html>

@@ -5,7 +5,7 @@ trigger.type='button';trigger.className='ink-user-button';trigger.setAttribute('
 icon.alt='';trigger.append(icon);
 if(header?.classList.contains('studio-bar')){
   const group=document.createElement('div');group.className='ink-profile-actions';
-  const looks=header.querySelector('#open-looks');header.append(group);if(looks)group.append(looks);group.append(trigger);
+  const looks=header.querySelector('.studio-files')||header.querySelector('#open-looks');header.append(group);if(looks)group.append(looks);group.append(trigger);
 }else header?.append(trigger);
 const dialog=document.createElement('dialog');
 dialog.className='ink-account-dialog';dialog.setAttribute('aria-labelledby','ink-account-title');

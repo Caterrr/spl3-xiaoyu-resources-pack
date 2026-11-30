@@ -1,5 +1,5 @@
 import {looksForDevice,changeLook,syncLooks,syncHint} from './account.js?v=52b9739029fc';
-import {createLookPreview} from './look-preview.js?v=9f8db081f289';
+import {createLookPreview} from './look-preview.js?v=3fa2ce2f5f9e';
 
 
 const games={spl3:'喷3',raiders:'涂击队'};
@@ -29,7 +29,7 @@ export function mountSavedLooks(trigger,{current,apply,game,previewAssets,applyL
       <button type="button" class="looks-close" aria-label="关闭我的搭配">×</button></header>
     <div class="looks-layout">
       <figure class="looks-preview">
-        <div class="looks-stage"><p role="status"></p></div>
+        <div class="looks-stage"><p role="status"></p><div class="frame-actions"><button type="button" id="look-reset" class="frame-button" aria-label="重置" title="重置" disabled><span class="frame-reset" aria-hidden="true"></span></button><button type="button" id="look-dice" class="frame-button" aria-label="随机动作" title="随机动作" disabled><span class="frame-dice" aria-hidden="true"></span></button></div></div>
         <figcaption><span></span><button type="button" class="looks-current" hidden>看当前</button></figcaption>
       </figure>
       <div class="looks-library">

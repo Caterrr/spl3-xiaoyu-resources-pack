@@ -1,4 +1,4 @@
-import {bindCatalogLabel} from './customizer-language.js?v=2aafb6ea2d0d';
+import {bindCatalogLabel} from './customizer-language.js?v=3efd5fe3905a';
 import {loadingFailure} from './loading-failure.js?v=69a02a24ac31';
 const resourceBase=document.querySelector('meta[name=resource-base]')?.content||'';
 const resourceUrl=path=>new URL(path,resourceBase||location.href).href;
@@ -71,6 +71,7 @@ async function loadModel(item){
  if(modelObjectUrl)URL.revokeObjectURL(modelObjectUrl);
  modelBlob=modelObjectUrl=undefined;
  modelStage.replaceChildren();
+ document.querySelector('#model-frame-actions').hidden=true;
  backgroundMaterials=[];modelBackground.hidden=true;
  modelDialog.dataset.state='loading';
  modelStatus.textContent='加载模型…';
@@ -124,9 +125,27 @@ async function loadModel(item){
   let pickerStarted=false;
   viewer.addEventListener('load',()=>{if(version===modelVersion){
    const section=item.section||new URL(location.href).searchParams.get('section')||game.defaultSection;
+   if(section==='characters'){
+    const actions=document.querySelector('#model-frame-actions'), dice=document.querySelector('#model-dice');
+    actions.hidden=false;
+    const clips=viewer.availableAnimations||[];
+    dice.hidden=!clips.length;
+    dice.addEventListener('click',()=>{
+     const choices=clips.length>1?clips.filter(name=>name!==viewer.animationName):clips;
+     viewer.animationName=choices[Math.floor(Math.random()*choices.length)];
+     viewer.currentTime=0;viewer.play();
+    },{signal});
+    document.querySelector('#model-reset').addEventListener('click',()=>{
+     if(clips.length){viewer.pause();viewer.animationName=clips[0];viewer.currentTime=0;}
+     viewer.cameraOrbit=item.previewCamera?.orbit||'35deg 70deg 105%';
+     viewer.cameraTarget=item.previewCamera?.target||'auto auto auto';
+     viewer.fieldOfView=item.previewCamera?'45deg':'auto';
+     viewer.jumpCameraToGoal();
+    },{signal});
+   }
    if(!pickerStarted && ['sub-special','weapons'].includes(section)){
     pickerStarted=true;
-    import('./weapon-ink/picker.mjs?v=570bdb2a4b37').then(({enableInk})=>enableInk({
+    import('./weapon-ink/picker.mjs?v=ebdc66e2f2e2').then(({enableInk})=>enableInk({
      item,signal,original:blob,size,
      links:{blend:document.querySelector('#download-blend'),glb:document.querySelector('#download-glb')},
      loadBlend:()=>fileRuntime.then(({loadModelFile})=>loadModelFile(item,'blend',{signal})),
@@ -152,6 +171,7 @@ async function loadModel(item){
  }catch(error){if(version===modelVersion&&error.name!=='AbortError'){attempt?.error('load');showModelError();}}
 }
 function showModelError(message='预览加载失败，仍可尝试下载模型。'){
+ document.querySelector('#model-frame-actions').hidden=true;
  window.modelMotion?.ready();
  modelDialog.dataset.state='error';
  modelStatus.textContent=loadingFailure(message);
@@ -271,7 +291,8 @@ modelDialog.addEventListener('close',()=>{
  ++modelVersion;
  modelAbort?.abort();modelAbort=undefined;
  const viewer=modelStage.querySelector('model-viewer');if(viewer)viewer.removeAttribute('src');
- modelStage.replaceChildren();activeItem=activeGroup=undefined;
+ modelStage.replaceChildren();
+ document.querySelector('#model-frame-actions').hidden=true;activeItem=activeGroup=undefined;
  modelBlob=undefined;if(modelObjectUrl)URL.revokeObjectURL(modelObjectUrl);modelObjectUrl=undefined;
  document.body.classList.remove('model-open');
  modelTrigger?.focus({preventScroll:true});

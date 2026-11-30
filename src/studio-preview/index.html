@@ -5,15 +5,16 @@
 <title>摄影棚 · 奇迹鱿鱿</title><link rel="icon" href="../assets/site-icon.ico"><link rel="stylesheet" href="./studio.css">
 <script type="importmap">{"imports":{"three":"../vendor/three/build/three.module.min.js"}}</script>
 <link rel="stylesheet" href="../account.css?v=eb03185ef7bb">
-<script type="module" src="../account-ui.js?v=78ae1b5dc43c"></script>
+<script type="module" src="../account-ui.js?v=4f8d935c6fbe"></script>
 <link rel="stylesheet" href="../loading-failure.css?v=888ebf88cde7">
 <link rel="stylesheet" href="../customizer-language.css?v=82c5c1a0efb4">
-<script type="module" src="../customizer-language.js?v=2aafb6ea2d0d"></script>
+<script type="module" src="../customizer-language.js?v=3efd5fe3905a"></script>
+<link rel="stylesheet" href="../preview-actions.css?v=915afd1ab075">
 </head><body>
 <header><a id="back" href="./customizer.html?game=spl3">‹ 返回搭配</a><h1>摄影棚</h1><span class="space"></span><button id="projects">项目</button><button class="primary" id="export" disabled>导出壁纸</button><div class="language-switch" data-language role="group" aria-label="语言"><button type="button" lang="zh-CN" value="zh" aria-pressed="true">中文</button><button type="button" lang="en" value="en" aria-pressed="false">EN</button></div></header>
 <main>
-<section class="stage" aria-label="壁纸预览"><div class="frame" id="frame"><canvas id="view" aria-label="场景预览，拖动旋转，双指或滚轮缩放"></canvas><div class="lock" id="lock" hidden aria-hidden="true"><span id="date"></span><strong>09:41</strong></div></div>
-<div class="stagebar"><button id="fit">适配全景</button><button id="move" aria-pressed="false">拖动摆放</button><button id="full" aria-pressed="false">全屏预览</button></div></section>
+<section class="stage" aria-label="壁纸预览"><div class="frame" id="frame"><canvas id="view" aria-label="场景预览，拖动旋转，双指或滚轮缩放"></canvas><div class="frame-actions"><button type="button" id="fit" class="frame-button" aria-label="适配全景" title="适配全景" disabled><span class="frame-reset" aria-hidden="true"></span></button><button type="button" id="scene-dice" class="frame-button" aria-label="随机动作" title="随机动作" hidden disabled><span class="frame-dice" aria-hidden="true"></span></button></div><div class="lock" id="lock" hidden aria-hidden="true"><span id="date"></span><strong>09:41</strong></div></div>
+<div class="stagebar"><button id="move" aria-pressed="false">拖动摆放</button><button id="full" aria-pressed="false">全屏预览</button></div></section>
 <aside><div class="panel-tabs" aria-label="摄影棚设置"><button data-pane="cast" aria-pressed="true">场景</button><button data-pane="frame-settings" aria-pressed="false">画面</button><button data-pane="lighting" aria-pressed="false">灯光</button></div>
 <section id="cast" class="pane">
 <div class="line"><label for="actors">场景成员</label><select id="actors"></select><button id="add" aria-label="添加角色或道具">＋</button></div>
@@ -41,4 +42,4 @@
 <dialog id="add-dialog"><div class="dialog-head"><h2>加入场景</h2><button data-close>关闭</button></div><div class="line"><button data-character="spl3">＋ 喷 3 角色</button><button data-character="raiders">＋ 涂击队角色</button></div><div id="looks"></div>
 <fieldset><legend>模型库</legend><div class="line"><select id="lib-game" aria-label="游戏"><option value="spl3">喷 3</option><option value="raiders">涂击队</option><option value="phantom">秩序</option></select><select id="lib-section" aria-label="模型类别"></select></div><input id="search" type="search" placeholder="搜索模型" aria-label="搜索模型"><div id="results"></div><button id="more" hidden>更多模型</button></fieldset></dialog>
 <dialog id="result-dialog"><div class="dialog-head"><h2>壁纸已生成</h2><button data-close>完成</button></div><img id="result-image" alt="导出的壁纸"><p id="result-size"></p><div class="line"><a id="save-image" class="primary">保存图片</a><button id="share-image" hidden>分享</button></div></dialog>
-<script type="module" src="./studio.js?v=0809e03d34d4"></script></body></html>
+<script type="module" src="./studio.js?v=6350e26f04bd"></script></body></html>

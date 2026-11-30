@@ -1,11 +1,12 @@
-import {interfaceText} from './customizer-language.js?v=2aafb6ea2d0d';
+import {interfaceText} from './customizer-language.js?v=3efd5fe3905a';
 import {compatibleWeapon, createWeaponMount, setupWeaponPicker} from './pose-weapons.js?v=44909987c749';
 import {loadingFailure} from './loading-failure.js?v=69a02a24ac31';
+import {setupExportDialog} from './customizer-png.js?v=39fec9bfe480';
 import {setupPosePanel} from './customizer-pose-menu.js?v=3cb8be3b02f8';
 import {savePhoto,session as activeAccount} from './account.js?v=52b9739029fc';
 import * as THREE from './vendor/three/build/three.module.min.js';
-import {facialControls, portraitCameras, actionCamera, squarePng} from './customizer-portrait.js?v=bd7137f375b1';
-import {mountSavedLooks, readStored, writeStored} from './saved-looks.js?v=8a9c74dc6267';
+import {facialControls, portraitCameras, actionCamera, squarePng} from './customizer-portrait.js?v=b949bda0fc74';
+import {mountSavedLooks, readStored, writeStored} from './saved-looks.js?v=7c6f304b4938';
 
 const $ = id => document.getElementById(id);
 const profiles = {
@@ -97,7 +98,7 @@ function frameFromDraft(draft){
 }
 function pressed(element,value){element.setAttribute('aria-pressed',String(value));}
 function buttons(selector,attr,value){for(const button of document.querySelectorAll(selector))pressed(button,button.dataset[attr]===value);}
-function actionState(){for(const id of ['use','save'])$(id).disabled=!ready||saving;}
+function actionState(){for(const id of ['use','open-export','download-png','download-png-transparent','dice'])$(id).disabled=!ready||saving; $('center').disabled=!ready||saving||mode!=='free';}
 function status(text='',retry=null){
   $('load-text').textContent=text;
   $('loading').hidden=!text;
@@ -337,9 +338,10 @@ $('ink').oninput=()=>change({color:$('ink').value});
 $('skin').oninput=()=>change({skinColor:$('skin').value,skinPreset:null});
 $('gear').onchange=()=>{gear=$('gear').value;showGallery();};
 $('dice').onclick=()=>{
-  if(mode!=='free'||!core)return;
+  if(!ready||saving||!core)return;
   const choices=core.previewPoses.filter(p=>p.id!==pose);
   if(!choices.length)return;
+  if(mode!=='free'){mode='free';showModes();}
   chooseStudioPose(choices[Math.floor(Math.random()*choices.length)].id,true);
 };
 $('center').onclick=()=>{Object.assign(settings,defaults);showModes();scheduleShot();};
@@ -408,20 +410,23 @@ async function useAvatar(){
   }
 }
 $('use').onclick=useAvatar;
-$('save').onclick=async()=>{
+setupExportDialog($('open-export'),$('export-options'),async (_format,transparent)=>{
   if(!ready||saving)return;
-  saving=true;actionState();$('feedback').textContent='';
+  saving=true;actionState();$('download-status').textContent='正在导出 PNG…';
   try{
     updateShot();
-    const blob=await squarePng(renderer,scene,shot,present);
-    const link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download=interfaceText('奇迹鱿鱿-头像.png');
+    const blob=await squarePng(renderer,scene,shot,present,transparent);
+    const link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download=interfaceText('奇迹鱿鱿-头像.png').replace(/\.png$/,transparent?'-transparent.png':'.png');
     document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(link.href),30000);
-  }catch{$('feedback').textContent='照片保存失败，请重试。';}
+    $('download-status').textContent=`已生成 PNG · ${(blob.size/1048576).toFixed(1)} MB`;
+  }catch{$('download-status').textContent='照片保存失败，请重试。';}
   finally{saving=false;actionState();}
-};
+});
+const studioBar=document.querySelector('.studio-bar');
+new ResizeObserver(()=>document.documentElement.style.setProperty('--studio-header-height',studioBar.offsetHeight+'px')).observe(studioBar);
 function init(){
   try{
-    renderer=new THREE.WebGLRenderer({antialias:true});
+    renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
     renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
     renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.LinearToneMapping;
     renderer.domElement.setAttribute('aria-label','角色预览');

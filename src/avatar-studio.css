@@ -29,7 +29,7 @@ h1 span{font-weight:450;color:var(--muted);font-size:.65em}
 .view-foot,.fine{display:flex;justify-content:space-between;align-items:center;gap:12px;color:var(--muted);font-size:13px}
 .view-foot{padding:10px 0 2px}
 #shot-label{flex:none;white-space:nowrap}
-.view-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:min(100%,256px);min-width:0}
+.view-actions{display:grid;grid-template-columns:1fr;gap:8px;width:min(100%,140px);min-width:0}
 .view-actions button{min-height:44px;padding:0 8px;border:1px solid #505050;border-radius:99px;background:#242424;color:var(--fg);font-size:14px;font-weight:700;white-space:nowrap}
 .view-actions button:hover:enabled{background:#323232;border-color:#707070}
 .view-actions .primary{background:var(--accent);border-color:transparent;color:#15110e}
@@ -52,10 +52,7 @@ legend{margin:0 0 10px;padding:0}
 .chips button[aria-pressed=true]{border-color:var(--accent);color:var(--accent);background:#2a1c16}
 #free-tools,.range-list{display:grid;gap:15px}
 #free-tools{border-top:1px solid var(--edge);padding-top:18px}
-.pose-row{display:grid;grid-template-columns:minmax(0,1fr) 44px}
 select{min-width:0;width:100%;min-height:44px;padding:8px;background:#222;border:1px solid var(--edge);border-radius:9px}
-#dice{width:44px;height:44px;border-radius:10px;padding:10px}
-#dice svg{width:100%;height:100%}
 .range-list label{display:grid;grid-template-columns:2.6em 1fr 3.6em;gap:9px;align-items:center;font-size:14px}
 .range-list input{min-width:0;width:100%;accent-color:var(--accent)}
 output{color:var(--muted);text-align:right;font-variant-numeric:tabular-nums}
@@ -106,7 +103,20 @@ input[type=color]{width:39px;height:30px;background:transparent;padding:0;border
 }
 @media(max-width:760px) and (min-height:620px){
   .workspace{display:block}
-  .view-column{position:sticky;top:61px;z-index:2;background:#0b0b0b}
+  .view-column{position:sticky;top:var(--studio-header-height,61px);z-index:2;background:#0b0b0b}
   #stage{height:clamp(210px,36svh,390px)}
   .tools :is(button,input,select){scroll-margin-block-start:calc(36svh + 115px)}
+}
+
+.studio-files {display:flex;align-items:center;gap:6px}
+@media(max-width:620px){
+  .studio .studio-bar:has(.ink-profile-actions) {
+    grid-template-columns:minmax(0,1fr) auto;
+  }
+  .studio .studio-bar h1 {grid-column:2;grid-row:1}
+  .studio .studio-bar .ink-profile-actions {
+    grid-column:1/-1;grid-row:2;justify-self:stretch;display:flex;
+  }
+  .studio-bar .studio-files {margin-inline-end:auto}
+  .studio-bar .studio-files button {padding-inline:10px}
 }

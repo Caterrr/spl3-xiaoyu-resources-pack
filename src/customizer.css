@@ -23,14 +23,14 @@
 .customizer-heading small {color:var(--editor-muted);font-size:.55em;font-weight:500;letter-spacing:0}
 .customizer-heading [data-edition] {display:none}
 html[data-game=spl3] [data-edition=spl3],html[data-game=raiders] [data-edition=raiders] {display:inline}
-.heading-actions,.stage-tools,.export-buttons {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.heading-actions {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .heading-actions {justify-content:flex-end}
-.heading-actions :is(button,a),.stage-tools button,.export-buttons button,.stage-status button {
+.heading-actions :is(button,a),.stage-status button {
   display:inline-flex;align-items:center;justify-content:center;gap:7px;
   min-height:44px;padding:7px 15px;border:1px solid var(--editor-edge);border-radius:999px;
   color:inherit;background:var(--editor-surface);text-decoration:none;line-height:1.25;
 }
-.customizer-page #content :is(.heading-actions,.stage-tools,.export-buttons) :is(a,button) {font-size:14px}
+.customizer-page #content .heading-actions :is(a,button) {font-size:14px}
 #open-portrait svg {display:block;width:19px;height:19px}
 #open-portrait {background:#f3f2ef;color:#151515;border-color:transparent;font-weight:650}
 .customizer-layout {display:grid;grid-template-columns:minmax(0,1.57fr) minmax(0,1fr);align-items:start;gap:clamp(20px,3vw,40px)}
@@ -50,17 +50,11 @@ html[data-game=spl3] [data-edition=spl3],html[data-game=raiders] [data-edition=r
 }
 .stage-status p {margin:0}
 .stage-status button {margin-top:8px}
-.stage-tools {justify-content:space-between;min-height:44px;padding:2px 0 4px}
-.stage-tools button {min-height:40px;padding:5px 7px;border-color:transparent;background:transparent;color:var(--editor-muted)}
 #reset-character span {display:inline-block;--pressed-transform:translateX(-2px) scale(.94)}
 #randomize-character svg {flex:none}
-.editor-actions {display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;border-top:1px solid var(--editor-edge);padding-top:12px}
-.editor-actions h2,.head-field legend,.color-field legend,.field-label {
+.head-field legend,.color-field legend,.field-label {
   margin:0;color:#f1f0ee;font-size:14px;font-weight:650;line-height:1.45;
 }
-.export-buttons {gap:6px}
-.export-buttons .primary-export {background:var(--editor-active);border-color:transparent;color:#19120e;font-weight:650}
-#download-blend span {font-size:12px}
 .download-status {flex-basis:100%;margin:0;color:var(--editor-muted);font-size:13px;line-height:1.5}
 .download-status:empty {display:none}
 .identity-options {display:grid;grid-template-columns:minmax(52px,auto) 1fr 1fr;align-items:center;gap:8px}
@@ -113,9 +107,9 @@ html[data-game=spl3] [data-edition=spl3],html[data-game=raiders] [data-edition=r
 .field-label {display:block;margin-bottom:8px}
 .pose-category {width:100%;padding:8px 10px;color-scheme:dark}
 @media(hover:hover) {
-  .heading-actions :is(button,a):hover:not(:disabled),.export-buttons button:hover:not(:disabled),
+  .heading-actions :is(button,a):hover:not(:disabled),
   .choice-button:not([aria-pressed=true]):not(:disabled):hover {border-color:#777}
-  .stage-tools button:not(:disabled):hover,.editor-tabs button:hover {color:#fff;background:#242424}
+  .editor-tabs button:hover {color:#fff;background:#242424}
   #open-portrait:not(:disabled):hover {background:#fff}
 }
 @media(prefers-reduced-motion:no-preference) {
@@ -131,9 +125,6 @@ html[data-game=spl3] [data-edition=spl3],html[data-game=raiders] [data-edition=r
   .customizer-layout {display:block}
   .preview-column {display:contents}
   .character-stage {aspect-ratio:auto;height:clamp(200px,35svh,390px);max-height:none;border-radius:13px}
-  .stage-tools button {min-height:44px}
-  .editor-actions {gap:6px 9px;padding:8px 0 12px}
-  .export-buttons button {padding-inline:10px}
   .editor-panel {padding-top:15px}
   .wear-categories button {min-height:44px}
 }
@@ -141,8 +132,8 @@ html[data-game=spl3] [data-edition=spl3],html[data-game=raiders] [data-edition=r
   .customizer-layout {--mobile-preview:clamp(200px,35svh,390px)}
   .preview-surface {position:sticky;top:0;z-index:6;background:var(--editor-bg)}
   .character-stage {height:var(--mobile-preview)}
-  .tab-toolbar {top:calc(var(--mobile-preview) + 50px)}
-  .editor-panel :is(button,select,input) {scroll-margin-top:calc(var(--mobile-preview) + 102px)}
+  .tab-toolbar {top:var(--mobile-preview)}
+  .editor-panel :is(button,select,input) {scroll-margin-top:calc(var(--mobile-preview) + 52px)}
 }
 @media(min-width:761px) and (max-height:640px) {
   .character-stage {max-height:55svh}

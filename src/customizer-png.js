@@ -1,13 +1,8 @@
-export function setupPngExport(trigger, exportPng) {
-  const dialog = document.getElementById('png-export-options');
-  trigger.addEventListener('click', () => {
-    dialog.returnValue = '';
-    dialog.showModal();
-  });
-  dialog.addEventListener('close', () => {
-    if (dialog.returnValue === 'background' || dialog.returnValue === 'transparent') {
-      exportPng(dialog.returnValue === 'transparent');
-    }
+export function setupExportDialog(trigger, dialog, download) {
+  trigger.addEventListener('click', () => dialog.showModal());
+  dialog.addEventListener('click', event => {
+    const option = event.target.closest('button[data-format]');
+    if (option && !option.disabled) download(option.dataset.format, option.hasAttribute('data-transparent'));
   });
 }
 

@@ -1,4 +1,4 @@
-import {interfaceText, bindCatalogLabel, catalogEnglish} from '../customizer-language.js?v=2aafb6ea2d0d';
+import {interfaceText, bindCatalogLabel, catalogEnglish} from '../customizer-language.js?v=3efd5fe3905a';
 import {compatibleWeapon} from '../pose-weapons.js?v=44909987c749';
 import {loadingFailure} from '../loading-failure.js?v=69a02a24ac31';
 import {StudioStage,characterSource,dimensions,paintBackground} from './studio-stage.js?v=f90647ae86a4';
@@ -19,7 +19,7 @@ const returnPage='./customizer.html?game='+entryGame;
 el('back').href=returnPage;
 let current,stage,photo,photoToken=0,saveTimer,exporting=false,generation=0,initialFrame=false;
 let poseRevision=0,libraryRevision=0,libraryItems=[],limit=36,lostContext=false;
-const pending=new Map(),failures=new Map();
+const pending=new Map(),posing=new Map(),failures=new Map();
 const selected=()=>current?.actors.find(entry=>entry.id===current.selected);
 const errorText=e=>e?.message||'操作未完成，请重试。';
 const safe=fn=>async event=>{try{await fn(event);}catch(e){note(errorText(e));}};
@@ -65,8 +65,11 @@ function character(game,look=null,pose='rest',weapon='') {
   return {kind:'character',game,look:look||{},pose:pose||'rest',weapon:compatibleWeapon(pose,weapon)};
 }
 function loadStatus(){
+  el('fit').disabled=!current?.actors.length||lostContext||exporting;
+  const a=selected();
+  el('scene-dice').disabled=!a||pending.has(a.id)||posing.has(a.id)||failures.has(a.id)||exporting||lostContext||el('pose').options.length<2;
   el('retry').hidden=failures.size===0;
-  el('export').disabled=lostContext || exporting || pending.size>0 || failures.size>0 || !current?.actors.length;
+  el('export').disabled=lostContext || exporting || pending.size>0 || posing.size>0 || failures.size>0 || !current?.actors.length;
   if(lostContext)note('三维预览已暂停，正在等待浏览器恢复…');
   else if(pending.size)note('正在加载 '+pending.size+' 个模型…');
   else if(failures.size)note(loadingFailure([...failures.values()].join('、')+' 加载失败。'));
@@ -90,7 +93,7 @@ async function loadActor(a){
 async function setProject(next){
   ++generation;
   for(const id of [...stage.slots.keys()])stage.remove(id);
-  current=next;current.settings.quality??=1;current.settings.framing??='all';pending.clear();failures.clear();initialFrame=!next.camera;
+  current=next;current.settings.quality??=1;current.settings.framing??='all';pending.clear();posing.clear();failures.clear();initialFrame=!next.camera;
   current.selected=selected()?.id||current.actors[0]?.id;
   rememberProject();
   repaintSettings();drawActors();
@@ -188,6 +191,9 @@ async function drawActors(){
   }));
   if(a)el('actors').value=a.id;
   const isCharacter=a?.kind==='character';
+  el('scene-dice').hidden=!isCharacter;
+  el('pose').replaceChildren();
+  el('scene-dice').disabled=true;
   el('dress').hidden=el('save-look').hidden=el('pose-row').hidden=!isCharacter;
   el('remove').disabled=!a;el('transforms').parentElement.hidden=!a;
   updatePosition(a);
@@ -204,6 +210,7 @@ async function drawActors(){
   if(id!==poseRevision)return;
   el('pose').replaceChildren(option('初始站姿','rest'),...core.previewPoses.map(p=>option(p.label||p.name||p.id,p.id)));
   el('pose').value=a.pose;
+  loadStatus();
 }
 async function add(data){
   const next=actor(data,current.actors.length);
@@ -253,11 +260,20 @@ async function start(){
 }
 el('retry').onclick=safe(async()=>{for(const id of [...failures.keys()]){const a=current.actors.find(x=>x.id===id);if(a)await loadActor(a);}});
 el('actors').onchange=()=>{current.selected=el('actors').value;drawActors();changed();};
+el('scene-dice').onclick=()=>{
+  const poses=el('pose');
+  const choices=Array.from(poses.options).filter(p=>p.value!=='rest'&&p.value!==poses.value);
+  if(!choices.length)return;
+  poses.value=choices[Math.floor(Math.random()*choices.length)].value;
+  poses.dispatchEvent(new Event('change'));
+};
 el('pose').onchange=safe(async()=>{
   const a=selected();if(!a)return;
-  const old=a.pose, next=el('pose').value;a.pose=next;
+  const old=a.pose, next=el('pose').value, ticket=Symbol();a.pose=next;
+  posing.set(a.id,ticket);loadStatus();
   try{await stage.pose(a);if(a.pose===next)a.weapon=compatibleWeapon(next,a.weapon);changed();}
-  catch{if(a.pose===next){a.pose=old;drawActors();}note(loadingFailure('动作加载失败。'));}
+  catch{if(posing.get(a.id)===ticket){a.pose=old;if(selected()===a)el('pose').value=old;throw Error(loadingFailure('动作加载失败。'));}}
+  finally{if(posing.get(a.id)===ticket){posing.delete(a.id);loadStatus();}}
 });
 el('dress').onclick=safe(async()=>{
   const a=selected();if(a?.kind!=='character')return;
@@ -344,7 +360,7 @@ el('export').onclick=safe(async()=>{
     },{once:true});
     el('result-dialog').showModal();
     note('');
-  }finally{exporting=false;el('export').disabled=!!(lostContext||pending.size||failures.size||!current.actors.length);}
+  }finally{exporting=false;loadStatus();}
 });
 for(const b of document.querySelectorAll('[data-close]'))b.onclick=()=>b.closest('dialog').close();
 async function projectList(){
