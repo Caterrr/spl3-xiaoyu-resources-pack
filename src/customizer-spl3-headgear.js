@@ -1,5 +1,5 @@
 import {Euler,MathUtils,Matrix4,Quaternion,Vector3} from './vendor/three/build/three.module.min.js';
-import alternatePlacements from './customizer-spl3-headgear-styles.js?v=bcc81698d892';
+import alternatePlacements, {basePlacements} from './customizer-spl3-headgear-styles.js?v=2e7dd1b98640';
 
 // Fitting changes the accessory's placement only. The original hair always stays visible.
 export async function loadHeadgearFit(headgear, hair) {
@@ -20,16 +20,28 @@ export function hasAlternateHeadgear(entry) {
   return Object.hasOwn(alternatePlacements, entry?.source);
 }
 
+function placementForHair(style, hair) {
+  const hairstyle = /(?:SQD|OCT)\d{3}/.exec(hair.source)?.[0];
+  return style.byHair[hairstyle] ?? style.defaultPlacement;
+}
+
+export function standardHeadgearPlacement(entry, hair) {
+  const style = basePlacements[entry.source];
+  return style ? placementForHair(style, hair) : null;
+}
+
 export function alternateHeadgearStyle(entry, hair) {
   const style = alternatePlacements[entry.source];
-  const hairstyle = /(?:SQD|OCT)\d{3}/.exec(hair.source)?.[0];
   return {
-    placement: style.byHair[hairstyle] ?? style.defaultPlacement,
+    placement: placementForHair(style, hair),
     hideEars: style.hideEars,
   };
 }
 
-export function headgearStyleMatrix(rig, [rotation, translation, scale]) {
+export function headgearPlacementMatrix(rig, transform) {
+  if (!transform) return null;
+  const [rotation, translation, scale] = transform;
+  if (rotation.every(value => value === 0) && translation.every(value => value === 0) && scale.every(value => value === 1)) return null;
   const pivot = rig.getObjectByName('Head').getWorldPosition(new Vector3());
   const [x, y, z] = rotation.map(MathUtils.degToRad);
   const angle = new Quaternion().setFromEuler(new Euler(x, y, z, 'ZYX'));
@@ -40,7 +52,7 @@ export function headgearStyleMatrix(rig, [rotation, translation, scale]) {
     .multiply(new Matrix4().makeTranslation(pivot.negate()));
 }
 
-export function applyHeadgearStyle(scene, placement) {
+export function applyHeadgearPlacement(scene, placement) {
   scene.updateMatrixWorld(true);
   const sourceGeometries = new Set();
   scene.traverse(mesh => {

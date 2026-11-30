@@ -2,10 +2,10 @@ import * as THREE from './vendor/three/build/three.module.min.js';
 import {GLTFExporter} from './vendor/three/examples/jsm/exporters/GLTFExporter.js';
 import {clone} from './vendor/three/examples/jsm/utils/SkeletonUtils.js';
 import {loadAsset,joinAsset,prepareTints,dispose,tint,setEye,SKIN_PRESETS,BASE_SKIN,normalizeSkinSelection,restoreSkinSave,prepareSkin,setSkinColor} from './customizer-core.js?v=0f3256bafcad';
-import {loadHeadgearFit,applyHeadgearFit,mountLibraryHeadgear,hasAlternateHeadgear,alternateHeadgearStyle,headgearStyleMatrix,applyHeadgearStyle} from './customizer-spl3-headgear.js?v=55277e627e7e';
+import {loadHeadgearFit,applyHeadgearFit,mountLibraryHeadgear,hasAlternateHeadgear,standardHeadgearPlacement,alternateHeadgearStyle,headgearPlacementMatrix,applyHeadgearPlacement} from './customizer-spl3-headgear.js?v=a281ea34e5de';
 import {restoreExportPose} from './customizer-spl3-poses.js?v=7800c405309e';
 export {previewPoses,loadPreviewPose,setPreviewPose} from './customizer-spl3-poses.js?v=7800c405309e';
-import libraryHeadgear from './customizer-spl3-extra-headgear.js?v=04da74394c19';
+import libraryHeadgear from './customizer-spl3-extra-headgear.js?v=09aa8609ea99';
 import {headgearInkMasks} from './customizer-spl3-headgear-ink.js?v=b9d1f92684ee';
 export {dispose,tint,setEye,SKIN_PRESETS,setSkinColor,restoreSkinSave};
 
@@ -115,7 +115,11 @@ export async function assemble(catalog,input){
     if(!roles.body||!roles.eye||!roles.face||!roles.faceNoEars)throw Error('角色部件不完整');
     const hideEars=style?.hideEars??headRule.hideEars;
     roles.face.visible=!hideEars;roles.faceNoEars.visible=!!hideEars;
-    const headgearPlacement=style?headgearStyleMatrix(rig,style.placement):null;
+    // Keep the existing web fitting for combinations adjusted for intact hairstyles.
+    const nativePlacement=entries.headgear&&!fit.value
+      ? (style?.placement ?? standardHeadgearPlacement(entries.headgear,entries.hair))
+      : null;
+    const headgearPlacement=headgearPlacementMatrix(rig,nativePlacement);
     for(const [key,asset] of Object.entries(assets)){
       if(key==='body')continue;
       if(key==='headgear'){
@@ -123,7 +127,7 @@ export async function assemble(catalog,input){
           mountLibraryHeadgear(character,rig,asset.scene,entries.headgear,fit.value,headgearPlacement);
           continue;
         }
-        if(headgearPlacement)applyHeadgearStyle(asset.scene,headgearPlacement);
+        if(headgearPlacement)applyHeadgearPlacement(asset.scene,headgearPlacement);
         else applyHeadgearFit(fit.value,asset);
       }
       joinAsset(character,asset.scene,rig);

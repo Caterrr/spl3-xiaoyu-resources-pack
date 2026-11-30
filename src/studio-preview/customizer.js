@@ -9,7 +9,7 @@ import {lookAction} from '../look-state.js?v=2325b638f3a0';
 import {mountSavedLooks} from '../saved-looks.js?v=b9f30815e6c0';
 const gameKey=new URLSearchParams(location.search).get('game')==='spl3'?'spl3':'raiders';
 const gameName=gameKey==='spl3'?'喷3':'涂击队';
-import {profiles} from './customizer-profiles.js?v=16f34f47d322';
+import {profiles} from './customizer-profiles.js?v=a7a81fe8b04a';
 import {handoff,handoffURL} from './studio-store.js';
 const transfer=handoff();
 const studioEdit=typeof transfer?.edit==='string' && typeof transfer.project==='string' ? transfer : null;

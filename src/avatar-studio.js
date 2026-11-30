@@ -12,7 +12,7 @@ import {mountSavedLooks, readStored, writeStored} from './saved-looks.js?v=b9f30
 
 const $ = id => document.getElementById(id);
 const profiles = {
-  spl3:{core:'./customizer-spl3-core.js?v=78438dd90b16',catalog:'./catalog/spl3/customizer.json?v=c662621acc70'},
+  spl3:{core:'./customizer-spl3-core.js?v=5c7028175b22',catalog:'./catalog/spl3/customizer.json?v=c662621acc70'},
   raiders:{core:'./customizer-core.js?v=0f3256bafcad',catalog:'./catalog/raiders/customizer.json?v=afa33936a92f'}
 };
 const catalogs=new Map();
