@@ -1,4 +1,4 @@
-import {setupAvatarBackground} from './avatar-background.js?v=c8117ccd9282';
+import {setupAvatarBackground} from './avatar-background.js?v=fb4b06fbec3d';
 import {interfaceText} from './customizer-language.js?v=f0f42ea380e1';
 import {compatibleWeapon, createWeaponMount, setupWeaponPicker} from './pose-weapons.js?v=5994122acda9';
 import {loadingFailure} from './loading-failure.js?v=69a02a24ac31';

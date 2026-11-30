@@ -139,9 +139,15 @@ input[type=color]{width:39px;height:30px;background:transparent;padding:0;border
 
 #nso-background-grid {
   position:relative;
-  grid-template-columns:repeat(auto-fill,minmax(min(68px,100%),1fr));
+  --nso-columns:5;
+  display:flex;flex-wrap:wrap;align-content:flex-start;align-items:flex-start;
   padding:4px;max-height:min(40svh,330px);overflow:auto;
   overflow-anchor:none;overscroll-behavior-y:contain;scrollbar-width:thin;
 }
 #nso-background-grid img {padding:0;object-fit:cover}
-#nso-background-grid button {border-radius:9px}
+#nso-background-grid button {
+  flex:0 0 calc((100% - 8px * (var(--nso-columns) - 1)) / var(--nso-columns));
+  width:auto;border-radius:9px;
+}
+@media (max-width:1100px) {#nso-background-grid {--nso-columns:4}}
+@media (max-width:340px) {#nso-background-grid {--nso-columns:3}}

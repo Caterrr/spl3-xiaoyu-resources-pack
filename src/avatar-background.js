@@ -1,5 +1,5 @@
 import {setupBackgroundPresets,presetName,presetUrl} from './avatar-background-presets.js?v=e0da31ce3e2f';
-import {CanvasTexture, SRGBColorSpace} from './vendor/three/build/three.module.min.js';
+import {CanvasTexture, MirroredRepeatWrapping, SRGBColorSpace} from './vendor/three/build/three.module.min.js';
 
 const photoKey = 'ink-avatar-background-photo';
 const size = 1024;
@@ -44,6 +44,7 @@ export function setupAvatarBackground(colors, chooseSwatch, getGame, onChange) {
   const ctx = canvas.getContext('2d');
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
+  texture.wrapS = texture.wrapT = MirroredRepeatWrapping;
   let settings = structuredClone(defaults), photo, pending = false, revision = 0;
   let presetPhoto, loadedPreset, presetRevision=0, presetPending=false;
   const presets=setupBackgroundPresets(getGame,applyPreset);
