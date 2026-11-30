@@ -966,8 +966,9 @@ function show(language) {
   english = language === 'en';
   document.documentElement.lang = english ? 'en' : 'zh-CN';
   if (switcher) {
-    for (const button of switcher.children) button.setAttribute('aria-pressed', String(button.value === (english ? 'en' : 'zh')));
-    switcher.setAttribute('aria-label', english ? 'Language' : '语言');
+    const label = english ? 'Switch to Chinese' : '切换到英文';
+    switcher.setAttribute('aria-label', label);
+    switcher.title = label;
   }
   update(document.head.querySelector('title'));
   const description = document.head.querySelector('meta[name=description]');
@@ -1005,12 +1006,24 @@ document.addEventListener('click', event => {
   next.searchParams.set('lang', english ? 'en' : 'zh');
   if (next.href !== link.href) link.href = next.href;
 }, {capture:true});
-switcher?.addEventListener('click', event => {
-  const button = event.target.closest('button');
-  if (!button || button.getAttribute('aria-pressed') === 'true') return;
-  show(button.value);
-  try { localStorage.setItem(languageKey, button.value); } catch {}
+let changingLanguage = false;
+switcher?.addEventListener('click', async () => {
+  if (changingLanguage) return;
+  changingLanguage = true;
+  const next = english ? 'zh' : 'en';
+  const globe = switcher.querySelector('svg');
+  if (globe.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const turns = next === 'en' ? 1 : -1;
+    const spin = globe.animate(
+      [{transform:'rotate(0turn)'},{transform:'rotate(' + turns + 'turn)'}],
+      {duration:380,easing:'ease-in-out'}
+    );
+    await spin.finished.catch(() => {});
+  }
+  show(next);
+  try { localStorage.setItem(languageKey, next); } catch {}
   const url = new URL(location.href);
-  url.searchParams.set('lang', button.value);
+  url.searchParams.set('lang', next);
   history.replaceState(history.state, '', url);
+  changingLanguage = false;
 });
