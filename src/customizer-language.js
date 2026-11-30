@@ -352,7 +352,7 @@ T 字站姿|T-pose
 一个很全的斯普拉遁模型库，用于 Blender 二创|A Splatoon model library for creating fan art in Blender.
 为什么要做？|Why did I make it?
 因为作者在 10.0 版本更新后想做新武器的渲染，但是苦于一直找不到模型|After update 10.0, I wanted to render the new weapons but couldn’t find the models.
-最近发现 GPT 可以解包了，所以花了 10 亿+ token 整理了这个网站，希望可以帮到大家：）|I found that GPT could help unpack the files and spent over a billion tokens putting this site together. I hope it helps!
+最近发现 GPT 可以解包了，所以花了 20 亿+ token 整理了这个网站，希望可以帮到大家：）|I found that GPT could help unpack the files and spent over 2 billion tokens putting this site together. I hope it helps!
 作者是谁？|Who made it?
 小鱼，全小红书最支持鲨鱼坐骑的人|I’m Xiaoyu, the biggest Reefslider fan on Xiaohongshu.
 欢迎关注我|Follow me
