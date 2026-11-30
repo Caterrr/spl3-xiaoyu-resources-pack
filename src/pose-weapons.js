@@ -204,6 +204,7 @@ export function setupWeaponPicker(panel, onChoose) {
     busy = loading;
     const next = poseClass(id);
     const changed = id !== pose;
+    const previousWeapon = selected;
     pose = id;
     selected = compatibleWeapon(pose, key);
     if (!next) { ++revision; family = undefined; display(false); return; }
@@ -212,7 +213,7 @@ export function setupWeaponPicker(panel, onChoose) {
       title.textContent = panel.querySelector('.pose-list [aria-pressed="true"] .pose-caption')?.textContent || familyLabels[next];
       if (enter) back.focus({preventScroll:true});
     }
-    const source = (changed && selected.split('/')[1]) || game ||
+    const source = ((changed || selected !== previousWeapon) && selected.split('/')[1]) || game ||
       (document.documentElement.dataset.game === 'raiders' ? 'raiders' : 'spl3');
     if (family !== next || source !== game) {
       family = next; game = source; draw();

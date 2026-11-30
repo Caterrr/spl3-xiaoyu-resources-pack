@@ -1,7 +1,7 @@
 import {interfaceText, bindCatalogLabel, catalogEnglish} from '../customizer-language.js?v=3efd5fe3905a';
-import {compatibleWeapon} from '../pose-weapons.js?v=44909987c749';
+import {compatibleWeapon} from '../pose-weapons.js?v=586d78892c06';
 import {loadingFailure} from '../loading-failure.js?v=69a02a24ac31';
-import {StudioStage,characterSource,dimensions,paintBackground} from './studio-stage.js?v=f90647ae86a4';
+import {StudioStage,characterSource,dimensions,paintBackground} from './studio-stage.js?v=7c277df8deab';
 import {actor,project,records,writeProject,lightPresets,handoff,handoffURL} from './studio-store.js';
 
 const el=id=>document.getElementById(id);

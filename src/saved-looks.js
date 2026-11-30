@@ -1,5 +1,6 @@
 import {looksForDevice,changeLook,syncLooks,syncHint} from './account.js?v=52b9739029fc';
-import {createLookPreview} from './look-preview.js?v=3fa2ce2f5f9e';
+import {saveLookState} from './look-state.js?v=e7f8d267fad4';
+import {createLookPreview} from './look-preview.js?v=20e00d8567a8';
 
 
 const games={spl3:'喷3',raiders:'涂击队'};
@@ -17,6 +18,12 @@ function savedLooks(){
   return Array.isArray(data)?data.filter(row=>row && typeof row.id==='string' &&
     typeof row.name==='string' && Object.hasOwn(games,row.game) && row.state &&
     typeof row.state==='object' && !Array.isArray(row.state)):[];
+}
+
+function sameState(left,right){
+  const previous={pose:'rest',...left};
+  const keys=Object.keys(previous);
+  return keys.length===Object.keys(right).length && keys.every(key=>Object.hasOwn(right,key)&&previous[key]===right[key]);
 }
 
 export function mountSavedLooks(trigger,{current,apply,game,previewAssets,applyLabel='套用'}){
@@ -110,11 +117,12 @@ export function mountSavedLooks(trigger,{current,apply,game,previewAssets,applyL
     const look=current();
     if(!look)return;
     const name=field.value.trim()||look.name||'搭配';
+    const state=saveLookState(look.state,look.pose,look.weapon);
     const rows=savedLooks();
-    if(rows.some(row=>row.game===look.game&&row.name===name&&JSON.stringify(row.state)===JSON.stringify(look.state))){
+    if(rows.some(row=>row.game===look.game&&row.name===name&&sameState(row.state,state))){
       status.textContent='这套搭配已保存。';return;
     }
-    const record={id:crypto.randomUUID(),name,game:look.game,state:{...look.state}};
+    const record={id:crypto.randomUUID(),name,game:look.game,state};
     try{changeLook(record);}catch{
       status.textContent='搭配保存失败，请检查浏览器的存储设置。';return;
     }

@@ -1,11 +1,12 @@
 import {catalogEnglish, interfaceText} from './customizer-language.js?v=3efd5fe3905a';
-import {compatibleWeapon, createWeaponMount, setupWeaponPicker} from './pose-weapons.js?v=44909987c749';
+import {compatibleWeapon, createWeaponMount, setupWeaponPicker} from './pose-weapons.js?v=586d78892c06';
 import {loadingFailure} from './loading-failure.js?v=69a02a24ac31';
 import {capturePng, setupExportDialog} from './customizer-png.js?v=39fec9bfe480';
 import * as THREE from './vendor/three/build/three.module.min.js';
 import {OrbitControls} from './vendor/three/examples/jsm/controls/OrbitControls.js';
 import {setupPosePanel} from './customizer-pose-menu.js?v=3cb8be3b02f8';
-import {mountSavedLooks} from './saved-looks.js?v=7c6f304b4938';
+import {lookAction} from './look-state.js?v=e7f8d267fad4';
+import {mountSavedLooks} from './saved-looks.js?v=0a91789fd2c2';
 const gameKey=new URLSearchParams(location.search).get('game')==='spl3'?'spl3':'raiders';
 const gameName=gameKey==='spl3'?'喷3':'涂击队';
 const profiles={raiders:{catalog:'./catalog/raiders/customizer.json?v=afa33936a92f',core:'./customizer-core.js?v=29bd5c9b69f2'},spl3:{catalog:'./catalog/spl3/customizer.json?v=c662621acc70',core:'./customizer-spl3-core.js?v=66f4c97fa0d9'}};
@@ -14,7 +15,7 @@ let DEFAULTS,setSkinColor,restoreSkinSave,normalize,assemble,dispose,tint,setEye
 const $=s=>document.querySelector(s),stage=$('#character-stage'),status=$('#stage-message'),overlay=$('#stage-status'),retry=$('#retry-character'),download=$('#download-character'),previewFeedback=$('#preview-feedback'),downloadStatus=$('#download-status');
 let catalog,state,model,renderer,controls,camera,scene,requestId=0,exporting=false,loading=true,hasError=false;
 const storageKey=gameKey+'-character-v1';
-let previewPose='rest',poseData=null,poseTicket=0,poseFrame=0,poseMenu,loadPreviewPose,setPreviewPose;
+let previewPose='rest',poseData=null,poseTicket=0,poseBusy=false,poseFrame=0,poseMenu,loadPreviewPose,setPreviewPose;
 const weaponMount = createWeaponMount();
 let weapon = '', weaponBusy = false, weaponRevision = 0;
 const showWeapon = setupWeaponPicker($('#panel-pose'), key => {
@@ -78,7 +79,7 @@ function rollDiceIcon() {
   roll.onfinish = land;
 }
 function updateDownload(){
-  const unavailable=loading||weaponBusy||exporting||hasError||!model;
+  const unavailable=loading||poseBusy||weaponBusy||exporting||hasError||!model;
   portraitButton.disabled=exportTrigger.disabled=dice.disabled=unavailable;
   for(const option of exportOptions.querySelectorAll('[data-format]'))option.disabled=unavailable;
   for(const el of document.querySelectorAll('.editor-toolbar,.editor-panel'))el.inert=exporting;
@@ -132,19 +133,27 @@ function transitionToPose(){
   }
   tick(start);
 }
-async function choosePose(id,reveal=false){
+async function choosePose(id,reveal=false,look=null){
   const ticket=++poseTicket;
+  poseBusy=true;updateDownload();
   poseMenu.select(id,reveal);
   try{
     const data=await loadPreviewPose(id);
     if(ticket!==poseTicket)return;
-    if (!compatibleWeapon(id,weapon)) weaponMount.clear();
+    if(look)weapon=look.weapon;
+    if(weaponMount.equipped!==compatibleWeapon(id,weapon))weaponMount.clear();
     previewPose=id;poseData=data;
+    if(look){
+      const rebuildTask=change(look.state);
+      if(rebuildTask){await rebuildTask;return;}
+    }
     if(model&&!loading&&!hasError)transitionToPose();
     await refreshWeapon(true,true);
   }catch(error){
     if(ticket!==poseTicket)return;
     poseMenu.select(previewPose,reveal);previewFeedback.textContent=loadingFailure('姿势加载失败。');
+  }finally{
+    if(ticket===poseTicket){poseBusy=false;updateDownload();}
   }
 }
 function selectedButtons(container,id){for(const b of container.querySelectorAll('button[data-id]'))b.setAttribute('aria-pressed',String(b.dataset.id===String(id)));}
@@ -217,7 +226,7 @@ function change(patch){
     if(previous.species!==state.species||gameKey==='spl3'&&previous.gender!==state.gender)hairChoices();
     if(gameKey==='spl3'&&['species','gender','hair'].some(k=>state[k]!==previous[k]))outfitChoices();
     if(previous.species!==state.species||previous.gender!==state.gender)browChoices();
-    sync();rebuild();return;
+    sync();return rebuild();
   }
   syncColors();
   if(model&&!loading&&!hasError){
@@ -283,9 +292,13 @@ async function init(){
     fitCamera(true);hairChoices();browChoices();outfitChoices();
     mountSavedLooks($('#open-looks'),{
       game:gameKey,
-      current:()=>({game:gameKey,state,name:(gameKey==='spl3'?catalog.clothes:catalog.outfits).find(item=>item.id===state.outfit)?.name}),
+      current:()=>!loading&&!hasError&&!poseBusy&&!weaponBusy&&model?({game:gameKey,state,pose:previewPose,weapon:weaponMount.equipped,name:(gameKey==='spl3'?catalog.clothes:catalog.outfits).find(item=>item.id===state.outfit)?.name}):null,
       previewAssets:()=>({core,catalog}),
-      apply:look=>change(restoreSkinSave(look.state)||look.state)
+      apply:look=>{
+        const {pose,weapon}=lookAction(look.state,core.previewPoses);
+        const appearance=restoreSkinSave(look.state)||look.state;
+        return choosePose(pose,true,{weapon,state:appearance});
+      }
     });
     swatches($('#hair-swatches'),['#ff5d1c','#f5cc26','#a5d83d','#25b89a','#3587ed','#6147d4','#b546da','#ef68ae','#eeeeee','#222222'].map(x=>({id:x,color:x,name:x})),color=>change({color}));
     swatches($('#eye-swatches'),catalog.eyes.map((x,i)=>({...x,id:String(i)})),eye=>change({eye:Number(eye)}));sync();
@@ -328,7 +341,7 @@ async function init(){
         label.animate([{transform: 'var(--pressed-transform)'}, {transform: 'none'}],
           {duration: 180, easing: 'ease-out'});
       }
-      weapon='';showWeapon('rest','');++poseTicket;previewPose='rest';poseData=null;poseMenu?.reset();
+      weapon='';showWeapon('rest','');++poseTicket;poseBusy=false;previewPose='rest';poseData=null;poseMenu?.reset();
       state=normalize(DEFAULTS,catalog);persist();hairChoices();browChoices();outfitChoices();sync();rebuild(true);
     });
     retry.addEventListener('click',()=>rebuild());

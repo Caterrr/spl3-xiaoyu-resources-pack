@@ -1,4 +1,6 @@
 import {loadingFailure} from './loading-failure.js?v=69a02a24ac31';
+import {lookAction} from './look-state.js?v=e7f8d267fad4';
+import {createWeaponMount} from './pose-weapons.js?v=586d78892c06';
 import * as THREE from './vendor/three/build/three.module.min.js';
 
 export function createLookPreview(stage, assetsFor){
@@ -10,29 +12,56 @@ export function createLookPreview(stage, assetsFor){
   key.position.set(3,5,5);fill.position.set(-3,2,-3);scene.add(key,fill);
 
   const reset=stage.querySelector('#look-reset'), dice=stage.querySelector('#look-dice');
+  const weaponMount=createWeaponMount();
   let renderer, current, bounds, request=0;
-  async function setPose(id){
+  async function setPose(id, weapon=''){
     const entry=current, ticket=++request;
-    dice.disabled=true;
+    reset.disabled=dice.disabled=true;
+    weaponMount.clear();
     try {
       const data=await entry.core.loadPreviewPose(id);
       if(ticket!==request)return;
       entry.core.setPreviewPose(entry.model,data);
       entry.pose=id;
-      bounds=new THREE.Box3().setFromObject(entry.character,true);
-      status.textContent='';draw();
+      status.textContent='';
+      try{
+        await weaponMount.set(entry.model,id,weapon);
+      }catch{
+        if(ticket===request)status.textContent=loadingFailure('武器加载失败。');
+      }
+      if(ticket!==request)return;
+      entry.weapon=weaponMount.equipped;
+      updateBounds(entry.character);
     }catch{
-      if(ticket===request)status.textContent=loadingFailure('姿势加载失败。');
+      if(ticket===request){
+        entry.weapon='';
+        updateBounds(entry.character);
+        status.textContent=loadingFailure('姿势加载失败。');
+      }
     }finally{
-      if(ticket===request){dice.disabled=false;reset.disabled=entry.pose==='rest';}
+      if(ticket===request){
+        dice.disabled=!entry.core.previewPoses.length;
+        reset.disabled=entry.pose===entry.saved.pose&&entry.weapon===entry.saved.weapon;
+      }
     }
   }
-  reset.onclick=()=>{if(current)setPose('rest');};
+  reset.onclick=()=>{
+    if(current)setPose(current.saved.pose,current.saved.weapon);
+  };
   dice.onclick=()=>{
     if(!current)return;
     const choices=current.core.previewPoses.filter(p=>p.id!==current.pose);
     if(choices.length)setPose(choices[Math.floor(Math.random()*choices.length)].id);
   };
+  function updateBounds(character){
+    bounds=new THREE.Box3().setFromObject(character,true);
+    if(bounds.isEmpty()){
+      bounds=null;
+      status.textContent=loadingFailure('搭配预览加载失败。');
+      return;
+    }
+    draw();
+  }
   function draw(){
     const width=stage.clientWidth,height=stage.clientHeight;
     if(!renderer||!bounds||!width||!height)return;
@@ -49,6 +78,7 @@ export function createLookPreview(stage, assetsFor){
   const resize=new ResizeObserver(draw);
   function releaseModel(){
     reset.disabled=dice.disabled=true;
+    weaponMount.clear();
     if(!current)return;
     scene.remove(current.character);current.dispose(current.character);
     current=bounds=null;
@@ -71,14 +101,12 @@ export function createLookPreview(stage, assetsFor){
       const {core,catalog}=await assetsFor(look.game);
       if(ticket!==request)return;
       const state=core.normalize(core.restoreSkinSave(look.state)||look.state,catalog);
-      // Assemble a separate character in its bind pose, including all visible gear.
       const model=await core.assemble(catalog,state);
       const {character}=model;
       if(ticket!==request){core.dispose(character);return;}
-      current={model,core,character,pose:'rest',dispose:core.dispose};
+      const saved=lookAction(look.state,core.previewPoses);
+      current={model,core,character,saved,pose:'rest',weapon:'',dispose:core.dispose};
       scene.add(character);
-      bounds=new THREE.Box3().setFromObject(character,true);
-      if(bounds.isEmpty())throw Error('预览范围为空');
       if(!renderer){
         renderer=new THREE.WebGLRenderer({alpha:true,antialias:true});
         renderer.setPixelRatio(Math.min(devicePixelRatio,2));
@@ -90,7 +118,7 @@ export function createLookPreview(stage, assetsFor){
         stage.prepend(renderer.domElement);
         resize.observe(stage);
       }
-      draw();status.textContent='';dice.disabled=!core.previewPoses?.length;
+      await setPose(saved.pose,saved.weapon);
     }catch{
       if(ticket!==request)return;
       releaseModel();

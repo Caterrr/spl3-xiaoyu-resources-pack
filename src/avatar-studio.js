@@ -1,12 +1,13 @@
 import {interfaceText} from './customizer-language.js?v=3efd5fe3905a';
-import {compatibleWeapon, createWeaponMount, setupWeaponPicker} from './pose-weapons.js?v=44909987c749';
+import {compatibleWeapon, createWeaponMount, setupWeaponPicker} from './pose-weapons.js?v=586d78892c06';
 import {loadingFailure} from './loading-failure.js?v=69a02a24ac31';
 import {setupExportDialog} from './customizer-png.js?v=39fec9bfe480';
 import {setupPosePanel} from './customizer-pose-menu.js?v=3cb8be3b02f8';
 import {savePhoto,session as activeAccount} from './account.js?v=52b9739029fc';
 import * as THREE from './vendor/three/build/three.module.min.js';
 import {facialControls, portraitCameras, actionCamera, squarePng} from './customizer-portrait.js?v=b949bda0fc74';
-import {mountSavedLooks, readStored, writeStored} from './saved-looks.js?v=7c6f304b4938';
+import {lookAction} from './look-state.js?v=e7f8d267fad4';
+import {mountSavedLooks, readStored, writeStored} from './saved-looks.js?v=0a91789fd2c2';
 
 const $ = id => document.getElementById(id);
 const profiles = {
@@ -157,8 +158,8 @@ function chooseStudioPose(id, reveal=false){
 }
 function pickPoseOptions(){
   poseMenu?.destroy();
-  poseMenu=setupPosePanel($('studio-poses'),core.previewPoses,id=>chooseStudioPose(id),{includeRest:false});
-  if(!core.previewPoses.some(item=>item.id===pose))pose='stand';
+  poseMenu=setupPosePanel($('studio-poses'),core.previewPoses,id=>chooseStudioPose(id));
+  if(pose!=='rest'&&!core.previewPoses.some(item=>item.id===pose)){pose='stand';weapon='';}
   poseMenu.select(pose,true);showWeapon(pose,weapon);
 }
 let appliedPose='';
@@ -266,7 +267,7 @@ function change(patch,{replace=false}={}){
     const activeValue=galleryParent?document.activeElement.dataset.value:null;
     showActor();showGallery();
     if(galleryParent)Array.from(galleryParent.children).find(b=>b.dataset.value===activeValue)?.focus({preventScroll:true});
-    build();return;
+    return build();
   }
   if(built){
     if(prev.color!==state.color)core.tint(model.tints,state.color);
@@ -443,12 +444,24 @@ function init(){
   }catch{status(loadingFailure('无法打开三维预览，可以尝试开启浏览器硬件加速。'),()=>location.reload());}
 }
 mountSavedLooks($('open-looks'),{
-  current:()=>state?{game,state,name:(game==='spl3'?catalog.clothes:catalog.outfits).find(item=>item.id===state.outfit)?.name}:null,
+  current:()=>ready&&!saving?{game,state,pose:mode==='free'?pose:'stand',weapon:weaponMount.equipped,name:(game==='spl3'?catalog.clothes:catalog.outfits).find(item=>item.id===state.outfit)?.name}:null,
   previewAssets:loadProfile,
   applyLabel:'套用到头像',
   apply:look=>{
-    if(look.game===game&&state)change(core.restoreSkinSave(look.state),{replace:true});
-    else loadGame(look.game,{look:look.state,frame:photoSettings()});
+    const savedPose=look.state.pose||'stand';
+    if(look.game!==game||!state){
+      const frame={...photoSettings(),pose:savedPose,weapon:look.state.weapon};
+      if(savedPose!=='stand')frame.mode='free';
+      return loadGame(look.game,{look:look.state,frame});
+    }
+    const action=lookAction({...look.state,pose:savedPose},core.previewPoses);
+    pose=action.pose;
+    weapon=action.weapon;
+    if(pose!=='stand')mode='free';
+    showModes();
+    poseMenu.select(pose,true);
+    const buildTask=change(core.restoreSkinSave(look.state),{replace:true});
+    return buildTask||applyPose();
   }
 });
 window.addEventListener('pagehide',()=>{if(raf)persistDraft();});
