@@ -1,7 +1,8 @@
+import {frameWeaponPoster} from '../weapon-poster.js?v=4a9077c8a383';
 import {interfaceText, bindCatalogLabel, catalogEnglish} from '../customizer-language.js?v=3efd5fe3905a';
-import {compatibleWeapon} from '../pose-weapons.js?v=586d78892c06';
+import {compatibleWeapon} from '../pose-weapons.js?v=8a97cd933abd';
 import {loadingFailure} from '../loading-failure.js?v=69a02a24ac31';
-import {StudioStage,characterSource,dimensions,paintBackground} from './studio-stage.js?v=7c277df8deab';
+import {StudioStage,characterSource,dimensions,paintBackground} from './studio-stage.js?v=b1dc686f1f83';
 import {actor,project,records,writeProject,lightPresets,handoff,handoffURL} from './studio-store.js';
 
 const el=id=>document.getElementById(id);
@@ -435,7 +436,11 @@ function drawLibrary(){
   root.replaceChildren();
   for(const item of list.slice(0,limit)){
     const button=document.createElement('button');
-    if(item.poster){const img=new Image(60,60);img.alt='';img.loading='lazy';img.src=new URL(item.poster,base);button.append(img);}
+    if(item.poster){
+      const img=new Image(60,60);img.alt='';img.loading='lazy';
+      frameWeaponPoster(img,item.poster);
+      img.src=new URL(item.poster,base);button.append(img);
+    }
     bindCatalogLabel(button,item,game);
     button.append(document.createTextNode(item.name||item.id));
     button.onclick=safe(()=>add({kind:'prop',name:item.name,game:el('lib-game').value,item,ground:['maps','scenes'].includes(el('lib-section').value)}));

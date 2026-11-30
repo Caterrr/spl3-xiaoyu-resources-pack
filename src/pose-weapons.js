@@ -1,3 +1,4 @@
+import {frameWeaponPoster} from './weapon-poster.js?v=4a9077c8a383';
 import {Group} from 'three';
 import {GLTFLoader} from './vendor/three/examples/jsm/loaders/GLTFLoader.js';
 import {loadModelFile} from './model-files.js?v=a8179dcb47a1';
@@ -152,7 +153,10 @@ export function setupWeaponPicker(panel, onChoose) {
     const img = new Image(128,128);
     img.alt = ''; img.loading = 'lazy'; img.decoding = 'async';
     img.onerror = () => { img.style.visibility = 'hidden'; };
-    if (item.poster) img.src = item.poster;
+    if (item.poster) {
+      frameWeaponPoster(img,item.poster);
+      img.src = item.poster;
+    }
     const caption = document.createElement('span');
     caption.textContent = item.label;
     button.append(img, caption);

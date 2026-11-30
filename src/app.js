@@ -1,3 +1,4 @@
+import {frameWeaponPoster} from './weapon-poster.js?v=4a9077c8a383';
 import {bindCatalogLabel} from './customizer-language.js?v=3efd5fe3905a';
 import {loadingFailure} from './loading-failure.js?v=69a02a24ac31';
 const resourceBase=document.querySelector('meta[name=resource-base]')?.content||'';
@@ -49,6 +50,7 @@ function showStaticModelPreview(item){
  bindCatalogLabel(image,item,game.key);
  image.alt=item.name+' 缩略图';
  image.addEventListener('error',()=>image.remove(),{once:true});
+ frameWeaponPoster(image,item.poster);
  image.src=resourceUrl(item.poster);
  modelStage.replaceChildren(image);
 }
@@ -263,6 +265,7 @@ async function renderSection(){
     const button=document.createElement('button');button.type='button';button.className='model-card';button.setAttribute('aria-label','预览 '+item.name);button.title=item.name;button.setAttribute('aria-haspopup','dialog');
     bindCatalogLabel(button,item,game.key);
     const image=document.createElement('img');image.alt=item.name;image.loading=cursor+fragment.childElementCount<eagerCount?'eager':'lazy';image.decoding='async';image.width=360;image.height=360;image.fetchPriority=cursor+fragment.childElementCount<2?'high':'auto';image.src=resourceUrl(item.poster);
+    frameWeaponPoster(image,item.poster);
     button.append(image);button.addEventListener('click',()=>openModel(item,button));
     if(item.notes){const flag=document.createElement('span');flag.className='model-note';flag.textContent='i';flag.setAttribute('aria-label',item.notes);flag.title=item.notes;button.append(flag);}
     entry.append(button);fragment.append(entry);

@@ -1,12 +1,12 @@
 import {catalogEnglish, interfaceText} from '../customizer-language.js?v=3efd5fe3905a';
-import {compatibleWeapon, createWeaponMount, setupWeaponPicker} from '../pose-weapons.js?v=586d78892c06';
+import {compatibleWeapon, createWeaponMount, setupWeaponPicker} from '../pose-weapons.js?v=8a97cd933abd';
 import {loadingFailure} from '../loading-failure.js?v=69a02a24ac31';
 import {capturePng, setupExportDialog} from '../customizer-png.js?v=39fec9bfe480';
 import * as THREE from '../vendor/three/build/three.module.min.js';
 import {OrbitControls} from '../vendor/three/examples/jsm/controls/OrbitControls.js';
 import {setupPosePanel} from '../customizer-pose-menu.js?v=3cb8be3b02f8';
-import {lookAction} from '../look-state.js?v=e7f8d267fad4';
-import {mountSavedLooks} from '../saved-looks.js?v=0a91789fd2c2';
+import {lookAction} from '../look-state.js?v=c3ba0c21f30b';
+import {mountSavedLooks} from '../saved-looks.js?v=f17445befe15';
 const gameKey=new URLSearchParams(location.search).get('game')==='spl3'?'spl3':'raiders';
 const gameName=gameKey==='spl3'?'喷3':'涂击队';
 import {profiles} from './customizer-profiles.js?v=1c057120481d';
