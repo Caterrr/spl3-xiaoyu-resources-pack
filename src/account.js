@@ -37,12 +37,15 @@ export function defaultPhoto(name=''){
   else{ctx.beginPath();ctx.arc(64,44,20,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.arc(64,109,39,Math.PI,2*Math.PI);ctx.fill();}
   return canvas.toDataURL('image/png');
 }
-export async function authenticate(name,password,register) {
+export function validateCredentials(name,password,register) {
   if(!name||[...name].length>24||/[^A-Za-z0-9\p{Script=Han}]/u.test(name))throw Error('账号限 1–24 个字符，可用汉字、英文字母或数字。');
   if(password.length<15||/[^A-Za-z0-9]/.test(password))throw Error('密码至少 15 位，可用英文字母或数字。');
   // Before the registration limit changed, passwords could contain up to 128 letters.
   if(register && password.length>50)throw Error('密码过长，请缩短后重试。');
   if(!register && password.length>128)throw Error('账号或密码不正确。');
+}
+export async function authenticate(name,password,register) {
+  validateCredentials(name,password,register);
   const utf8=new TextEncoder(),key=await crypto.subtle.importKey('raw',utf8.encode(password),'PBKDF2',false,['deriveBits']);
   const bits=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',iterations:600000,salt:utf8.encode('ink-account-v1/'+name.toLowerCase())},key,256);
   const proof=Array.from(new Uint8Array(bits),b=>b.toString(16).padStart(2,'0')).join('');

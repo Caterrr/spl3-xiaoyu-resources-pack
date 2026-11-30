@@ -18,4 +18,9 @@ button.ink-user-button,.social-links>button.ink-user-button{display:inline-grid;
 .ink-account-dialog .ink-profile-photo{width:76px;height:76px;border-radius:50%;justify-self:center;margin-bottom:6px}
 .ink-account-dialog p{margin:0;color:#bbb;font-size:13px;line-height:1.5}
 .ink-account-dialog .ink-account-status:not(:empty){margin-top:12px;color:#ffad87}
+.ink-registration-reminder dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 12px;margin:18px 0}
+.ink-registration-reminder dt{color:#bbb}
+.ink-registration-reminder dd{margin:0;overflow-wrap:anywhere;user-select:all}
+.ink-reminder-actions{display:grid;grid-template-columns:1fr 1.4fr;gap:8px}
+.ink-reminder-actions .ink-switch{border:1px solid #555;border-radius:8px}
 @media(max-width:520px){.studio-bar:has(.ink-profile-actions){grid-template-columns:auto minmax(0,1fr) auto}.studio-bar:has(.ink-profile-actions) h1{min-width:0}.ink-profile-actions{gap:0}.ink-user-button img{width:32px;height:32px}}
