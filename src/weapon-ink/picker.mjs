@@ -1,3 +1,4 @@
+import {interfaceText} from '../customizer-language.js?v=08b516672c48';
 let profiles;
 function getProfiles() {
   return profiles??=fetch(new URL('./materials.json?v=9a6209640033',import.meta.url)).then(r=>{
@@ -186,7 +187,7 @@ export async function enableInk({item,signal,original,links,loadBlend,viewer,siz
       event.preventDefault();
       const hex=typedColor();
       if(hex)choose(hex);
-      else {field.setCustomValidity('请输入六位十六进制颜色值');field.reportValidity();}
+      else {field.setCustomValidity(interfaceText('请输入六位十六进制颜色值'));field.reportValidity();}
     }
   },{signal});
   field.addEventListener('blur',()=>{field.setCustomValidity('');field.value=requested.toUpperCase();},{signal});

@@ -1,3 +1,4 @@
+import weaponNamesZh from './weapon-display-names.js?v=64ab2533d74d';
 import {weaponNames, splatoonGear, raidersGear} from './customizer-names-en.js?v=7ea76c11ccc1';
 
 const strings = Object.fromEntries(`
@@ -339,6 +340,246 @@ T 字站姿|T-pose
 这套衣服自带鞋子。|This outfit includes shoes.
 这套衣服自带下装。|This outfit includes bottoms.
 这套衣服自带帽子。|This outfit includes headgear.
+模型库|Model Library
+跳到模型库选择|Skip to model library selection
+选择模型库|Choose a model library
+斯普拉遁3模型资源库，提供分类预览与 Blender、GLB 下载。|A Splatoon model library with 3D previews and Blender and GLB downloads.
+奇迹鱿鱿：搭配涂击队角色、发型与服装，实时预览并下载带骨骼和贴图的 GLB。|Customize your character, preview your look in 3D, and download a rigged GLB with textures.
+在奇迹鱿鱿捏头像，给其他玩家留言和回复。|Make an avatar in the Inkling Customizer and leave messages for other players.
+关于模型库|About the Model Library
+这是啥网站？|What is this site?
+一个很全的斯普拉遁模型库，用于 Blender 二创|A Splatoon model library for creating fan art in Blender.
+为什么要做？|Why did I make it?
+因为作者在 10.0 版本更新后想做新武器的渲染，但是苦于一直找不到模型|After update 10.0, I wanted to render the new weapons but couldn’t find the models.
+最近发现 GPT 可以解包了，所以花了 10 亿+ token 整理了这个网站，希望可以帮到大家：）|I found that GPT could help unpack the files and spent over a billion tokens putting this site together. I hope it helps!
+作者是谁？|Who made it?
+小鱼，全小红书最支持鲨鱼坐骑的人|I’m Xiaoyu, the biggest Reefslider fan on Xiaohongshu.
+欢迎关注我|Follow me
+欢迎关注我，打开小红书主页|Follow me on Xiaohongshu
+！虽然我已经退坑半年了|! Though I haven’t played in six months.
+使用须知？|How should I use it?
+不要做任何可能让主包收到律师函的事情，自己悄悄用|Please use the assets responsibly and avoid anything that might get me a legal letter.
+支持作者|Support the creator
+点一个|Leave a
+关注我的小红书|follow me on Xiaohongshu
+，用的时候 @ 一下我|, and tag me when you use the assets.
+有 bug？|Found a bug?
+大 bug 可以通过|For major bugs, message me on
+给我反馈，小 bug 忍一忍就过去了|. Minor glitches can wait.
+下载模型|Download model
+关闭模型预览|Close model preview
+加载模型|Load model
+加载模型…|Loading model…
+拖动旋转 · 双指缩放|Drag to rotate · Pinch to zoom
+拖动旋转 · 滚轮缩放|Drag to rotate · Scroll to zoom
+版本|Version
+模型版本|Model version
+地图版本|Map version
+原色|Original color
+墨水颜色|Ink color
+墨水十六进制颜色值|Ink color hex code
+墨水预设色|Ink color presets
+自定义墨水颜色|Custom ink color
+橙|Orange
+黄|Yellow
+黄绿|Lime
+青绿|Teal
+蓝|Blue
+靛紫|Indigo
+紫|Purple
+粉|Pink
+白|White
+黑|Black
+显示背景|Show background
+隐藏背景|Hide background
+当前浏览器无法开启三维预览，仍可下载模型|3D preview is unavailable in this browser. You can still download the model.
+准备预览…|Preparing preview…
+预览加载失败，仍可尝试下载模型。|Couldn’t load the preview. You can still try downloading the model.
+准备下载|Preparing download
+下载失败，重试|Download failed. Retry
+暂无模型|No models yet
+资源待补充|More assets coming
+模型列表加载失败。|Couldn’t load the model list.
+重试下载|Retry download
+正在导出…|Exporting…
+导出所选墨色|Export selected ink color
+换色失败，请重新选色|Couldn’t change the ink color. Choose a color to retry.
+正在换色…|Changing ink color…
+请输入六位十六进制颜色值|Enter a six-digit hex color code.
+从奇迹鱿鱿捏一个自己的头像|Create a custom avatar in the Inkling Customizer
+去捏头像|Create an Avatar
+发送留言|Post Message
+取消|Cancel
+取消回复|Cancel Reply
+怎么称呼你？|What should we call you?
+想说点什么？|What would you like to say?
+昵称|Nickname
+更多留言|Load More
+最新留言|Latest Messages
+留言内容|Message
+请填写内容|Enter a message
+请填写昵称|Enter a nickname
+回复|Reply
+回复内容|Reply
+发送回复|Post Reply
+写下你的回复…|Write your reply…
+头像已更新。|Avatar updated.
+刚刚|Just now
+已删除。|Deleted.
+还没有留言。|No messages yet.
+置顶|Pinned
+取消置顶|Unpin
+已置顶。|Message pinned.
+已取消置顶。|Message unpinned.
+确认删除|Confirm deletion
+删除这条留言？已有回复会保留。|Delete this message? Existing replies will stay.
+删除这条回复？|Delete this reply?
+删除这条留言？|Delete this message?
+删除中…|Deleting…
+确定删除|Delete
+这条留言已删除|This message was deleted.
+赞|Like
+点赞|Like
+取消点赞|Unlike
+回复加载失败。|Couldn’t load replies.
+重试加载回复|Retry loading replies
+回复分页加载失败。|Couldn’t load more replies.
+留言加载失败。|Couldn’t load messages.
+正在发送…|Posting…
+回复已发送。|Reply posted.
+留言已发送。|Message posted.
+已发送，稍后刷新可查看。|Posted. Refresh in a moment to see it.
+暂时连不上留言板，请稍后重试。|Couldn’t reach the guestbook. Please try again shortly.
+操作未完成，请重试。|The action didn’t finish. Try again.
+这个浏览器已启用作者管理。|Author moderation is enabled in this browser.
+此浏览器尚未授权。作者可以在 Cloudflare 中核对并授权这个浏览器编号。|This browser isn’t authorized. The site owner can verify and authorize this browser ID in Cloudflare.
+留言板管理状态加载失败。|Couldn’t load the guestbook moderation status.
+场景摄影棚|Scene Studio
+‹ 返回搭配|‹ Back to Customizer
+上传照片|Upload Photo
+交换宽高|Swap Width and Height
+保存图片|Save Image
+全屏预览|Full Screen
+退出全屏|Exit Full Screen
+全景|Wide Shot
+分享|Share
+加入场景|Add to Scene
+喷 3|Splatoon 3
+地面投影|Ground Shadows
+场景成员|Scene Members
+场景预览，拖动旋转，双指或滚轮缩放|Scene preview. Drag to rotate, pinch or scroll to zoom.
+墨点|Ink Dots
+壁纸已生成|Wallpaper Ready
+壁纸预览|Wallpaper Preview
+复制|Duplicate
+夜景|Night
+完成|Done
+宽|Width
+高|Height
+导出倍率|Export Scale
+导出壁纸|Export Wallpaper
+导出的壁纸|Exported wallpaper
+底色|Base Color
+当前项目|Current Project
+手机|Phone
+拖动摆放|Drag to Place
+搜索模型|Search models
+摄影棚设置|Studio settings
+摆放|Placement
+收藏搭配|Save Look
+新建|New
+方形|Square
+日落|Sunset
+时钟高度|Clock Height
+更多模型|More Models
+柔光|Soft Light
+标准|Standard
+格式|Format
+桌面|Desktop
+模型类别|Model category
+添加角色或道具|Add character or prop
+渐变|Gradient
+渲染精度|Render Quality
+游戏|Game
+灯光|Lighting
+灯光颜色|Light Color
+照片|Photo
+画幅|Aspect Ratio
+画面|Composition
+移出场景|Remove from Scene
+纯色|Solid Color
+编辑搭配|Edit Look
+自定义|Custom
+超采样 2×|2× Supersampling
+适配全景|Fit Scene
+选中角色|Selected Character
+特写|Close-up
+透明|Transparent
+配色|Accent Color
+重命名|Rename
+重试加载|Retry Loading
+锁屏预览|Lock Screen Preview
+项目|Projects
+项目名称|Project Name
+预设|Preset
+＋ 喷 3 角色|＋ Splatoon 3 Character
+＋ 涂击队角色|＋ Raiders Character
+角色模型|Character Models
+其他标签页更新了原项目，当前改动已保存为副本。|Another tab updated this project. Your changes were saved as a copy.
+项目未能保存，请检查浏览器存储空间。|Couldn’t save the project. Check your browser storage.
+三维预览已暂停，正在等待浏览器恢复…|3D preview paused. Waiting for the browser to restore it…
+背景照片读取失败，请重新选择。|Couldn’t read the background photo. Choose it again.
+左右|Left / Right
+高度|Height
+前后|Front / Back
+大小|Scale
+主光|Key Light
+环境光|Ambient Light
+方向|Direction
+曝光|Exposure
+动作目录不可用|Pose catalog unavailable
+动作目录加载失败。|Couldn’t load the pose catalog.
+初始站姿|Default stance
+我的摄影棚|My Studio
+正在导出壁纸…|Exporting wallpaper…
+请先选择背景照片。|Choose a background photo first.
+分享未完成，可以点击保存图片。|Sharing didn’t finish. You can save the image.
+新摄影棚|New Studio
+已收藏搭配|Look saved
+应用|Apply
+加入|Add
+正在加载…|Loading…
+目录暂时无法读取|The catalog is temporarily unavailable.
+没有匹配的模型|No matching models
+摄影棚启动失败。|Couldn’t start the scene studio.
+这张图超过导出上限，请调低倍率或尺寸。|The image exceeds the export limit. Reduce the scale or dimensions.
+设备内存不足，请调低导出倍率。|The device ran out of memory. Reduce the export scale.
+图片生成失败，请调低导出倍率。|Couldn’t generate the image. Reduce the export scale.
+两段连爆|Double Burst
+动效预览|Effect Preview
+向外炸开|Outward Burst
+点四下「不行！」试试|Press “Nope!” four times.
+点三下「不行！」试试|Press “Nope!” three times.
+粒子动效试玩|Particle Effects Demo
+选择动效|Choose an effect
+重新打开弹窗|Reopen Dialog
+重玩|Replay
+高抛散落|High Scatter
+可点「重玩」|Press Replay to try again
+弹窗已关闭|Dialog closed
+GLB 为静态组合；Blender 保留骨骼与独立部件。|The GLB is static. Blender includes the rig and separate parts.
+GLB 为默认布局；Blender 文件保留其他模式集合。|The GLB uses the default layout. Blender includes collections for other modes.
+保留游戏中托盘与盐晶的原始位置。盐晶的透光效果使用通用材质近似。|The tray and salt crystals use their in-game positions. A standard material approximates the crystals’ translucency.
+原始待机动画首帧与显隐状态；静态主体展示，Blender 保留隐藏的源辅助网格，GLB 只含可见主体|Uses the first idle frame and original visibility. Blender keeps the hidden helper meshes. The GLB contains the visible model.
+原始节庆装饰组合，不含建筑地基。|Original festival decorations without the building foundation.
+原始连接骨直列组合；GLB 为静态姿态，Blender 保留骨骼。|The parts follow the original joint alignment. The GLB is static. Blender includes the rig.
+原始骨架中立组合；GLB 为静态姿态，Blender 保留骨骼。|The model uses the original rig’s neutral pose. The GLB is static. Blender includes the rig.
+按原始 Wait00 待机动画首帧定格；GLB 为静态模型，Blender 保留原骨架。|Uses the first frame of the Wait00 idle animation. The GLB is static. Blender includes the original rig.
+按原始展开动画末帧组合，含4罐饮料；GLB 为静态模型，Blender 保留骨架。|Assembled at the last deployment frame with four cans. The GLB is static. Blender includes the rig.
+按原始部署装置挂点组合，含顶部无人机；GLB 为静态模型，Blender 保留骨架。|Uses the original mounting points, including the top drone. The GLB is static. Blender includes the rig.
+按原连接骨的中立姿态组合；GLB 为静态模型，Blender 保留独立部件与骨骼。|Uses the original joints’ neutral pose. The GLB is static. Blender includes the rig and separate parts.
+游戏专用顶点动画未转换，当前提供静态模型。|This is a static model. It uses no in-game vertex animation.
+部分画面或效果由游戏运行时生成，保留原始占位材质。|The game generates some effects at runtime. The model keeps the original placeholder materials.
 `.trim().split('\n').map(row => row.split('|')));
 
 const numberedLabels = {
@@ -349,7 +590,7 @@ const numberedLabels = {
 
 const languageKey = 'ink-customizer-language';
 const textSources = new WeakMap();
-const attributes = ['aria-label', 'title', 'placeholder', 'alt'];
+const attributes = ['aria-label', 'title', 'placeholder', 'alt', 'content'];
 const attributeSources = new WeakMap();
 let english = false;
 
@@ -363,22 +604,51 @@ function translateLine(text, element) {
     const category = {Hed:'Headgear', Clt:'Clothing', Shs:'Shoes'}[gear[2]];
     return category + ' (' + model.slice(4) + ')';
   }
+  const model = element?.closest('[data-localized-model]')?.dataset;
+  if (model?.localizedModel) {
+    const name = model.localizedModel;
+    const zh = weaponNamesZh[model.modelGame + '/' + name];
+    const localized = weaponNames[zh] ?? splatoonGear[model.modelSource] ?? raidersGear[name] ?? name;
+    if (text.includes(name)) text = text.replace(name, () => localized);
+  }
   if (Object.hasOwn(raidersGear, text)) return raidersGear[text];
   if (Object.hasOwn(strings, text)) return strings[text];
   const numbered = /^(.*) ([\dA-D]{1,2})$/.exec(text);
   if (numbered && numberedLabels[numbered[1]]) return numberedLabels[numbered[1]] + ' ' + numbered[2];
   const prefixes = [['账号：','Account: '],['预览 ','Preview '],['套用到头像 ','Apply to avatar: '],
-    ['套用 ','Apply '],['删除 ','Delete '],['已生成 ','Exported '],['查看小红书','View Xiaohongshu '],['查看微信','View WeChat ']];
+    ['回复 ','Reply to '],['加载模型 ','Loading model '],['套用 ','Apply '],['删除 ','Delete '],['已生成 ','Exported '],['查看小红书','View Xiaohongshu '],['查看微信','View WeChat ']];
   for (const [zh,en] of prefixes) if (text.startsWith(zh)) return en + text.slice(zh.length).replace('完整原图，在新标签页打开','QR code (new tab)');
   if (/^(小红书|微信)二维码原图$/.test(text)) return translateLine(text.replace('二维码原图','')) + ' QR code';
+  const confirmation = /^删除(项目|收藏)「(.+)」？$/.exec(text);
+  if (confirmation) return 'Delete ' + (confirmation[1] === '项目' ? 'project' : 'saved look') + ' “' + confirmation[2] + '”?';
+  const ink = /^墨水颜色，(.+)$/.exec(text);
+  if (ink) return 'Ink color: ' + translateLine(ink[1]);
+  const adjustment = /^(.+)(滑杆|数值)$/.exec(text);
+  if (adjustment && Object.hasOwn(strings, adjustment[1])) return strings[adjustment[1]] + (adjustment[2] === '滑杆' ? ' slider' : ' value');
+  const likes = /^(点赞|取消点赞)，(\d+) 个赞$/.exec(text);
+  if (likes) return translateLine(likes[1]) + ' · ' + likes[2] + (likes[2] === '1' ? ' like' : ' likes');
+  const remove = /^删除(.+)的(留言|回复)$/.exec(text);
+  if (remove) return 'Delete ' + remove[1] + '’s ' + (remove[2] === '回复' ? 'reply' : 'message');
+  const age = /^(\d+) (小时|分钟)前$/.exec(text);
+  if (age) return new Intl.RelativeTimeFormat('en').format(-Number(age[1]), age[2] === '小时' ? 'hour' : 'minute');
+  const loading = /^正在加载 (\d+) 个模型…$/.exec(text);
+  if (loading) return 'Loading ' + loading[1] + (loading[1] === '1' ? ' model…' : ' models…');
+  if (text === '继续加载') return 'Load More';
+  if (text === '处于浏览器离线状态') return 'Browser is offline';
+  if (text.endsWith('模型库')) return translateLine(text.slice(0, -3)) + ' Model Library';
+  if (text.endsWith(' 缩略图')) return text.slice(0, -4) + ' thumbnail';
+  if (text.endsWith('，可拖动旋转和缩放的三维模型')) return text.split('，')[0] + ' 3D model. Drag to rotate and zoom.';
+  if (text.endsWith('加载失败。')) return 'Couldn’t load ' + text.slice(0, -5).trim() + '.';
   if (text.includes(' · ')) return text.split(' · ').map(part => translateLine(part)).join(' · ');
   return text;
 }
 
+export function interfaceText(text) { return english ? translate(text) : text; }
+
 function translate(source, element) {
   return source.split('\n').map(line => {
     const text = line.trim();
-    return text ? line.replace(text, translateLine(text, element)) : line;
+    return text ? line.replace(text, () => translateLine(text, element)) : line;
   }).join('\n');
 }
 
@@ -390,16 +660,28 @@ function skip(element) {
 
 function updateText(node) {
   if (skip(node.parentElement)) return;
+  if (node.parentElement?.matches('.gb-body, .gb-author strong, [data-user-name]')) return;
   const value = node.nodeValue;
   const previous = textSources.get(node);
   const original = previous?.shown === value ? previous.original : value;
-  if (!previous && !/\p{Script=Han}/u.test(original)) return;
-  const shown = english ? translate(original, node.parentElement) : original;
+  if (!previous && !/\p{Script=Han}/u.test(original) && !node.parentElement?.closest('[data-localized-model]')) return;
+  const time = node.parentElement?.matches('time[datetime]') && original.includes('月') ? new Date(node.parentElement.dateTime) : null;
+  const shown = !english ? original : time && Number.isFinite(time.valueOf())
+    ? time.toLocaleDateString('en', {month:'short',day:'numeric',...(original.includes('年') ? {year:'numeric'} : {})})
+    : translate(original, node.parentElement);
   textSources.set(node, {original, shown});
   if (shown !== value) node.nodeValue = shown;
 }
 
 function updateAttributes(element) {
+  if (element.matches('time[datetime]')) {
+    const date = new Date(element.dateTime);
+    if (Number.isFinite(date.valueOf())) {
+      const title = date.toLocaleString(english ? 'en' : 'zh-CN');
+      if (element.title !== title) element.title = title;
+    }
+    return;
+  }
   if (skip(element) && !element.matches('.looks-option')) return;
   for (const attr of attributes) {
     const value = element.getAttribute(attr);
@@ -407,7 +689,7 @@ function updateAttributes(element) {
     const saved = attributeSources.get(element) ?? {};
     const previous = saved[attr];
     const original = previous?.shown === value ? previous.original : value;
-    if (!previous && !/\p{Script=Han}/u.test(original)) continue;
+    if (!previous && !/\p{Script=Han}/u.test(original) && !element.closest('[data-localized-model]')) continue;
     // A saved-look name is user content. Translate only its action prefix.
     const shown = english ? translate(original, element) : original;
     saved[attr] = {original, shown};
@@ -438,6 +720,8 @@ if (switcher) {
     for (const button of switcher.children) button.setAttribute('aria-pressed', String(button.value === (english ? 'en' : 'zh')));
     switcher.setAttribute('aria-label', english ? 'Language' : '语言');
     update(document.head.querySelector('title'));
+    const description = document.head.querySelector('meta[name=description]');
+    if (description) updateAttributes(description);
     update(document.body);
   }
   function linkAvatar() {
@@ -459,6 +743,17 @@ if (switcher) {
   });
   observer.observe(document.body, {subtree:true, childList:true, characterData:true, attributes:true, attributeFilter:attributes});
   observer.observe(document.head.querySelector('title'), {subtree:true, childList:true, characterData:true});
+  // Preserve the chosen language when following an internal page link.
+  const rootPath = new URL('.', import.meta.url);
+  document.addEventListener('click', event => {
+    const link = event.target.closest('a[href]');
+    if (!link || link.download || link.getAttribute('href').startsWith('#')) return;
+    const next = new URL(link.href, location.href);
+    if (next.origin !== rootPath.origin || !next.pathname.startsWith(rootPath.pathname) ||
+        !(/\.html$/.test(next.pathname) || next.pathname === rootPath.pathname)) return;
+    next.searchParams.set('lang', english ? 'en' : 'zh');
+    if (next.href !== link.href) link.href = next.href;
+  }, {capture:true});
   switcher.addEventListener('click', event => {
     const button = event.target.closest('button');
     if (!button || button.getAttribute('aria-pressed') === 'true') return;

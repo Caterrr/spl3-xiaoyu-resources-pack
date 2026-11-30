@@ -1,3 +1,4 @@
+import {interfaceText} from '../customizer-language.js?v=08b516672c48';
 import {compatibleWeapon} from '../pose-weapons.js?v=44909987c749';
 import {loadingFailure} from '../loading-failure.js?v=69a02a24ac31';
 import {StudioStage,characterSource,dimensions,paintBackground} from './studio-stage.js?v=f90647ae86a4';
@@ -363,7 +364,7 @@ for(const id of ['new','duplicate'])el(id).onclick=safe(async()=>{
   next.revision=(await writeProject(next,next.revision)).revision;el('project-dialog').close();await setProject(next);
 });
 el('delete').onclick=safe(async()=>{
-  if(!confirm('删除项目「'+current.name+'」？'))return;
+  if(!confirm(interfaceText('删除项目「'+current.name+'」？')))return;
   clearTimeout(saveTimer);await saveQueue;
   await records('projects','delete',current.id);
   const remaining=await records('projects','getAll');
@@ -371,7 +372,7 @@ el('delete').onclick=safe(async()=>{
   if(!remaining.length)next.revision=(await writeProject(next)).revision;el('project-dialog').close();await setProject(next);
 });
 el('save-look').onclick=safe(async()=>{
-  const a=selected(),name=prompt('搭配名称',a.name);
+  const a=selected(),name=prompt(interfaceText('搭配名称'),a.name);
   if(!name?.trim())return;
   await records('looks','put',{id:crypto.randomUUID(),name:name.trim(),game:a.game,look:a.look,pose:a.pose,weapon:a.weapon});
   note('已收藏搭配');
@@ -380,12 +381,12 @@ async function looks(){
   const root=el('looks');root.replaceChildren();
   for(const look of await records('looks','getAll')){
     const row=document.createElement('div');row.className='look-row';
-    const title=document.createElement('span');title.textContent=look.name;
+    const title=document.createElement('span');title.dataset.userName='';title.textContent=look.name;
     const apply=document.createElement('button'),addButton=document.createElement('button'),remove=document.createElement('button');
     apply.textContent='应用';apply.disabled=selected()?.game!==look.game||selected()?.kind!=='character';
     apply.onclick=safe(async()=>{const a=selected();a.look=structuredClone(look.look);a.pose=look.pose;a.weapon=compatibleWeapon(a.pose,look.weapon);el('add-dialog').close();changed();drawActors();await loadActor(a);});
     addButton.textContent='加入';addButton.onclick=safe(()=>add(character(look.game,look.look,look.pose,look.weapon)));
-    remove.textContent='删除';remove.onclick=safe(async()=>{if(confirm('删除收藏「'+look.name+'」？')){await records('looks','delete',look.id);await looks();}});
+    remove.textContent='删除';remove.onclick=safe(async()=>{if(confirm(interfaceText('删除收藏「'+look.name+'」？'))){await records('looks','delete',look.id);await looks();}});
     row.append(title,apply,addButton,remove);root.append(row);
   }
 }
