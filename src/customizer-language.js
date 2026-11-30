@@ -237,6 +237,32 @@ T 字站姿|T-pose
 外观选项|Appearance options
 服装选项|Gear options
 背景颜色|Background color
+背景类型|Background type
+波点|Polka dots
+图片|Image
+渐变预设|Gradient presets
+杏桃|Peach
+雾蓝|Misty blue
+暮紫|Twilight lilac
+青柠|Lime
+起始色|Start color
+结束色|End color
+渐变方向|Gradient direction
+斜向|Diagonal
+水平|Horizontal
+垂直|Vertical
+波点颜色|Dot color
+波点大小|Dot size
+选择图片|Choose image
+更换图片|Replace image
+移除图片|Remove image
+水平取景|Horizontal crop
+垂直取景|Vertical crop
+居中并重置缩放|Reset crop
+正在读取图片…|Opening image…
+无法读取图片，请换一张重试。|Couldn’t open this image. Try another.
+图片可在本次使用，刷新后需重新选择。|This image is available for this session. Choose it again after refreshing.
+请选择小于 25 MB 的图片。|Choose an image smaller than 25 MB.
 自选颜色|Custom color
 米白|Cream
 天蓝|Sky Blue

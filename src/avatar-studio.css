@@ -120,3 +120,19 @@ input[type=color]{width:39px;height:30px;background:transparent;padding:0;border
   .studio-bar .studio-files {margin-inline-end:auto}
   .studio-bar .studio-files button {padding-inline:10px}
 }
+
+.paper-modes button {min-width:0;min-height:44px;padding:6px 2px;font-size:14px}
+.paper-controls {display:grid;gap:14px;min-width:0}
+.paper-controls input[type=color] {width:44px;height:36px}
+.paper-controls .swatches {gap:8px;padding:4px 2px}
+.paper-controls .swatches button {width:42px;height:42px}
+.paper-slider {display:grid;grid-template-columns:minmax(max-content,7em) 1fr;gap:10px;align-items:center;min-height:44px;font-size:14px}
+.paper-slider input {width:100%;min-width:0;accent-color:var(--accent)}
+.paper-slider input:disabled {opacity:.38}
+.paper-zoom {grid-template-columns:minmax(max-content,7em) 1fr 3.4em}
+.paper-text-button {justify-self:start;min-height:44px;padding:4px 9px;color:var(--muted);font-size:14px;text-align:left}
+.paper-text-button:hover {color:var(--fg)}
+.paper-file-actions {display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+#avatar-photo-choose {min-height:44px;background:#262626}
+#avatar-photo-status {margin:0;color:var(--muted);font-size:14px}
+#avatar-photo-status:empty {display:none}

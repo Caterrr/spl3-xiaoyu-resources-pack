@@ -1,4 +1,5 @@
-import {interfaceText} from './customizer-language.js?v=b7edf8f118fc';
+import {setupAvatarBackground} from './avatar-background.js?v=b86e0f93e132';
+import {interfaceText} from './customizer-language.js?v=45c328602acd';
 import {compatibleWeapon, createWeaponMount, setupWeaponPicker} from './pose-weapons.js?v=5994122acda9';
 import {loadingFailure} from './loading-failure.js?v=69a02a24ac31';
 import {setupExportDialog} from './customizer-png.js?v=39fec9bfe480';
@@ -66,7 +67,7 @@ if(fromCustomizer){
   $('back').href=(from==='preview'?'./studio-preview/':'./')+'customizer.html?game='+originGame;
   $('back').lastChild.textContent=' 返回奇迹鱿鱿';
 }
-let mode='head',face='neutral',paper=paperColors[0][1],pose='stand',editorSource=null,editorPose=null;
+let mode='head',face='neutral',pose='stand',editorSource=null,editorPose=null;
 const settings={...defaults};
 let activePanel='camera',feature='hair',gear='clothes';
 let renderer,scene,model,core,catalog,state,bases,applyFace,shot;
@@ -76,7 +77,8 @@ const display=new THREE.OrthographicCamera();
 const drafts=new Map();
 const draftKey=game=>projectKey+'-'+game;
 function photoSettings(){
-  return {mode,face,pose,weapon,paper,camera:{...settings}};
+  const backdrop=background.settings;
+  return {mode,face,pose,weapon,paper:backdrop.solid,backdrop,camera:{...settings}};
 }
 function persistDraft(){
   if(!state)return;
@@ -94,12 +96,17 @@ function frameFromDraft(draft){
   for(const [key,min,max] of [['yaw',-180,180],['pitch',-75,75],['zoom',.5,2.5],['panX',-1,1],['panY',-1,1]]){
     if(Number.isFinite(draft.camera?.[key]))settings[key]=clamp(draft.camera[key],min,max);
   }
-  updatePaper(hex(draft.paper)?draft.paper:(hex(recipe.paper)?recipe.paper:paperColors[0][1]));
+  background.restore(draft,recipe.paper);
+  present();
   showModes();
 }
 function pressed(element,value){element.setAttribute('aria-pressed',String(value));}
 function buttons(selector,attr,value){for(const button of document.querySelectorAll(selector))pressed(button,button.dataset[attr]===value);}
-function actionState(){for(const id of ['use','open-export','download-png','download-png-transparent','dice'])$(id).disabled=!ready||saving; $('center').disabled=!ready||saving||mode!=='free';}
+function actionState(){
+  for(const id of ['use','open-export','download-png'])$(id).disabled=!ready||saving||background.pending;
+  for(const id of ['download-png-transparent','dice'])$(id).disabled=!ready||saving;
+  $('center').disabled=!ready||saving||mode!=='free';
+}
 function status(text='',retry=null){
   $('load-text').textContent=text;
   $('loading').hidden=!text;
@@ -113,6 +120,7 @@ function present(){
   display.left*=stageWidth/edge;display.right*=stageWidth/edge;
   display.top*=stageHeight/edge;display.bottom*=stageHeight/edge;
   display.updateProjectionMatrix();
+  background.frame(stageWidth/edge,stageHeight/edge);
   renderer.render(scene,display);
 }
 function updateShot(){
@@ -314,11 +322,6 @@ async function loadGame(nextGame,{look,source,frame}={}){
     await build();
   }catch{if(ticket===modelTicket)status(loadingFailure('搭配目录加载失败。'),()=>loadGame(game,{look,source,frame}));}
 }
-function updatePaper(color){
-  paper=color;$('background').value=color;
-  for(const b of $('papers').children)pressed(b,b.dataset.value===color);
-  if(scene){scene.background.set(color);present();}
-}
 for(const b of document.querySelectorAll('[data-panel]'))b.onclick=()=>{
   activePanel=b.dataset.panel;
   buttons('[data-panel]','panel',activePanel);
@@ -349,10 +352,11 @@ $('center').onclick=()=>{Object.assign(settings,defaults);showModes();scheduleSh
 for(const id of ['yaw','pitch','zoom'])$(id).oninput=()=>{
   settings[id]=Number($(id).value);showModes();scheduleShot();
 };
-function changePaper(color){updatePaper(color);persistDraft();}
-chooseSwatch($('papers'),paperColors.map(([label,color])=>({label,color,value:color})),paper,changePaper);
-$('background').oninput=()=>changePaper($('background').value);
-updatePaper(paper);
+const background=setupAvatarBackground(paperColors,chooseSwatch,()=>{
+  present();
+  persistDraft();
+  actionState();
+});
 function installGestures(canvas){
   const pointers=new Map();
   let start;
@@ -387,13 +391,14 @@ function installGestures(canvas){
   },{passive:false});
 }
 async function useAvatar(){
-  if(!ready||saving)return;
+  if($('use').disabled)return;
   saving=true;actionState();$('feedback').textContent='';
   try{
     updateShot();
     const ratio=renderer.getPixelRatio();
     let avatar;
     try{
+      background.frame(1,1);
       renderer.setDrawingBufferSize(128,128,1);
       renderer.render(scene,shot);
       avatar=renderer.domElement.toDataURL('image/png');
@@ -412,10 +417,11 @@ async function useAvatar(){
 }
 $('use').onclick=useAvatar;
 setupExportDialog($('open-export'),$('export-options'),async (_format,transparent)=>{
-  if(!ready||saving)return;
+  if(!ready||saving||(!transparent&&background.pending))return;
   saving=true;actionState();$('download-status').textContent='正在导出 PNG…';
   try{
     updateShot();
+    background.frame(1,1);
     const blob=await squarePng(renderer,scene,shot,present,transparent);
     const link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download=interfaceText('奇迹鱿鱿-头像.png').replace(/\.png$/,transparent?'-transparent.png':'.png');
     document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(link.href),30000);
@@ -432,7 +438,7 @@ function init(){
     renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.LinearToneMapping;
     renderer.domElement.setAttribute('aria-label','角色预览');
     $('stage').prepend(renderer.domElement);
-    scene=new THREE.Scene();scene.background=new THREE.Color(paper);
+    scene=new THREE.Scene();scene.background=background.texture;
     scene.add(new THREE.HemisphereLight(0xffffff,0x6f737e,2.6));
     const key=new THREE.DirectionalLight(0xffffff,2.5);key.position.set(3,5,5);scene.add(key);
     const fill=new THREE.DirectionalLight(0xaabfff,1.2);fill.position.set(-3,2,-3);scene.add(fill);
@@ -440,7 +446,7 @@ function init(){
       event.preventDefault();++modelTicket;++poseTicket;built=ready=false;actionState();
       status(loadingFailure('三维预览已中断。'),()=>location.reload());
     });
-    installGestures(renderer.domElement);new ResizeObserver(resize).observe($('stage'));resize();loadGame(game,{source});
+    installGestures(renderer.domElement);new ResizeObserver(resize).observe($('stage'));resize();loadGame(game,{source});background.loadStoredPhoto();
   }catch{status(loadingFailure('无法打开三维预览，可以尝试开启浏览器硬件加速。'),()=>location.reload());}
 }
 mountSavedLooks($('open-looks'),{

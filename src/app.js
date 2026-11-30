@@ -1,5 +1,5 @@
 import {frameWeaponPoster} from './weapon-poster.js?v=4a9077c8a383';
-import {bindCatalogLabel} from './customizer-language.js?v=b7edf8f118fc';
+import {bindCatalogLabel} from './customizer-language.js?v=45c328602acd';
 import {loadingFailure} from './loading-failure.js?v=69a02a24ac31';
 const resourceBase=document.querySelector('meta[name=resource-base]')?.content||'';
 const resourceUrl=path=>new URL(path,resourceBase||location.href).href;
@@ -147,7 +147,7 @@ async function loadModel(item){
    }
    if(!pickerStarted && ['sub-special','weapons'].includes(section)){
     pickerStarted=true;
-    import('./weapon-ink/picker.mjs?v=1284240a6fdd').then(({enableInk})=>enableInk({
+    import('./weapon-ink/picker.mjs?v=f05c9d48d0ef').then(({enableInk})=>enableInk({
      item,signal,original:blob,size,
      links:{blend:document.querySelector('#download-blend'),glb:document.querySelector('#download-glb')},
      loadBlend:()=>fileRuntime.then(({loadModelFile})=>loadModelFile(item,'blend',{signal})),

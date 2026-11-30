@@ -1,4 +1,4 @@
-import {catalogEnglish, interfaceText} from '../customizer-language.js?v=b7edf8f118fc';
+import {catalogEnglish, interfaceText} from '../customizer-language.js?v=45c328602acd';
 import {compatibleWeapon, createWeaponMount, setupWeaponPicker} from '../pose-weapons.js?v=5994122acda9';
 import {loadingFailure} from '../loading-failure.js?v=69a02a24ac31';
 import {capturePng, setupExportDialog} from '../customizer-png.js?v=39fec9bfe480';

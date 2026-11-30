@@ -1,0 +1,242 @@
+import {CanvasTexture, SRGBColorSpace} from './vendor/three/build/three.module.min.js';
+
+const photoKey = 'ink-avatar-background-photo';
+const size = 1024;
+const colorPattern = /^#[a-f\d]{6}$/i;
+const modes = new Set(['solid','gradient','dots','photo']);
+const directions = ['diagonal','vertical','horizontal'];
+const gradientPresets = [
+  ['杏桃','#ffd0b5','#f082a9'],
+  ['雾蓝','#bce9fa','#5c8adb'],
+  ['暮紫','#e2d0ff','#8969c6'],
+  ['青柠','#e9f3bb','#76cbb1']
+];
+const defaults = {
+  type:'solid',
+  solid:'#eee9df',
+  gradient:{first:gradientPresets[0][1],second:gradientPresets[0][2],direction:'diagonal'},
+  dots:{first:'#fff1df',second:'#f1839d',size:36},
+  photo:{zoom:100,x:50,y:50}
+};
+
+const color = (value, fallback) => colorPattern.test(value || '') ? value : fallback;
+const numeric = (value, min, max, fallback) => Number.isFinite(value)
+  ? Math.max(min,Math.min(max,value))
+  : fallback;
+
+function adjustedPhoto(image, settings, edge) {
+  const width=image.naturalWidth||image.width, height=image.naturalHeight||image.height;
+  const scale = Math.max(edge/width,edge/height) * settings.zoom/100;
+  return {width:width*scale,height:height*scale};
+}
+
+export function setupAvatarBackground(colors, chooseSwatch, onChange) {
+  const el = id => document.getElementById(id);
+  const colorControls = document.querySelectorAll('[data-paper-color]');
+  const modeButtons = document.querySelectorAll('[data-paper-mode]');
+  const sections = document.querySelectorAll('[data-paper-controls]');
+  const presetButtons = new Map();
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  const texture = new CanvasTexture(canvas);
+  texture.colorSpace = SRGBColorSpace;
+  let settings = structuredClone(defaults), photo, pending = false, revision = 0;
+
+  function paint() {
+    const {type,solid,gradient,dots} = settings;
+    ctx.fillStyle = solid;
+    if (type==='gradient') {
+      const endX=gradient.direction==='vertical'?0:size;
+      const endY=gradient.direction==='horizontal'?0:size;
+      const fill=ctx.createLinearGradient(0,0,endX,endY);
+      fill.addColorStop(0,gradient.first);
+      fill.addColorStop(1,gradient.second);
+      ctx.fillStyle=fill;
+    } else if (type==='dots') {
+      ctx.fillStyle=dots.first;
+    }
+    ctx.fillRect(0,0,size,size);
+    if (type==='dots') {
+      const spacing=size/11;
+      ctx.fillStyle=dots.second;
+      for (let y=spacing/2,row=0;y<size+spacing;y+=spacing,row++) {
+        for (let x=(row%2)*spacing/2;x<size+spacing;x+=spacing) {
+          ctx.beginPath();
+          ctx.arc(x,y,spacing*dots.size/200,0,Math.PI*2);
+          ctx.fill();
+        }
+      }
+    }
+    if (type==='photo'&&photo) {
+      const {width,height}=adjustedPhoto(photo,settings.photo,size);
+      ctx.drawImage(photo,(size-width)*settings.photo.x/100,(size-height)*settings.photo.y/100,width,height);
+    }
+    texture.needsUpdate=true;
+  }
+
+  function syncControls() {
+    for (const button of modeButtons) button.setAttribute('aria-pressed',String(button.dataset.paperMode===settings.type));
+    for (const section of sections) section.hidden=section.dataset.paperControls!==settings.type;
+    for (const button of el('papers').children) button.setAttribute('aria-pressed',String(button.dataset.value===settings.solid));
+    for (const control of colorControls) {
+      const [section,key]=control.dataset.paperColor.split('.');
+      control.value=key?settings[section][key]:settings[section];
+    }
+    for (const [button,[first,second]] of presetButtons) {
+      button.setAttribute('aria-pressed',String(settings.gradient.first===first&&settings.gradient.second===second));
+    }
+    el('gradient-direction').value=settings.gradient.direction;
+    el('dot-size').value=settings.dots.size;
+    el('avatar-photo-transform').hidden=!photo;
+    el('avatar-photo-remove').hidden=!photo;
+    el('avatar-photo-choose').textContent=photo?'更换图片':'选择图片';
+    for (const key of ['zoom','x','y']) el('avatar-photo-'+key).value=settings.photo[key];
+    if (photo) {
+      const extent=adjustedPhoto(photo,settings.photo,size);
+      el('avatar-photo-x').disabled=extent.width<size+1;
+      el('avatar-photo-y').disabled=extent.height<size+1;
+    }
+    el('avatar-photo-scale').value=settings.photo.zoom+'%';
+  }
+
+  function update() {
+    syncControls();
+    paint();
+    onChange();
+  }
+
+  function restore(draft, fallback) {
+    const saved=draft.backdrop;
+    settings={
+      type:modes.has(saved?.type)?saved.type:'solid',
+      solid:color(saved?.solid,color(draft.paper,color(fallback,defaults.solid))),
+      gradient:{
+        first:color(saved?.gradient?.first,defaults.gradient.first),
+        second:color(saved?.gradient?.second,defaults.gradient.second),
+        direction:directions.includes(saved?.gradient?.direction)?saved.gradient.direction:'diagonal'
+      },
+      dots:{
+        first:color(saved?.dots?.first,defaults.dots.first),
+        second:color(saved?.dots?.second,defaults.dots.second),
+        size:numeric(saved?.dots?.size,16,70,defaults.dots.size)
+      },
+      photo:{
+        zoom:numeric(saved?.photo?.zoom,100,280,100),
+        x:numeric(saved?.photo?.x,0,100,50),
+        y:numeric(saved?.photo?.y,0,100,50)
+      }
+    };
+    syncControls();
+    paint();
+  }
+
+  for (const button of modeButtons) button.onclick=()=>{settings.type=button.dataset.paperMode;update();};
+  chooseSwatch(el('papers'),colors.map(([label,value])=>({label,color:value,value})),settings.solid,value=>{
+    settings.solid=value;update();
+  });
+  for (const [name,first,second] of gradientPresets) {
+    const button=document.createElement('button');
+    button.type='button';
+    button.setAttribute('aria-label',name);
+    button.title=name;
+    button.style.background=`linear-gradient(135deg,${first},${second})`;
+    button.onclick=()=>{settings.gradient.first=first;settings.gradient.second=second;update();};
+    presetButtons.set(button,[first,second]);
+    el('gradient-presets').append(button);
+  }
+  for (const control of colorControls) control.oninput=()=>{
+    const [section,key]=control.dataset.paperColor.split('.');
+    if(key)settings[section][key]=control.value;
+    else settings[section]=control.value;
+    update();
+  };
+  el('gradient-direction').onchange=event=>{settings.gradient.direction=event.target.value;update();};
+  el('dot-size').oninput=event=>{settings.dots.size=event.target.valueAsNumber;update();};
+  for (const key of ['zoom','x','y']) el('avatar-photo-'+key).oninput=event=>{
+    settings.photo[key]=event.target.valueAsNumber;update();
+  };
+  function resetPhotoPosition() {
+    settings.photo={...defaults.photo};
+  }
+  el('avatar-photo-reset').onclick=()=>{resetPhotoPosition();update();};
+  el('avatar-photo-choose').onclick=()=>el('avatar-photo-file').click();
+
+  async function loadPhoto(source, file) {
+    const ticket=++revision;
+    const message=el('avatar-photo-status');
+    pending=true;
+    if(file)message.textContent='正在读取图片…';
+    onChange();
+    try {
+      const image=new Image();
+      image.src=source;
+      await image.decode();
+      if(ticket!==revision)return;
+      if(!image.naturalWidth||!image.naturalHeight)throw Error();
+      if(file) {
+        const ratio=Math.min(1,1440/Math.max(image.naturalWidth,image.naturalHeight));
+        const upload=document.createElement('canvas');
+        upload.width=Math.max(1,Math.round(ratio*image.naturalWidth));
+        upload.height=Math.max(1,Math.round(ratio*image.naturalHeight));
+        upload.getContext('2d').drawImage(image,0,0,upload.width,upload.height);
+        photo=upload;
+        resetPhotoPosition();
+        try {
+          const data=upload.toDataURL('image/webp',.82);
+          if(data.length>800000)throw Error();
+          localStorage.setItem(photoKey,data);
+          message.textContent='';
+        } catch {
+          try {localStorage.removeItem(photoKey);}catch{}
+          message.textContent='图片可在本次使用，刷新后需重新选择。';
+        }
+      } else {
+        photo=image;
+        message.textContent='';
+      }
+    } catch {
+      if(ticket===revision)message.textContent='无法读取图片，请换一张重试。';
+    } finally {
+      if(file)URL.revokeObjectURL(source);
+      if(ticket===revision){pending=false;update();}
+    }
+  }
+  el('avatar-photo-file').onchange=event=>{
+    const file=event.target.files[0];
+    event.target.value='';
+    if(!file)return;
+    if(file.size>=25*1024*1024){
+      el('avatar-photo-status').textContent='请选择小于 25 MB 的图片。';
+      return;
+    }
+    loadPhoto(URL.createObjectURL(file),file);
+  };
+  el('avatar-photo-remove').onclick=()=>{
+    ++revision;
+    photo=null;
+    pending=false;
+    resetPhotoPosition();
+    try {localStorage.removeItem(photoKey);}catch{}
+    el('avatar-photo-status').textContent='';
+    update();
+    el('avatar-photo-choose').focus();
+  };
+
+  restore({});
+  return {
+    texture,
+    restore,
+    loadStoredPhoto(){
+      let data;
+      try {data=localStorage.getItem(photoKey);}catch{}
+      if(data)loadPhoto(data);
+    },
+    get settings(){return structuredClone(settings);},
+    get pending(){return pending&&settings.type==='photo';},
+    frame(x,y){
+      texture.repeat.set(x,y);
+      texture.offset.set((1-x)/2,(1-y)/2);
+    }
+  };
+}

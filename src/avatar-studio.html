@@ -7,7 +7,7 @@
 <title>捏头像 · 奇迹鱿鱿</title>
 <link rel="icon" href="./assets/site-icon.ico">
 <link rel="stylesheet" href="./typography.css?v=a554d1e98007">
-<link rel="stylesheet" href="./avatar-studio.css?v=43a50c2db7c8">
+<link rel="stylesheet" href="./avatar-studio.css?v=6135dfacea50">
 <link rel="stylesheet" href="./pose-grid.css?v=b0f374ec97a9">
 <link rel="stylesheet" href="./saved-looks.css?v=eee8188291b1">
 <link rel="stylesheet" href="./customizer-credit.css?v=3aa8bdca283d">
@@ -16,7 +16,7 @@
 <script type="module" src="./account-ui.js?v=4f8d935c6fbe"></script>
 <link rel="stylesheet" href="./loading-failure.css?v=888ebf88cde7">
 <link rel="stylesheet" href="./customizer-language.css?v=82c5c1a0efb4">
-<script type="module" src="./customizer-language.js?v=b7edf8f118fc"></script>
+<script type="module" src="./customizer-language.js?v=45c328602acd"></script>
 <link rel="stylesheet" href="./preview-actions.css?v=915afd1ab075">
 <link rel="stylesheet" href="./customizer-png.css?v=8f0e02bafb61">
 </head>
@@ -82,8 +82,45 @@
         <div class="choices" id="outfits" aria-label="服装选项"></div>
       </div>
       <div class="panel" id="paper" hidden>
-        <fieldset><legend>背景颜色</legend><div class="swatches" id="papers"></div></fieldset>
-        <label class="custom-color">自选颜色<input type="color" id="background"></label>
+        <div class="segments paper-modes" role="group" aria-label="背景类型">
+          <button type="button" data-paper-mode="solid" aria-pressed="true">纯色</button>
+          <button type="button" data-paper-mode="gradient" aria-pressed="false">渐变</button>
+          <button type="button" data-paper-mode="dots" aria-pressed="false">波点</button>
+          <button type="button" data-paper-mode="photo" aria-pressed="false">图片</button>
+        </div>
+        <div class="paper-controls" data-paper-controls="solid">
+          <div class="swatches" id="papers" role="group" aria-label="背景颜色"></div>
+          <label class="custom-color">自选颜色<input type="color" data-paper-color="solid"></label>
+        </div>
+        <div class="paper-controls" data-paper-controls="gradient" hidden>
+          <div class="swatches" id="gradient-presets" role="group" aria-label="渐变预设"></div>
+          <div class="colors">
+            <label>起始色<input type="color" data-paper-color="gradient.first"></label>
+            <label>结束色<input type="color" data-paper-color="gradient.second"></label>
+          </div>
+          <label class="stack">渐变方向<select id="gradient-direction"><option value="diagonal">斜向</option><option value="vertical">垂直</option><option value="horizontal">水平</option></select></label>
+        </div>
+        <div class="paper-controls" data-paper-controls="dots" hidden>
+          <div class="colors">
+            <label>底色<input type="color" data-paper-color="dots.first"></label>
+            <label>波点颜色<input type="color" data-paper-color="dots.second"></label>
+          </div>
+          <label class="paper-slider"><span>波点大小</span><input type="range" id="dot-size" min="16" max="70"></label>
+        </div>
+        <div class="paper-controls" data-paper-controls="photo" hidden>
+          <div class="paper-file-actions">
+            <input type="file" id="avatar-photo-file" accept="image/*" hidden>
+            <button class="outline" type="button" id="avatar-photo-choose">选择图片</button>
+            <button class="paper-text-button" type="button" id="avatar-photo-remove" hidden>移除图片</button>
+          </div>
+          <p id="avatar-photo-status" role="status"></p>
+          <div id="avatar-photo-transform" class="paper-controls" hidden>
+            <label class="paper-slider paper-zoom"><span>缩放</span><input type="range" id="avatar-photo-zoom" min="100" max="280"><output id="avatar-photo-scale" for="avatar-photo-zoom"></output></label>
+            <label class="paper-slider"><span>水平取景</span><input type="range" id="avatar-photo-x" min="0" max="100"></label>
+            <label class="paper-slider"><span>垂直取景</span><input type="range" id="avatar-photo-y" min="0" max="100"></label>
+            <button class="paper-text-button" type="button" id="avatar-photo-reset">居中并重置缩放</button>
+          </div>
+        </div>
       </div>
     </section>
   </div>
@@ -122,6 +159,6 @@
   document.body.append(credit);
 })();
 </script>
-<script type="module" src="./avatar-studio.js?v=e79f9fc86428"></script>
+<script type="module" src="./avatar-studio.js?v=f8ab4b0f2cb6"></script>
 </body>
 </html>
