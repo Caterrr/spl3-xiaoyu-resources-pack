@@ -1,4 +1,4 @@
-import {session,photoURL,defaultPhoto,authenticate,validateCredentials,logout,refreshProfile,syncLooks} from './account.js?v=e593bc96c9c5';
+import {session,photoURL,defaultPhoto,authenticate,validateCredentials,logout,refreshProfile,syncLooks} from './account.js?v=89eccaa3ed4b';
 const header=document.querySelector('.social-links,.studio-bar')||document.querySelector('header');
 const trigger=document.createElement('button'),icon=document.createElement('img');
 trigger.type='button';trigger.className='ink-user-button';trigger.setAttribute('aria-haspopup','dialog');
@@ -13,7 +13,7 @@ dialog.innerHTML=`<header><h2 id="ink-account-title"></h2><button type="button" 
 <form><label>账号<input name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
 <label>密码<input type="text" name="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" required></label>
 <label hidden>确认密码<input type="text" name="repeatPassword" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false" disabled></label>
-<p class="ink-registration-note" hidden>账号可用中文、英文字母或数字。密码至少 15 位，可用英文字母或数字。</p>
+<p class="ink-registration-note" hidden>账号可用中文、英文字母或数字。密码可用英文字母或数字。</p>
 <button class="ink-primary" type="submit"></button><button class="ink-switch" type="button"></button></form>
 <section hidden><img class="ink-profile-photo" alt=""><a class="ink-primary">更换头像</a><button type="button" class="ink-logout">退出登录</button></section>
 <p class="ink-account-status" role="status"></p>`;

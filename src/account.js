@@ -39,7 +39,8 @@ export function defaultPhoto(name=''){
 }
 export function validateCredentials(name,password,register) {
   if(!name||[...name].length>24||/[^A-Za-z0-9\p{Script=Han}]/u.test(name))throw Error('账号限 1–24 个字符，可用汉字、英文字母或数字。');
-  if(password.length<15||/[^A-Za-z0-9]/.test(password))throw Error('密码至少 15 位，可用英文字母或数字。');
+  if(!password)throw Error('请输入密码。');
+  if(/[^A-Za-z0-9]/.test(password))throw Error('密码只能使用英文字母或数字。');
   // Before the registration limit changed, passwords could contain up to 128 letters.
   if(register && password.length>50)throw Error('密码过长，请缩短后重试。');
   if(!register && password.length>128)throw Error('账号或密码不正确。');

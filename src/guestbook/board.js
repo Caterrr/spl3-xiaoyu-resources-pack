@@ -1,4 +1,4 @@
-import {accountHeaders,session,photoURL} from '../account.js?v=e593bc96c9c5';
+import {accountHeaders,session,photoURL} from '../account.js?v=89eccaa3ed4b';
 import {mountBoard} from './ui.js?v=6ebd60c3cfd5';
 const base=new URL(document.querySelector('meta[name=guestbook-api]').content,document.baseURI);
 const memory=new Map();
