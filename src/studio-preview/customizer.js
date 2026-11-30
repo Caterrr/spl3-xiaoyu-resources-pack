@@ -1,4 +1,4 @@
-import {compatibleWeapon, createWeaponMount, setupWeaponPicker} from '../pose-weapons.js?v=eedceeabf9fe';
+import {compatibleWeapon, createWeaponMount, setupWeaponPicker} from '../pose-weapons.js?v=96b583ebdcfb';
 import {loadingFailure} from '../loading-failure.js?v=69a02a24ac31';
 import {captureTransparentPng} from '../customizer-png.js?v=b7b45e1e3bf5';
 import * as THREE from '../vendor/three/build/three.module.min.js';
@@ -28,27 +28,29 @@ const weaponMount = createWeaponMount();
 let weapon = '', weaponBusy = false, weaponRevision = 0;
 const showWeapon = setupWeaponPicker($('#panel-pose'), key => {
   weapon = key;
-  refreshWeapon();
+  refreshWeapon(false);
 });
-async function refreshWeapon() {
+async function refreshWeapon(frame = true, enter = false) {
+  const wasEquipped = weaponMount.equipped;
   const revision = ++weaponRevision;
   weapon = compatibleWeapon(previewPose, weapon);
-  showWeapon(previewPose, weapon);
   weaponBusy = Boolean(weapon && model && !loading);
+  showWeapon(previewPose, weapon, enter, weaponBusy && weapon !== wasEquipped);
   updateDownload();
   try {
     await weaponMount.set(loading ? null : model, previewPose, weapon);
     if (revision !== weaponRevision || !model || loading) return;
-    if (!poseFrame) fitCamera();
+    if (!poseFrame && (frame || (!wasEquipped && weapon))) fitCamera();
+    else render();
     downloadStatus.textContent = '';
   } catch (error) {
     if (revision !== weaponRevision) return;
-    weapon = '';
+    weapon = weaponMount.equipped;
     showWeapon(previewPose, weapon);
     downloadStatus.textContent = loadingFailure('武器加载失败，请重新选择。');
     render();
   } finally {
-    if (revision === weaponRevision) { weaponBusy = false; updateDownload(); }
+    if (revision === weaponRevision) { weaponBusy = false; showWeapon(previewPose, weapon); updateDownload(); }
   }
 }
 let wearKind='clothes';
@@ -142,7 +144,7 @@ async function choosePose(id,reveal=false){
     if (!compatibleWeapon(id,weapon)) weaponMount.clear();
     previewPose=id;poseData=data;
     if(model&&!loading&&!hasError)transitionToPose();
-    await refreshWeapon();
+    await refreshWeapon(true,true);
   }catch(error){
     if(ticket!==poseTicket)return;
     poseMenu.select(previewPose,reveal);downloadStatus.textContent=loadingFailure('姿势加载失败。');

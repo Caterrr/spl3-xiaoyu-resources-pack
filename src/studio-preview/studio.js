@@ -1,6 +1,6 @@
-import {compatibleWeapon} from '../pose-weapons.js?v=eedceeabf9fe';
+import {compatibleWeapon} from '../pose-weapons.js?v=96b583ebdcfb';
 import {loadingFailure} from '../loading-failure.js?v=69a02a24ac31';
-import {StudioStage,characterSource,dimensions,paintBackground} from './studio-stage.js?v=19b774efc1b6';
+import {StudioStage,characterSource,dimensions,paintBackground} from './studio-stage.js?v=71fa029661b0';
 import {actor,project,records,writeProject,lightPresets,handoff,handoffURL} from './studio-store.js';
 
 const el=id=>document.getElementById(id);

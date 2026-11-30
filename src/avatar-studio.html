@@ -8,7 +8,7 @@
 <link rel="icon" href="./assets/site-icon.ico">
 <link rel="stylesheet" href="./typography.css?v=a554d1e98007">
 <link rel="stylesheet" href="./avatar-studio.css?v=e3ef583e018d">
-<link rel="stylesheet" href="./pose-grid.css?v=284cf9dc6491">
+<link rel="stylesheet" href="./pose-grid.css?v=67b854591186">
 <link rel="stylesheet" href="./saved-looks.css?v=eee8188291b1">
 <link rel="stylesheet" href="./customizer-credit.css?v=3aa8bdca283d">
 <script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.min.js"}}</script>
@@ -45,7 +45,11 @@
         <fieldset><legend>取景</legend><div class="segments" id="modes"><button data-mode="head" aria-pressed="true">正脸</button><button data-mode="bust" aria-pressed="false">半身</button><button data-mode="free" aria-pressed="false">自由</button></div></fieldset>
         <fieldset><legend>表情</legend><div class="chips" id="faces"><button data-face="neutral">自然</button><button data-face="smile">微笑</button><button data-face="pout">嘟嘴</button><button data-face="brow">挑眉</button></div></fieldset>
         <div id="free-tools" hidden>
-          <fieldset id="studio-poses"><legend>动作</legend><div class="pose-row"><select class="pose-category" aria-label="姿势分类"></select><button id="dice" class="outline" aria-label="随机动作" title="随机动作"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4" stroke="currentColor" stroke-width="1.7"/><g fill="currentColor"><circle cx="8" cy="8" r="1.4"/><circle cx="16" cy="8" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="8" cy="16" r="1.4"/><circle cx="16" cy="16" r="1.4"/></g></svg></button></div><details class="weapon-picker" hidden><summary>武器 · 未装备</summary><div class="weapon-options"></div></details>
+          <fieldset id="studio-poses"><legend>动作</legend><div class="pose-row"><select class="pose-category" aria-label="姿势分类"></select><button id="dice" class="outline" aria-label="随机动作" title="随机动作"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4" stroke="currentColor" stroke-width="1.7"/><g fill="currentColor"><circle cx="8" cy="8" r="1.4"/><circle cx="16" cy="8" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="8" cy="16" r="1.4"/><circle cx="16" cy="16" r="1.4"/></g></svg></button></div><section class="weapon-picker" aria-label="选择武器" hidden>
+    <div class="weapon-heading"><button class="weapon-back" type="button">‹ 换动作</button><strong class="weapon-title"></strong><button class="weapon-remove" type="button">卸下</button></div>
+    <div class="weapon-sources" role="group" aria-label="武器来源"></div>
+    <div class="weapon-grid" role="group" aria-label="可选武器"></div>
+  </section>
   <div class="pose-list" role="group" aria-label="姿势列表"></div></fieldset>
           <div class="range-list">
             <label>旋转<input type="range" id="yaw" min="-180" max="180"><output for="yaw"></output></label>
@@ -105,6 +109,6 @@
   document.body.append(credit);
 })();
 </script>
-<script type="module" src="./avatar-studio.js?v=ebbeed165b15"></script>
+<script type="module" src="./avatar-studio.js?v=5c5fcb3b408b"></script>
 </body>
 </html>

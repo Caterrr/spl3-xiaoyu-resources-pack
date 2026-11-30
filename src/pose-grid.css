@@ -51,14 +51,25 @@
 }
 #free-tools .pose-list {max-height:min(35svh,310px)}
 
-.weapon-picker {margin-top:10px; min-width:0}
+.choosing-weapon > :is(.field-label,.pose-category,.pose-row,.pose-list) {display:none}
 .weapon-picker[hidden] {display:none}
-.weapon-picker summary {cursor:pointer; padding:7px 0; overflow-wrap:anywhere}
-.weapon-options {max-height:min(32svh,265px);overflow:auto;scrollbar-width:thin;padding:4px}
-.weapon-options strong {display:block;margin:8px 0 4px;font-size:13px}
-.weapon-grid {display:grid;grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:5px}
-.weapon-options button {color:inherit;background:#242424;border:2px solid transparent;border-radius:7px}
-.weapon-grid button {width:100%;aspect-ratio:1;min-width:0;padding:2px;overflow:hidden;font-size:10px;overflow-wrap:anywhere}
-.weapon-grid img {width:100%;height:100%;object-fit:contain}
-.weapon-options button[aria-pressed=true] {border-color:var(--editor-active,var(--accent,#ff6a2e))}
-.weapon-options button:focus-visible,.weapon-picker summary:focus-visible {outline:2px solid currentColor}
+.weapon-picker {min-width:0;color:#eee}
+.weapon-heading,.weapon-sources {display:flex;align-items:center;gap:8px}
+.weapon-heading {margin-bottom:12px;min-height:38px}
+.weapon-heading .weapon-title {flex:1;text-align:center;font-size:1rem}
+.weapon-heading button,.weapon-sources button {min-height:40px;padding:4px 12px;border:0;border-radius:8px;color:inherit;background:#262626;font:inherit;cursor:pointer}
+.weapon-heading .weapon-remove {background:transparent;font-size:.875rem}
+.weapon-remove:disabled {opacity:.4;cursor:default}
+.weapon-sources {gap:4px;padding:3px;background:#202020;border-radius:10px}
+.weapon-sources button {flex:1;background:transparent}
+.weapon-sources button[aria-pressed=true] {color:#121212;background:var(--editor-active,var(--accent,#ff773c))}
+.weapon-grid {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(94px,100%),1fr));gap:8px;align-content:start;overflow:auto;max-height:min(49svh,420px);padding:4px;margin-top:10px;scrollbar-width:thin}
+.weapon-grid button[data-weapon] {position:relative;display:grid;grid-template-rows:auto 1fr;place-items:center;align-content:start;min-width:0;padding:4px 3px 7px;border:2px solid transparent;border-radius:9px;background:#262626;color:inherit;cursor:pointer}
+.weapon-grid img {display:block;width:100%;height:auto;aspect-ratio:1.25;object-fit:contain}
+.weapon-grid span {font-size:.82rem;line-height:1.25;overflow-wrap:anywhere;text-align:center}
+.weapon-grid button[aria-pressed=true] {border-color:var(--editor-active,var(--accent,#ff773c))}
+.weapon-picker button:focus-visible {outline:2px solid currentColor;outline-offset:1px}
+@media (hover:hover) {.weapon-grid button[data-weapon]:hover {background:#343434}}
+.weapon-grid button[aria-busy=true]::after {content:'';position:absolute;top:6px;right:6px;width:12px;height:12px;border:2px solid #555;border-top-color:currentColor;border-radius:50%;animation:weapon-loading .8s linear infinite}
+@keyframes weapon-loading {to {transform:rotate(1turn)}}
+@media (prefers-reduced-motion:reduce) {.weapon-grid button[aria-busy=true]::after {animation:none}}

@@ -1,4 +1,4 @@
-import {compatibleWeapon, createWeaponMount, setupWeaponPicker} from './pose-weapons.js?v=eedceeabf9fe';
+import {compatibleWeapon, createWeaponMount, setupWeaponPicker} from './pose-weapons.js?v=96b583ebdcfb';
 import {loadingFailure} from './loading-failure.js?v=69a02a24ac31';
 import {setupPosePanel} from './customizer-pose-menu.js?v=3cb8be3b02f8';
 import {savePhoto,session as activeAccount} from './account.js?v=52b9739029fc';
@@ -152,7 +152,7 @@ const showWeapon = setupWeaponPicker($('studio-poses'), key => {
 let poseMenu;
 function chooseStudioPose(id, reveal=false){
   if(mode!=='free'||!core)return;
-  pose=id;weapon=compatibleWeapon(id,weapon);poseMenu.select(id,reveal);persistDraft();applyPose();
+  pose=id;weapon=compatibleWeapon(id,weapon);poseMenu.select(id,reveal);showWeapon(id,weapon,true);persistDraft();applyPose();
 }
 function pickPoseOptions(){
   poseMenu?.destroy();
@@ -165,7 +165,7 @@ async function applyPose(){
   if(!built)return;
   const ticket=++poseTicket;
   const chosen=mode==='free'?pose:'stand';
-  showWeapon(chosen,weapon);
+  showWeapon(chosen,weapon,false,Boolean(weapon && weaponMount.equipped !== weapon));
   ready=false;actionState();
   try {
     if(appliedPose!==chosen){
@@ -180,11 +180,13 @@ async function applyPose(){
       await weaponMount.set(model,chosen,weapon);
     } catch (error) {
       if(ticket!==poseTicket)return;
+      showWeapon(chosen,weapon);
       applyFace(face);updateShot();
       status(loadingFailure('武器加载失败。'),applyPose);
       return;
     }
     if(ticket!==poseTicket||!built)return;
+    showWeapon(chosen,weapon);
     applyFace(face);updateShot();
     status();ready=true;actionState();
   } catch {if(ticket===poseTicket)status(loadingFailure('动作加载失败。'),applyPose);}

@@ -2,7 +2,7 @@ import {Group} from 'three';
 import {GLTFLoader} from './vendor/three/examples/jsm/loaders/GLTFLoader.js';
 import {loadModelFile} from './model-files.js?v=a8179dcb47a1';
 import {dispose} from './customizer-core.js?v=29bd5c9b69f2';
-import {loadingFailure} from './loading-failure.js?v=69a02a24ac31';
+import displayNames from './weapon-display-names.js?v=64ab2533d74d';
 
 const classes = {Blst:'Blaster', Brsh:'Brush', Chrg:'Charger', Mnvr:'Maneuver', Rllr:'Roller',
   Sber:'Saber', Shlt:'Shelter', Shtr:'Shooter', Slsh:'Slosher', Spnr:'Spinner', Strn:'Stringer'};
@@ -26,7 +26,7 @@ function catalog(game) {
       return items.map(item => {
         const modelName = (item.source || item.name).replace(/^WmnG?_/, '');
         const family = modelName.startsWith('Roller_Brush') ? 'Brush' : modelName.split('_')[0];
-        return {...item, glb:new URL(item.glb,assetBase).href,
+        return {...item, label:displayNames[game+'/'+item.name] || item.name, glb:new URL(item.glb,assetBase).href,
           poster:item.poster && new URL(item.poster,assetBase).href,
           family, game, key:[family, game, item.id].join('/')};
       });
@@ -61,20 +61,25 @@ export function weaponParts(scene, item) {
 
 export function createWeaponMount() {
   let controller, holder, currentKey = '', parts = [];
-  function clear() {
-    controller?.abort();
-    controller = holder = undefined;
+  function discard() {
+    holder = undefined;
     currentKey = '';
     const discarded = new Group();
     for (const part of parts) discarded.add(part);
     dispose(discarded);
     parts = [];
   }
+  function clear() {
+    controller?.abort();
+    controller = undefined;
+    discard();
+  }
   async function set(model, pose, key) {
     key = compatibleWeapon(pose, key);
+    controller?.abort();
+    if (!model || !key) { clear(); return; }
     if (model === holder && key === currentKey && parts.length) return;
-    clear();
-    if (!model || !key) return;
+    if (model !== holder) discard();
     const request = controller = new AbortController();
     const [, game] = key.split('/');
     if (!Object.hasOwn(games, game)) throw Error('武器来源无效');
@@ -89,79 +94,112 @@ export function createWeaponMount() {
       const hands = item.family === 'Maneuver' ? ['R','L'] : ['R'];
       const sockets = hands.map(hand => model.rig.getObjectByName('Weapon_' + hand));
       if (sockets.some(socket => !socket)) throw Error('角色武器挂点缺失');
-      parts = weaponParts(scene, item);
+      const next = weaponParts(scene, item);
+      discard();
+      parts = next;
       parts.forEach((part, i) => sockets[i].add(part));
       model.character.updateMatrixWorld(true);
       holder = model;
       currentKey = key;
     } catch (error) { dispose(scene); throw error; }
   }
-  return {set, clear};
+  return {set, clear, get equipped() { return currentKey; }};
 }
+
+const familyLabels = {Blaster:'爆破枪', Brush:'笔刷', Charger:'蓄力狙击枪', Maneuver:'双枪',
+  Roller:'滚筒', Saber:'刮水刀', Shelter:'伞', Shooter:'射击枪', Slosher:'泼桶', Spinner:'旋转枪', Stringer:'猎鱼弓'};
 
 export function setupWeaponPicker(panel, onChoose) {
   const picker = panel.querySelector('.weapon-picker');
-  const summary = picker.querySelector('summary');
-  const options = picker.querySelector('.weapon-options');
-  let family, selected = '', generation = 0;
-  function selection() {
-    let active;
-    for (const button of options.querySelectorAll('button[data-weapon]')) {
-      const pressed = button.dataset.weapon === selected;
-      button.setAttribute('aria-pressed', String(pressed));
-      if (pressed) active = button;
+  const back = picker.querySelector('.weapon-back');
+  const title = picker.querySelector('.weapon-title');
+  const remove = picker.querySelector('.weapon-remove');
+  const sources = picker.querySelector('.weapon-sources');
+  const grid = picker.querySelector('.weapon-grid');
+  let pose, family, selected = '', game = '', busy = false, revision = 0;
+
+  function highlight() {
+    remove.disabled = !selected;
+    for (const button of grid.querySelectorAll('button[data-weapon]')) {
+      const active = button.dataset.weapon === selected;
+      button.setAttribute('aria-pressed', String(active));
+      button.setAttribute('aria-busy', String(active && busy));
     }
-    summary.textContent = '武器 · ' + (active?.title || '未装备');
   }
+
+  function choice(item) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.dataset.weapon = item.key;
+    button.setAttribute('aria-label', item.label);
+    const img = new Image(128,128);
+    img.alt = ''; img.loading = 'lazy'; img.decoding = 'async';
+    img.onerror = () => { img.style.visibility = 'hidden'; };
+    if (item.poster) img.src = item.poster;
+    const caption = document.createElement('span');
+    caption.textContent = item.label;
+    button.append(img, caption);
+    button.onclick = () => { if (selected !== item.key) onChoose(item.key); };
+    return button;
+  }
+
   async function draw() {
-    const version = ++generation;
-    options.textContent = '正在加载武器…';
-    const groups = await Promise.allSettled(Object.keys(games).map(catalog));
-    if (version !== generation) return;
-    options.replaceChildren();
-    function choice(key, name, poster) {
-      const button = document.createElement('button');
-      button.type = 'button'; button.dataset.weapon = key; button.title = name;
-      button.setAttribute('aria-label', name);
-      if (poster) {
-        const img = new Image(64, 64);
-        img.alt = ''; img.loading = 'lazy'; img.src = poster; button.append(img);
-        img.onerror = () => { button.textContent = name; };
-      } else button.textContent = name;
-      button.onclick = () => { picker.open = false; summary.focus(); onChoose(key); };
-      return button;
-    }
-    options.append(choice('', '未装备'));
-    for (const [i, group] of groups.entries()) {
-      if (group.status !== 'fulfilled') continue;
-      const items = group.value.filter(item => item.family === family);
-      if (!items.length) continue;
-      const heading = document.createElement('strong');
-      heading.textContent = Object.values(games)[i];
-      const grid = document.createElement('div');
-      grid.className = 'weapon-grid';
-      grid.append(...items.map(item => choice(item.key, item.name.replace(/^WmnG?_/, ''), item.poster)));
-      options.append(heading, grid);
-    }
-    if (groups.some(group => group.status === 'rejected')) {
+    const ticket = ++revision;
+    for (const source of sources.children)
+      source.setAttribute('aria-pressed', String(source.dataset.source === game));
+    grid.scrollTop = 0;
+    grid.textContent = '正在加载武器…';
+    try {
+      const items = await catalog(game);
+      if (ticket !== revision) return;
+      const choices = items.filter(item => item.family === family);
+      grid.replaceChildren(...choices.map(choice));
+      if (!choices.length) grid.textContent = '这个来源暂无同类武器';
+      highlight();
+    } catch {
+      if (ticket !== revision) return;
       const retry = document.createElement('button');
-      retry.type = 'button'; retry.textContent = '重新加载武器目录';
-      retry.title = loadingFailure('部分武器目录加载失败。');
-      retry.onclick = draw; options.append(retry);
+      retry.type = 'button'; retry.textContent = '重新加载武器'; retry.onclick = draw;
+      grid.replaceChildren(retry);
     }
-    selection();
   }
-  return function show(pose, key) {
-    const next = poseClass(pose);
-    picker.hidden = !next;
+
+  for (const [source,label] of Object.entries(games)) {
+    const button = document.createElement('button');
+    button.type = 'button'; button.dataset.source = source; button.textContent = label;
+    button.onclick = () => {
+      if (game === source) return;
+      game = source; draw();
+    };
+    sources.append(button);
+  }
+  remove.onclick = () => onChoose('');
+  function display(open) {
+    panel.classList.toggle('choosing-weapon', open);
+    picker.hidden = !open;
+  }
+  back.onclick = () => {
+    display(false);
+    const active = panel.querySelector('.pose-list [aria-pressed="true"]');
+    (active || panel.querySelector('.pose-category')).focus({preventScroll:true});
+  };
+  return function show(id, key, enter = false, loading = false) {
+    busy = loading;
+    const next = poseClass(id);
+    const changed = id !== pose;
+    pose = id;
     selected = compatibleWeapon(pose, key);
-    if (family !== next) {
-      family = next;
-      picker.open = false;
-      ++generation;
-      if (family) draw();
-      else options.replaceChildren();
+    if (!next) { ++revision; family = undefined; display(false); return; }
+    if (changed || enter) {
+      display(true);
+      title.textContent = panel.querySelector('.pose-list [aria-pressed="true"] .pose-caption')?.textContent || familyLabels[next];
+      if (enter) back.focus({preventScroll:true});
     }
-    selection();
+    const source = (changed && selected.split('/')[1]) || game ||
+      (document.documentElement.dataset.game === 'raiders' ? 'raiders' : 'spl3');
+    if (family !== next || source !== game) {
+      family = next; game = source; draw();
+    }
+    highlight();
   };
 }
