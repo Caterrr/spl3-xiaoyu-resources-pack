@@ -5,7 +5,7 @@
     menu,
     trigger: menu.querySelector('.game-menu-trigger'),
     panel: menu.querySelector('.game-subnavigation'),
-    items: [...menu.querySelectorAll('.game-subnavigation a')],
+    items: [...menu.querySelectorAll('.game-subnavigation :is(a, button[data-platform])')],
     groups: [...menu.querySelectorAll('.gear-menu')],
     closeTimer: undefined,
   }));
@@ -17,7 +17,7 @@
   }
 
   function visibleItems(control) {
-    return [...control.panel.querySelectorAll('a, .gear-menu-trigger, input:checked')].filter(item =>
+    return [...control.panel.querySelectorAll('a, button[data-platform], .gear-menu-trigger, input:checked')].filter(item =>
       !item.closest('.gear-subnavigation') || item.closest('.gear-menu').dataset.open === 'true');
   }
 

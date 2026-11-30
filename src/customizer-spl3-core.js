@@ -2,7 +2,8 @@ import * as THREE from './vendor/three/build/three.module.min.js';
 import {GLTFExporter} from './vendor/three/examples/jsm/exporters/GLTFExporter.js';
 import {clone} from './vendor/three/examples/jsm/utils/SkeletonUtils.js';
 import {loadAsset,joinAsset,prepareTints,dispose,tint,setEye,SKIN_PRESETS,BASE_SKIN,normalizeSkinSelection,restoreSkinSave,prepareSkin,setSkinColor} from './customizer-core.js?v=0f3256bafcad';
-import {loadHeadgearFit,applyHeadgearFit,mountLibraryHeadgear,hasAlternateHeadgear,standardHeadgearPlacement,alternateHeadgearStyle,headgearPlacementMatrix,applyHeadgearPlacement} from './customizer-spl3-headgear.js?v=a281ea34e5de';
+import {loadHeadgearFit,applyHeadgearFit,mountLibraryHeadgear,hasAlternateHeadgear,standardHeadgearPlacement,alternateHeadgearStyle,headgearPlacementMatrix,applyHeadgearPlacement,createHeadgearAdjustment} from './customizer-spl3-headgear.js?v=798dd595e34b';
+import {readHeadgearAdjustment,saveHeadgearAdjustment} from './customizer-headgear-adjustment.js?v=b1d246f00738';
 import {restoreExportPose} from './customizer-spl3-poses.js?v=7800c405309e';
 export {previewPoses,loadPreviewPose,setPreviewPose} from './customizer-spl3-poses.js?v=7800c405309e';
 import libraryHeadgear from './customizer-spl3-extra-headgear.js?v=09aa8609ea99';
@@ -58,7 +59,10 @@ export function normalize(input,catalog){
   s.eye=Number.isInteger(Number(s.eye))?Math.max(0,Math.min(catalog.eyes.length-1,Number(s.eye))):0;
   s.brow=Number.isInteger(Number(s.brow))&&Number(s.brow)>=0&&Number(s.brow)<=3?Number(s.brow):DEFAULTS.brow;
   if(!/^#[\da-f]{6}$/i.test(s.color))s.color=DEFAULTS.color;
-  return {species:s.species,gender:s.gender,hair:s.hair,brow:s.brow,outfit:s.outfit,bottom:s.bottom,headgear:s.headgear,headgearStyle,shoes:s.shoes,eye:s.eye,color:s.color.toLowerCase(),...normalizeSkinSelection(input)};
+  s.headgearStyle=headgearStyle;
+  const key=headgearAdjustmentKey(catalog,s);
+  const headgearAdjustment=saveHeadgearAdjustment(key,readHeadgearAdjustment(s.headgearAdjustment,key));
+  return {species:s.species,gender:s.gender,hair:s.hair,brow:s.brow,outfit:s.outfit,bottom:s.bottom,headgear:s.headgear,headgearStyle,headgearAdjustment,shoes:s.shoes,eye:s.eye,color:s.color.toLowerCase(),...normalizeSkinSelection(input)};
 }
 function selectedHeadgear(catalog,state) {
   return catalog.headgear.find(entry=>entry.id===state.headgear);
@@ -66,6 +70,11 @@ function selectedHeadgear(catalog,state) {
 function outfitHeadgear(catalog,state) {
   const headgear=catalog.outfitHeadgear?.get(state.outfit);
   return supports(headgear,state.gender) ? headgear : undefined;
+}
+export function headgearAdjustmentKey(catalog,state) {
+  const paired=outfitHeadgear(catalog,state);
+  const entry=paired??selectedHeadgear(catalog,state);
+  return entry&&!entry.empty ? entry.id+'|'+(paired ? 0 : state.headgearStyle) : '';
 }
 export function wearFlags(catalog,state) {
   const flags=catalog.clothes.find(e=>e.id===state.outfit)?.variants?.[state.gender]?.flags;
@@ -120,11 +129,15 @@ export async function assemble(catalog,input){
       ? (style?.placement ?? standardHeadgearPlacement(entries.headgear,entries.hair))
       : null;
     const headgearPlacement=headgearPlacementMatrix(rig,nativePlacement);
+    const headgearMeshes=[];
+    let mountedHeadgear;
     for(const [key,asset] of Object.entries(assets)){
       if(key==='body')continue;
       if(key==='headgear'){
+        asset.scene.traverse(mesh=>{if(mesh.isMesh)headgearMeshes.push(mesh);});
         if(entries.headgear.headMount){
           mountLibraryHeadgear(character,rig,asset.scene,entries.headgear,fit.value,headgearPlacement);
+          mountedHeadgear=asset.scene;
           continue;
         }
         if(headgearPlacement)applyHeadgearPlacement(asset.scene,headgearPlacement);
@@ -142,7 +155,17 @@ export async function assemble(catalog,input){
     const skin=await prepareSkin(assets.body.scene,state,'spl3');setSkinColor(skin,state.skinColor,state.skinPreset);
     const inkMasks=headgearInkMasks(assets.headgear?.scene,entries.headgear);
     const tints=await prepareTints(character,inkMasks);tint(tints,state.color);character.updateMatrixWorld(true);
-    return {game:'spl3',character,rig,tints,skin,eyeImages,eyeCanvas,eyeMaterial:roles.eye.material,state:{...state},flags};
+    const adjustmentKey=headgearAdjustmentKey(catalog,state);
+    const applyAdjustment=adjustmentKey&&createHeadgearAdjustment(headgearMeshes,mountedHeadgear);
+    let currentAdjustment='';
+    const adjustHeadgear=saved=>{
+      if(!applyAdjustment||saved===currentAdjustment)return;
+      applyAdjustment(saved ? readHeadgearAdjustment(saved,adjustmentKey) : null);
+      currentAdjustment=saved;
+      character.updateMatrixWorld(true);
+    };
+    adjustHeadgear(state.headgearAdjustment);
+    return {game:'spl3',character,rig,tints,skin,eyeImages,eyeCanvas,eyeMaterial:roles.eye.material,state:{...state},flags,adjustHeadgear};
   }catch(error){dispose(character);for(const asset of Object.values(assets))if(!asset.scene.parent)dispose(asset.scene);throw error;}
 }
 export async function exportCharacter(model){

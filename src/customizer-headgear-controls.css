@@ -1,0 +1,90 @@
+.headgear-toolbar {
+  display:flex;
+  justify-content:flex-end;
+  align-items:center;
+  gap:8px;
+  margin-bottom:10px;
+}
+.headgear-toolbar[hidden],.headgear-adjustment[hidden] {display:none}
+.headgear-toolbar #headgear-style {flex:1;width:auto;margin:0}
+.headgear-toolbar .headgear-edit {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:7px;
+  min-height:44px;
+  padding:7px 15px;
+  border:0;
+  border-radius:999px;
+  background:var(--editor-active,#ff6a2e);
+  color:#15110e;
+  font-weight:650;
+  line-height:1.25;
+  cursor:pointer;
+}
+.headgear-edit svg {width:19px;height:19px;flex:none}
+@media (hover:hover) {.headgear-toolbar .headgear-edit:hover {background:#ff8856}}
+.headgear-adjustment .headgear-adjustment-reset {
+  min-height:44px;
+  padding:7px 12px;
+  border:1px solid #545454;
+  border-radius:9px;
+  background:#242424;
+  color:inherit;
+  cursor:pointer;
+}
+.headgear-adjustment {padding:0 2px 4px}
+.headgear-adjustment-modes {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:3px;
+  padding:4px;
+  margin-bottom:8px;
+  border-radius:11px;
+  background:#212121;
+}
+.headgear-adjustment-modes button {
+  min-height:44px;
+  padding:4px;
+  border:0;
+  border-radius:8px;
+  background:transparent;
+  color:#b4b2b0;
+  cursor:pointer;
+}
+.headgear-adjustment-modes button[aria-pressed=true] {background:#f3f2ef;color:#161616;font-weight:650}
+.headgear-adjustment-row {
+  display:grid;
+  grid-template-columns:minmax(56px,auto) minmax(44px,1fr) 78px;
+  align-items:center;
+  gap:10px;
+  min-height:50px;
+  color:#f5f4f2;
+}
+.headgear-adjustment-row label {font-size:.875rem}
+.headgear-adjustment-row input[type=range] {width:100%;min-height:44px;margin:0;accent-color:#ff6a2e}
+.headgear-adjustment-value {
+  display:flex;
+  align-items:center;
+  gap:3px;
+  min-height:44px;
+  padding-inline:5px;
+  border:1px solid #484848;
+  border-radius:8px;
+  background:#202020;
+}
+.headgear-adjustment-value input {
+  width:100%;
+  min-width:0;
+  min-height:42px;
+  padding:0;
+  border:0;
+  background:none;
+  color:inherit;
+  text-align:right;
+  appearance:textfield;
+}
+.headgear-adjustment-value input::-webkit-inner-spin-button {appearance:none}
+.headgear-adjustment-value span {color:#b4b2b0;font-size:.75rem}
+.headgear-adjustment .headgear-adjustment-reset {margin-top:7px}
+.headgear-adjustment-reset:disabled {opacity:.45;cursor:default}

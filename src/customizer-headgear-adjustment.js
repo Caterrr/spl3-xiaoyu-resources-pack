@@ -1,0 +1,38 @@
+export const adjustmentModes = [
+  {label: '移动', fields: [
+    {label: '左右', unit: 'cm', min: -25, max: 25, step: 0.1, neutral: 0},
+    {label: '上下', unit: 'cm', min: -25, max: 25, step: 0.1, neutral: 0},
+    {label: '前后', unit: 'cm', min: -25, max: 25, step: 0.1, neutral: 0},
+  ]},
+  {label: '旋转', fields: [
+    {label: '前后倾', unit: '°', min: -180, max: 180, step: 1, neutral: 0},
+    {label: '左右转', unit: '°', min: -180, max: 180, step: 1, neutral: 0},
+    {label: '左右倾', unit: '°', min: -180, max: 180, step: 1, neutral: 0},
+  ]},
+  {label: '缩放', fields: [
+    {label: '大小', unit: '%', min: 65, max: 150, step: 1, neutral: 100},
+  ]},
+];
+
+const fields = adjustmentModes.flatMap(mode => mode.fields);
+export const defaultAdjustment = Object.freeze(fields.map(field => field.neutral));
+
+function clampValue(value, field) {
+  if (!Number.isFinite(value)) return field.neutral;
+  const clamped = Math.max(field.min, Math.min(field.max, value));
+  return Math.round(clamped / field.step) / (1 / field.step);
+}
+
+// Saved looks accept scalar values. Qualify the offsets by the equipped item and wear style.
+export function readHeadgearAdjustment(saved, key) {
+  const prefix = key + '|';
+  if (!key || typeof saved !== 'string' || !saved.startsWith(prefix) || saved.length > 160) return defaultAdjustment;
+  const values = saved.slice(prefix.length).split(',').map(value => value.trim() ? Number(value) : NaN);
+  return values.length === fields.length ? values.map((value, index) => clampValue(value, fields[index])) : defaultAdjustment;
+}
+
+export function saveHeadgearAdjustment(key, values) {
+  if (!key) return '';
+  const clean = fields.map((field, index) => clampValue(values[index], field));
+  return clean.every((value, index) => value === defaultAdjustment[index]) ? '' : key + '|' + clean.join(',');
+}

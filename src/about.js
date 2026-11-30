@@ -3,7 +3,7 @@ const socialDialog=document.querySelector('#social-dialog');
 let socialTrigger;
 for(const button of document.querySelectorAll('button[data-qr-image]')){
   button.addEventListener('click',()=>{
-    socialTrigger=button;
+    socialTrigger=button.closest('.contact-menu')?.querySelector('.contact-menu-trigger')??button;
     document.querySelector('#social-title').textContent=button.dataset.platform;
     const image=document.querySelector('#social-qr-image');
     const frame=document.querySelector('#social-qr-frame');

@@ -8,6 +8,7 @@ const strings = Object.fromEntries(`
 秩序|Side Order
 主要导航|Main navigation
 个人链接|Social links
+联系|Contact
 首页|Home
 关于|About
 留言板|Guestbook

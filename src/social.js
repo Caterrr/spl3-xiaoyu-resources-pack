@@ -6,7 +6,7 @@ for(const button of document.querySelectorAll('.social-links [data-platform]')){
     const profile=button instanceof HTMLAnchorElement ? button : null;
     if(profile && (matchMedia('(pointer:coarse)').matches || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey))return;
     if(profile)event.preventDefault();
-    socialTrigger=button;
+    socialTrigger=button.closest('.contact-menu')?.querySelector('.contact-menu-trigger')??button;
     const heading=document.querySelector('#social-title');
     heading.textContent=button.dataset.platform;
     if(profile){
