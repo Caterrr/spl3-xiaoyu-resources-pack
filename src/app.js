@@ -109,7 +109,6 @@ async function loadModel(item){
   viewer.setAttribute('shadow-intensity','0.55');
   viewer.setAttribute('shadow-softness','0.75');
   viewer.setAttribute('loading','eager');
-  viewer.setAttribute('poster',resourceUrl(item.poster));
   viewer.addEventListener('progress',event=>{
    if(version!==modelVersion||modelDialog.dataset.state==='ready')return;
    const progress=70+Math.round(event.detail.totalProgress*30);
