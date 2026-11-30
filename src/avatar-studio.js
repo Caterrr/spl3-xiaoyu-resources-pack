@@ -1,5 +1,5 @@
 import {setupAvatarBackground} from './avatar-background.js?v=a97a3ea5a0c3';
-import {interfaceText} from './customizer-language.js?v=40d86af371d1';
+import {interfaceText} from './customizer-language.js?v=2f2e0c380be0';
 import {compatibleWeapon, createWeaponMount, setupWeaponPicker} from './pose-weapons.js?v=5994122acda9';
 import {loadingFailure} from './loading-failure.js?v=69a02a24ac31';
 import {setupExportDialog} from './customizer-png.js?v=39fec9bfe480';
@@ -12,7 +12,7 @@ import {mountSavedLooks, readStored, writeStored} from './saved-looks.js?v=f9988
 
 const $ = id => document.getElementById(id);
 const profiles = {
-  spl3:{core:'./customizer-spl3-core.js?v=66f4c97fa0d9',catalog:'./catalog/spl3/customizer.json?v=c662621acc70'},
+  spl3:{core:'./customizer-spl3-core.js?v=4eb0d0aa0b2c',catalog:'./catalog/spl3/customizer.json?v=c662621acc70'},
   raiders:{core:'./customizer-core.js?v=29bd5c9b69f2',catalog:'./catalog/raiders/customizer.json?v=afa33936a92f'}
 };
 const catalogs=new Map();
@@ -253,9 +253,13 @@ function showGallery(){
     const flags=game==='spl3'?core.wearFlags(catalog,state):{};
     const note=gear==='shoes'&&flags.integratedShoes?'这套衣服自带鞋子。':gear==='bottoms'&&flags.hidePants?'这套衣服自带下装。'
       :gear==='headgear'&&flags.integratedHeadgear?'这套衣服自带帽子。':'';
+    $('headgear-style').hidden=gear!=='headgear'||!flags.alternateHeadgear;
+    $('headgear-style').value=state.headgearStyle??0;
     $('wear-note').textContent=note;$('wear-note').hidden=!note;
     const key=gearKeys[gear];
-    gallery($('outfits'),items.map(x=>({...x,value:x.id})),state[key],value=>change({[key]:value}),!!note);
+    gallery($('outfits'),items.map(x=>({...x,value:x.id})),state[key],value=>{
+      change(key==='headgear'&&value!==state.headgear?{headgear:value,headgearStyle:0}:{[key]:value});
+    },!!note);
   }
 }
 function showActor(){
@@ -268,7 +272,7 @@ function change(patch,{replace=false}={}){
   if(!core||!catalog||!state)return;
   const prev=state;
   state=core.normalize(replace?patch:{...state,...patch},catalog);persistDraft();
-  const structure=['species','gender','hair','brow','outfit','bottom','headgear','shoes'].some(key=>prev[key]!==state[key]);
+  const structure=['species','gender','hair','brow','outfit','bottom','headgear','headgearStyle','shoes'].some(key=>prev[key]!==state[key]);
   if(structure){
     const galleryParent=document.activeElement?.closest('.choices');
     const activeValue=galleryParent?document.activeElement.dataset.value:null;
@@ -414,6 +418,7 @@ async function useAvatar(){
     saving=false;actionState();
   }
 }
+$('headgear-style').onchange=event=>change({headgearStyle:Number(event.target.value)});
 $('use').onclick=useAvatar;
 setupExportDialog($('open-export'),$('export-options'),async (_format,transparent)=>{
   if(!ready||saving||(!transparent&&background.pending))return;

@@ -2,13 +2,13 @@ import * as THREE from './vendor/three/build/three.module.min.js';
 import {GLTFExporter} from './vendor/three/examples/jsm/exporters/GLTFExporter.js';
 import {clone} from './vendor/three/examples/jsm/utils/SkeletonUtils.js';
 import {loadAsset,joinAsset,prepareTints,dispose,tint,setEye,SKIN_PRESETS,BASE_SKIN,normalizeSkinSelection,restoreSkinSave,prepareSkin,setSkinColor} from './customizer-core.js?v=29bd5c9b69f2';
-import {loadHeadgearFit,applyHeadgearFit,mountLibraryHeadgear} from './customizer-spl3-headgear.js?v=d34086902aff';
+import {loadHeadgearFit,applyHeadgearFit,mountLibraryHeadgear,hasAlternateHeadgear,alternateHeadgearStyle,headgearStyleMatrix,applyHeadgearStyle} from './customizer-spl3-headgear.js?v=55277e627e7e';
 import {restoreExportPose} from './customizer-spl3-poses.js?v=7800c405309e';
 export {previewPoses,loadPreviewPose,setPreviewPose} from './customizer-spl3-poses.js?v=7800c405309e';
 import libraryHeadgear from './customizer-spl3-extra-headgear.js?v=04da74394c19';
 export {dispose,tint,setEye,SKIN_PRESETS,setSkinColor,restoreSkinSave};
 
-export const DEFAULTS=Object.freeze({species:'squid',gender:'female',hair:'spl3:Har_SQD001',brow:1,outfit:'spl3:Clt_TES000',bottom:'spl3:Btm_000',headgear:'spl3:none:headgear',shoes:'spl3:Shs_SDL000',eye:0,color:'#ff5d1c',skinColor:BASE_SKIN,skinPreset:null});
+export const DEFAULTS=Object.freeze({species:'squid',gender:'female',hair:'spl3:Har_SQD001',brow:1,outfit:'spl3:Clt_TES000',bottom:'spl3:Btm_000',headgear:'spl3:none:headgear',headgearStyle:0,shoes:'spl3:Shs_SDL000',eye:0,color:'#ff5d1c',skinColor:BASE_SKIN,skinPreset:null});
 export function avatarId(s){return 'spl3:Player0'+(Number(s.species==='octopus')*2+Number(s.gender==='male'));}
 export function browId(s){return `spl3:Eyb_${s.species==='octopus'?'OCT':'SQD'}00${s.brow}_${s.gender==='male'?'M':'F'}`;}
 export function supports(entry,gender){return !!entry&&(entry.empty||!!entry.variants?.[gender]);}
@@ -53,10 +53,14 @@ export function normalize(input,catalog){
     if(!valid.length)throw Error('服装资源不完整');
     if(!valid.some(e=>e.id===s[key]))s[key]=(valid.find(e=>e.id===DEFAULTS[key])||valid[0]).id;
   }
+  const headgearStyle=s.headgearStyle===1&&hasAlternateHeadgear(variant(selectedHeadgear(catalog,s),s))?1:0;
   s.eye=Number.isInteger(Number(s.eye))?Math.max(0,Math.min(catalog.eyes.length-1,Number(s.eye))):0;
   s.brow=Number.isInteger(Number(s.brow))&&Number(s.brow)>=0&&Number(s.brow)<=3?Number(s.brow):DEFAULTS.brow;
   if(!/^#[\da-f]{6}$/i.test(s.color))s.color=DEFAULTS.color;
-  return {species:s.species,gender:s.gender,hair:s.hair,brow:s.brow,outfit:s.outfit,bottom:s.bottom,headgear:s.headgear,shoes:s.shoes,eye:s.eye,color:s.color.toLowerCase(),...normalizeSkinSelection(input)};
+  return {species:s.species,gender:s.gender,hair:s.hair,brow:s.brow,outfit:s.outfit,bottom:s.bottom,headgear:s.headgear,headgearStyle,shoes:s.shoes,eye:s.eye,color:s.color.toLowerCase(),...normalizeSkinSelection(input)};
+}
+function selectedHeadgear(catalog,state) {
+  return catalog.headgear.find(entry=>entry.id===state.headgear);
 }
 function outfitHeadgear(catalog,state) {
   const headgear=catalog.outfitHeadgear?.get(state.outfit);
@@ -64,7 +68,9 @@ function outfitHeadgear(catalog,state) {
 }
 export function wearFlags(catalog,state) {
   const flags=catalog.clothes.find(e=>e.id===state.outfit)?.variants?.[state.gender]?.flags;
-  return {...flags, integratedHeadgear:!!outfitHeadgear(catalog,state)};
+  const integratedHeadgear=!!outfitHeadgear(catalog,state);
+  return {...flags, integratedHeadgear,
+    alternateHeadgear:!integratedHeadgear&&hasAlternateHeadgear(variant(selectedHeadgear(catalog,state),state))};
 }
 function rigOf(scene){let found;scene.traverse(o=>{if(o.userData.canonicalRig)found=o;});if(!found)throw Error('角色骨骼缺失');return found;}
 async function load(entry){
@@ -86,7 +92,7 @@ async function maskBody(mesh,urls){
 export async function assemble(catalog,input){
   const state=normalize(input,catalog),flags=wearFlags(catalog,state);
   const outfit=catalog.clothes.find(e=>e.id===state.outfit),shoe=catalog.shoes.find(e=>e.id===state.shoes);
-  const headgear=outfitHeadgear(catalog,state) ?? catalog.headgear.find(e=>e.id===state.headgear);
+  const headgear=outfitHeadgear(catalog,state) ?? selectedHeadgear(catalog,state);
   const headRule=headgearRule(headgear,state);
   const bottom=catalog.bottoms.find(e=>e.id===state.bottom);
   const entries={body:catalog.avatars.find(e=>e.id===avatarId(state)),wear:variant(outfit,state),brow:catalog.brows.find(e=>e.id===browId(state))};
@@ -94,7 +100,8 @@ export async function assemble(catalog,input){
   if(!flags.integratedShoes&&!shoe.empty)entries.shoes=variant(shoe,state);
   if(!headgear.empty)entries.headgear=variant(headgear,state);
   entries.hair=variant(catalog.hair.find(e=>e.id===state.hair),state);
-  const fitRequest=entries.headgear?loadHeadgearFit(entries.headgear,entries.hair):null;
+  const style=state.headgearStyle&&flags.alternateHeadgear?alternateHeadgearStyle(entries.headgear,entries.hair):null;
+  const fitRequest=entries.headgear&&!style?loadHeadgearFit(entries.headgear,entries.hair):null;
   const keys=Object.keys(entries);
   const loaded=await Promise.allSettled([...keys.map(key=>load(entries[key])),fitRequest]);
   const fit=loaded.pop();
@@ -105,15 +112,18 @@ export async function assemble(catalog,input){
   try{
     const rig=rigOf(assets.body.scene),roles={};assets.body.scene.traverse(o=>{if(o.userData.role)roles[o.userData.role]=o;});
     if(!roles.body||!roles.eye||!roles.face||!roles.faceNoEars)throw Error('角色部件不完整');
-    roles.face.visible=!headRule.hideEars;roles.faceNoEars.visible=!!headRule.hideEars;
+    const hideEars=style?.hideEars??headRule.hideEars;
+    roles.face.visible=!hideEars;roles.faceNoEars.visible=!!hideEars;
+    const headgearPlacement=style?headgearStyleMatrix(rig,style.placement):null;
     for(const [key,asset] of Object.entries(assets)){
       if(key==='body')continue;
       if(key==='headgear'){
         if(entries.headgear.headMount){
-          mountLibraryHeadgear(character,rig,asset.scene,entries.headgear,fit.value);
+          mountLibraryHeadgear(character,rig,asset.scene,entries.headgear,fit.value,headgearPlacement);
           continue;
         }
-        applyHeadgearFit(fit.value,asset);
+        if(headgearPlacement)applyHeadgearStyle(asset.scene,headgearPlacement);
+        else applyHeadgearFit(fit.value,asset);
       }
       joinAsset(character,asset.scene,rig);
     }

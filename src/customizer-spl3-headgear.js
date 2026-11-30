@@ -1,4 +1,5 @@
-import {Matrix4} from './vendor/three/build/three.module.min.js';
+import {Euler,MathUtils,Matrix4,Quaternion,Vector3} from './vendor/three/build/three.module.min.js';
+import alternatePlacements from './customizer-spl3-headgear-styles.js?v=bcc81698d892';
 
 // Fitting changes the accessory's placement only. The original hair always stays visible.
 export async function loadHeadgearFit(headgear, hair) {
@@ -15,7 +16,45 @@ export function applyHeadgearFit(fit, headgear) {
   });
 }
 
-export function mountLibraryHeadgear(character, rig, scene, entry, fit) {
+export function hasAlternateHeadgear(entry) {
+  return Object.hasOwn(alternatePlacements, entry?.source);
+}
+
+export function alternateHeadgearStyle(entry, hair) {
+  const style = alternatePlacements[entry.source];
+  const hairstyle = /(?:SQD|OCT)\d{3}/.exec(hair.source)?.[0];
+  return {
+    placement: style.byHair[hairstyle] ?? style.defaultPlacement,
+    hideEars: style.hideEars,
+  };
+}
+
+export function headgearStyleMatrix(rig, [rotation, translation, scale]) {
+  const pivot = rig.getObjectByName('Head').getWorldPosition(new Vector3());
+  const [x, y, z] = rotation.map(MathUtils.degToRad);
+  const angle = new Quaternion().setFromEuler(new Euler(x, y, z, 'ZYX'));
+  // The source transforms use the same Y-up axes as the character at rest.
+  const placement = new Matrix4().compose(new Vector3(...translation), angle, new Vector3(...scale));
+  return new Matrix4().makeTranslation(pivot)
+    .multiply(placement)
+    .multiply(new Matrix4().makeTranslation(pivot.negate()));
+}
+
+export function applyHeadgearStyle(scene, placement) {
+  scene.updateMatrixWorld(true);
+  const sourceGeometries = new Set();
+  scene.traverse(mesh => {
+    if (!mesh.isMesh) return;
+    const bindSpace = mesh.isSkinnedMesh ? mesh.bindMatrix : mesh.matrixWorld;
+    const local = bindSpace.clone().invert().multiply(placement).multiply(bindSpace);
+    // GLTFLoader can share geometry between nodes with different bind transforms.
+    sourceGeometries.add(mesh.geometry);
+    mesh.geometry = mesh.geometry.clone().applyMatrix4(local);
+  });
+  for (const geometry of sourceGeometries) geometry.dispose();
+}
+
+export function mountLibraryHeadgear(character, rig, scene, entry, fit, style) {
   const head = rig.getObjectByName('Head');
   if (!head?.isBone) throw Error('发饰缺少头部挂点');
 
@@ -26,6 +65,7 @@ export function mountLibraryHeadgear(character, rig, scene, entry, fit) {
   const placement = new Matrix4().makeTranslation(x, y, z)
     .multiply(new Matrix4().makeScale(width, 1, width))
     .multiply(new Matrix4().fromArray(entry.headMount));
+  if (style) placement.premultiply(style);
   scene.name = entry.source;
   scene.userData = {game: 'spl3', kind: 'headgear', source: entry.source};
   scene.applyMatrix4(placement);

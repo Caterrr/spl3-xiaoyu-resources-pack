@@ -91,6 +91,7 @@ html[data-game=spl3] [data-edition=spl3],html[data-game=raiders] [data-edition=r
 .wear-categories {display:flex;gap:3px;margin-bottom:12px;padding:4px;background:var(--editor-surface);border-radius:13px}
 .wear-categories button {flex:1;min-width:0;min-height:40px;padding:5px;border:0;border-radius:9px;background:transparent;color:var(--editor-muted)}
 .wear-categories button[aria-pressed=true] {background:#f3f2ef;color:#161616;font-weight:650}
+#headgear-style {padding-inline:10px;margin-bottom:10px}
 .choice-notice {margin:0 0 12px;font-size:14px;color:var(--editor-muted)}
 .swatches {display:flex;flex-wrap:wrap;gap:0}
 .swatch {position:relative;width:42px;height:44px;padding:0;border:0;border-radius:50%;background:transparent}

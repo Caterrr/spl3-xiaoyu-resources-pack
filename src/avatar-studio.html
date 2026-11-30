@@ -16,7 +16,7 @@
 <script type="module" src="./account-ui.js?v=4f8d935c6fbe"></script>
 <link rel="stylesheet" href="./loading-failure.css?v=888ebf88cde7">
 <link rel="stylesheet" href="./customizer-language.css?v=bee2b78f9b39">
-<script type="module" src="./customizer-language.js?v=40d86af371d1"></script>
+<script type="module" src="./customizer-language.js?v=2f2e0c380be0"></script>
 <link rel="stylesheet" href="./preview-actions.css?v=915afd1ab075">
 <link rel="stylesheet" href="./customizer-png.css?v=8f0e02bafb61">
 </head>
@@ -71,6 +71,9 @@
       </div>
       <div class="panel" id="wear" hidden>
         <label class="stack">服装分类<select id="gear"></select></label>
+        <select id="headgear-style" aria-label="戴法" hidden>
+          <option value="0">戴法 1</option><option value="1">戴法 2</option>
+        </select>
         <p id="wear-note" class="muted" hidden></p>
         <div class="choices" id="outfits" aria-label="服装选项"></div>
       </div>
@@ -175,6 +178,6 @@
   document.body.append(credit);
 })();
 </script>
-<script type="module" src="./avatar-studio.js?v=eb77f4c7ce23"></script>
+<script type="module" src="./avatar-studio.js?v=e12b5a2c64f2"></script>
 </body>
 </html>

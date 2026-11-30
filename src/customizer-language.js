@@ -213,6 +213,9 @@ T 字站姿|T-pose
 头像取景|Avatar framing
 保存 PNG|Save PNG
 用于头像|Use as Avatar
+戴法|Wear style
+戴法 1|Style 1
+戴法 2|Style 2
 头像设置|Avatar settings
 设置分类|Settings categories
 镜头|Camera
