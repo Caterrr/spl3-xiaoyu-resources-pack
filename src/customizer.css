@@ -27,12 +27,14 @@ html[data-game=spl3] [data-edition=spl3],html[data-game=raiders] [data-edition=r
 .heading-actions {justify-content:flex-end}
 .heading-actions :is(button,a),.stage-status button {
   display:inline-flex;align-items:center;justify-content:center;gap:7px;
-  min-height:44px;padding:7px 15px;border:1px solid var(--editor-edge);border-radius:999px;
-  color:inherit;background:var(--editor-surface);text-decoration:none;line-height:1.25;
+  min-height:44px;padding:7px 15px;border-radius:999px;
+  color:inherit;text-decoration:none;line-height:1.25;
 }
+.heading-actions :is(button,a) {border:0;background:#242424}
+.stage-status button {border:1px solid var(--editor-edge);background:var(--editor-surface)}
 .customizer-page #content .heading-actions :is(a,button) {font-size:14px}
 #open-portrait svg {display:block;width:19px;height:19px}
-#open-portrait {background:#f3f2ef;color:#151515;border-color:transparent;font-weight:650}
+#open-portrait {background:var(--editor-active);color:#15110e;font-weight:650}
 .customizer-layout {display:grid;grid-template-columns:minmax(0,1.57fr) minmax(0,1fr);align-items:start;gap:clamp(20px,3vw,40px)}
 .preview-column,.customizer-controls {min-width:0}
 .preview-column {position:sticky;top:10px}
@@ -108,10 +110,10 @@ html[data-game=spl3] [data-edition=spl3],html[data-game=raiders] [data-edition=r
 .field-label {display:block;margin-bottom:8px}
 .pose-category {width:100%;padding:8px 10px;color-scheme:dark}
 @media(hover:hover) {
-  .heading-actions :is(button,a):hover:not(:disabled),
+  .heading-actions :is(button,a):hover:not(:disabled) {background:#303030}
   .choice-button:not([aria-pressed=true]):not(:disabled):hover {border-color:#777}
   .editor-tabs button:hover {color:#fff;background:#242424}
-  #open-portrait:not(:disabled):hover {background:#fff}
+  #open-portrait:not(:disabled):hover {background:#ff8856}
 }
 @media(prefers-reduced-motion:no-preference) {
   .customizer-layout button,.heading-actions :is(a,button),.choice-button img {transition:color .16s,background-color .16s,border-color .16s,transform .18s}
