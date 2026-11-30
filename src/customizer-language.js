@@ -93,7 +93,9 @@ PNG 透明底|Transparent PNG
 开发测试|Test poses
 姿势列表|Pose list
 选择武器|Choose a weapon
-‹ 换动作|‹ Change pose
+选武器|Choose weapon
+换武器|Change weapon
+‹ 返回动作|‹ Back to poses
 卸下|Unequip
 武器来源|Weapon source
 可选武器|Available weapons

@@ -1,13 +1,13 @@
-import {interfaceText} from './customizer-language.js?v=3efd5fe3905a';
-import {compatibleWeapon, createWeaponMount, setupWeaponPicker} from './pose-weapons.js?v=8a97cd933abd';
+import {interfaceText} from './customizer-language.js?v=b7edf8f118fc';
+import {compatibleWeapon, createWeaponMount, setupWeaponPicker} from './pose-weapons.js?v=5994122acda9';
 import {loadingFailure} from './loading-failure.js?v=69a02a24ac31';
 import {setupExportDialog} from './customizer-png.js?v=39fec9bfe480';
 import {setupPosePanel} from './customizer-pose-menu.js?v=3cb8be3b02f8';
 import {savePhoto,session as activeAccount} from './account.js?v=52b9739029fc';
 import * as THREE from './vendor/three/build/three.module.min.js';
 import {facialControls, portraitCameras, actionCamera, squarePng} from './customizer-portrait.js?v=b949bda0fc74';
-import {lookAction} from './look-state.js?v=c3ba0c21f30b';
-import {mountSavedLooks, readStored, writeStored} from './saved-looks.js?v=f17445befe15';
+import {lookAction} from './look-state.js?v=8306406e5580';
+import {mountSavedLooks, readStored, writeStored} from './saved-looks.js?v=f9988f9eb6b5';
 
 const $ = id => document.getElementById(id);
 const profiles = {
@@ -154,7 +154,7 @@ const showWeapon = setupWeaponPicker($('studio-poses'), key => {
 let poseMenu;
 function chooseStudioPose(id, reveal=false){
   if(mode!=='free'||!core)return;
-  pose=id;weapon=compatibleWeapon(id,weapon);poseMenu.select(id,reveal);showWeapon(id,weapon,true);persistDraft();applyPose();
+  pose=id;weapon=compatibleWeapon(id,weapon);poseMenu.select(id,reveal);showWeapon(id,weapon);persistDraft();applyPose();
 }
 function pickPoseOptions(){
   poseMenu?.destroy();
@@ -167,7 +167,7 @@ async function applyPose(){
   if(!built)return;
   const ticket=++poseTicket;
   const chosen=mode==='free'?pose:'stand';
-  showWeapon(chosen,weapon,false,Boolean(weapon && weaponMount.equipped !== weapon));
+  showWeapon(chosen,weapon,Boolean(weapon && weaponMount.equipped !== weapon));
   ready=false;actionState();
   try {
     if(appliedPose!==chosen){

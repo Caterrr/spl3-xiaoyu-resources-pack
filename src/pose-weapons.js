@@ -129,6 +129,7 @@ const familyLabels = {Blaster:'爆破枪', Brush:'笔刷', Charger:'蓄力狙击
 
 export function setupWeaponPicker(panel, onChoose) {
   const picker = panel.querySelector('.weapon-picker');
+  const trigger = panel.querySelector('.weapon-open');
   const back = picker.querySelector('.weapon-back');
   const title = picker.querySelector('.weapon-title');
   const remove = picker.querySelector('.weapon-remove');
@@ -197,30 +198,45 @@ export function setupWeaponPicker(panel, onChoose) {
   remove.onclick = () => onChoose('');
   function display(open) {
     panel.classList.toggle('choosing-weapon', open);
+    trigger.hidden = !family || open;
+    trigger.setAttribute('aria-expanded', String(open));
     picker.hidden = !open;
   }
-  back.onclick = () => {
-    display(false);
-    const active = panel.querySelector('.pose-list [aria-pressed="true"]');
-    (active || panel.querySelector('.pose-category')).focus({preventScroll:true});
+  trigger.onclick = () => {
+    if (!family) return;
+    game = selected.split('/')[1] || game;
+    title.textContent = panel.querySelector('.pose-list [aria-pressed="true"] .pose-caption')?.textContent || familyLabels[family];
+    display(true);
+    draw();
+    back.focus({preventScroll:true});
   };
-  return function show(id, key, enter = false, loading = false) {
+  back.onclick = () => {
+    ++revision;
+    display(false);
+    trigger.focus({preventScroll:true});
+  };
+  return function show(id, key, loading = false) {
     busy = loading;
     const next = poseClass(id);
     const changed = id !== pose;
     const previousWeapon = selected;
     pose = id;
     selected = compatibleWeapon(pose, key);
-    if (!next) { ++revision; family = undefined; display(false); return; }
-    if (changed || enter) {
-      display(true);
-      title.textContent = panel.querySelector('.pose-list [aria-pressed="true"] .pose-caption')?.textContent || familyLabels[next];
-      if (enter) back.focus({preventScroll:true});
+    if (Boolean(selected) !== Boolean(previousWeapon)) {
+      trigger.textContent = selected ? '换武器' : '选武器';
     }
     const source = ((changed || selected !== previousWeapon) && selected.split('/')[1]) || game ||
       (document.documentElement.dataset.game === 'raiders' ? 'raiders' : 'spl3');
-    if (family !== next || source !== game) {
-      family = next; game = source; draw();
+    const redraw = family !== next || game !== source;
+    family = next;
+    game = source;
+    if (changed || !family) {
+      const moveFocus = !picker.hidden && picker.contains(document.activeElement);
+      ++revision;
+      display(false);
+      if (moveFocus) (family ? trigger : panel.querySelector('.pose-category')).focus({preventScroll:true});
+    } else if (redraw && !picker.hidden) {
+      draw();
     }
     highlight();
   };

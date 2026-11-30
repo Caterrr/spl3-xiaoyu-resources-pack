@@ -1,6 +1,6 @@
 import {loadingFailure} from './loading-failure.js?v=69a02a24ac31';
-import {lookAction} from './look-state.js?v=c3ba0c21f30b';
-import {createWeaponMount} from './pose-weapons.js?v=8a97cd933abd';
+import {lookAction} from './look-state.js?v=8306406e5580';
+import {createWeaponMount} from './pose-weapons.js?v=5994122acda9';
 import * as THREE from './vendor/three/build/three.module.min.js';
 
 export function createLookPreview(stage, assetsFor){

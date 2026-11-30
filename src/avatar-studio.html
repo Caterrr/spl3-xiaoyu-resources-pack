@@ -8,7 +8,7 @@
 <link rel="icon" href="./assets/site-icon.ico">
 <link rel="stylesheet" href="./typography.css?v=a554d1e98007">
 <link rel="stylesheet" href="./avatar-studio.css?v=43a50c2db7c8">
-<link rel="stylesheet" href="./pose-grid.css?v=f423d4a67dfd">
+<link rel="stylesheet" href="./pose-grid.css?v=b0f374ec97a9">
 <link rel="stylesheet" href="./saved-looks.css?v=eee8188291b1">
 <link rel="stylesheet" href="./customizer-credit.css?v=3aa8bdca283d">
 <script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.min.js"}}</script>
@@ -16,7 +16,7 @@
 <script type="module" src="./account-ui.js?v=4f8d935c6fbe"></script>
 <link rel="stylesheet" href="./loading-failure.css?v=888ebf88cde7">
 <link rel="stylesheet" href="./customizer-language.css?v=82c5c1a0efb4">
-<script type="module" src="./customizer-language.js?v=3efd5fe3905a"></script>
+<script type="module" src="./customizer-language.js?v=b7edf8f118fc"></script>
 <link rel="stylesheet" href="./preview-actions.css?v=915afd1ab075">
 <link rel="stylesheet" href="./customizer-png.css?v=8f0e02bafb61">
 </head>
@@ -51,8 +51,8 @@
         <fieldset><legend>取景</legend><div class="segments" id="modes"><button data-mode="head" aria-pressed="true">正脸</button><button data-mode="bust" aria-pressed="false">半身</button><button data-mode="free" aria-pressed="false">自由</button></div></fieldset>
         <fieldset><legend>表情</legend><div class="chips" id="faces"><button data-face="neutral">自然</button><button data-face="smile">微笑</button><button data-face="pout">嘟嘴</button><button data-face="brow">挑眉</button></div></fieldset>
         <div id="free-tools" hidden>
-          <fieldset id="studio-poses"><legend>动作</legend><select class="pose-category" aria-label="姿势分类"></select><section class="weapon-picker" aria-label="选择武器" hidden>
-    <div class="weapon-heading"><button class="weapon-back" type="button">‹ 换动作</button><strong class="weapon-title"></strong><button class="weapon-remove" type="button">卸下</button></div>
+          <fieldset id="studio-poses"><legend>动作</legend><div class="pose-tools"><select class="pose-category" aria-label="姿势分类"></select><button type="button" class="weapon-open" aria-controls="weapon-picker" aria-expanded="false" hidden>选武器</button></div><section id="weapon-picker" class="weapon-picker" aria-label="选择武器" hidden>
+    <div class="weapon-heading"><button class="weapon-back" type="button">‹ 返回动作</button><strong class="weapon-title"></strong><button class="weapon-remove" type="button">卸下</button></div>
     <div class="weapon-sources" role="group" aria-label="武器来源"></div>
     <div class="weapon-grid" role="group" aria-label="可选武器"></div>
   </section>
@@ -122,6 +122,6 @@
   document.body.append(credit);
 })();
 </script>
-<script type="module" src="./avatar-studio.js?v=ae2b4e5f3f40"></script>
+<script type="module" src="./avatar-studio.js?v=e79f9fc86428"></script>
 </body>
 </html>

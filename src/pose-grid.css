@@ -51,7 +51,16 @@
 }
 #free-tools .pose-list {max-height:min(35svh,310px)}
 
-.choosing-weapon > :is(.field-label,.pose-category,.pose-row,.pose-list) {display:none}
+.pose-tools {display:flex;align-items:center;gap:8px}
+.pose-tools .pose-category {flex:1;min-width:0}
+.pose-tools .weapon-open {
+  flex:none;min-height:44px;padding:5px 12px;border:1px solid var(--pose-accent);
+  border-radius:9px;background:#262626;color:#fff;font:inherit;font-size:.875rem;cursor:pointer;
+}
+.pose-tools .weapon-open[hidden] {display:none}
+.pose-tools .weapon-open:focus-visible {outline:2px solid var(--pose-accent);outline-offset:2px}
+@media(hover:hover) {.pose-tools .weapon-open:hover {background:#333}}
+.choosing-weapon > :is(.field-label,.pose-tools,.pose-list) {display:none}
 .weapon-picker[hidden] {display:none}
 .weapon-picker {min-width:0;color:#eee}
 .weapon-heading,.weapon-sources {display:flex;align-items:center;gap:8px}

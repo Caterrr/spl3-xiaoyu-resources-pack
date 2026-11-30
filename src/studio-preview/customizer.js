@@ -1,12 +1,12 @@
-import {catalogEnglish, interfaceText} from '../customizer-language.js?v=3efd5fe3905a';
-import {compatibleWeapon, createWeaponMount, setupWeaponPicker} from '../pose-weapons.js?v=8a97cd933abd';
+import {catalogEnglish, interfaceText} from '../customizer-language.js?v=b7edf8f118fc';
+import {compatibleWeapon, createWeaponMount, setupWeaponPicker} from '../pose-weapons.js?v=5994122acda9';
 import {loadingFailure} from '../loading-failure.js?v=69a02a24ac31';
 import {capturePng, setupExportDialog} from '../customizer-png.js?v=39fec9bfe480';
 import * as THREE from '../vendor/three/build/three.module.min.js';
 import {OrbitControls} from '../vendor/three/examples/jsm/controls/OrbitControls.js';
 import {setupPosePanel} from '../customizer-pose-menu.js?v=3cb8be3b02f8';
-import {lookAction} from '../look-state.js?v=c3ba0c21f30b';
-import {mountSavedLooks} from '../saved-looks.js?v=f17445befe15';
+import {lookAction} from '../look-state.js?v=8306406e5580';
+import {mountSavedLooks} from '../saved-looks.js?v=f9988f9eb6b5';
 const gameKey=new URLSearchParams(location.search).get('game')==='spl3'?'spl3':'raiders';
 const gameName=gameKey==='spl3'?'喷3':'涂击队';
 import {profiles} from './customizer-profiles.js?v=1c057120481d';
@@ -32,12 +32,12 @@ const showWeapon = setupWeaponPicker($('#panel-pose'), key => {
   weapon = key;
   refreshWeapon(false);
 });
-async function refreshWeapon(frame = true, enter = false) {
+async function refreshWeapon(frame = true) {
   const wasEquipped = weaponMount.equipped;
   const revision = ++weaponRevision;
   weapon = compatibleWeapon(previewPose, weapon);
   weaponBusy = Boolean(weapon && model && !loading);
-  showWeapon(previewPose, weapon, enter, weaponBusy && weapon !== wasEquipped);
+  showWeapon(previewPose, weapon, weaponBusy && weapon !== wasEquipped);
   updateDownload();
   try {
     await weaponMount.set(loading ? null : model, previewPose, weapon);
@@ -158,7 +158,7 @@ async function choosePose(id,reveal=false,look=null){
       if(rebuildTask){await rebuildTask;return;}
     }
     if(model&&!loading&&!hasError)transitionToPose();
-    await refreshWeapon(true,true);
+    await refreshWeapon();
   }catch(error){
     if(ticket!==poseTicket)return;
     poseMenu.select(previewPose,reveal);previewFeedback.textContent=loadingFailure('姿势加载失败。');
