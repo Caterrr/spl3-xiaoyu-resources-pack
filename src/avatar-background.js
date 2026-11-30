@@ -1,3 +1,4 @@
+import {setupBackgroundPresets,presetName,presetUrl} from './avatar-background-presets.js?v=e0da31ce3e2f';
 import {CanvasTexture, SRGBColorSpace} from './vendor/three/build/three.module.min.js';
 
 const photoKey = 'ink-avatar-background-photo';
@@ -15,8 +16,8 @@ const defaults = {
   type:'solid',
   solid:'#eee9df',
   gradient:{first:gradientPresets[0][1],second:gradientPresets[0][2],direction:'diagonal'},
-  dots:{first:'#fff1df',second:'#f1839d',size:36},
-  photo:{zoom:100,x:50,y:50}
+  dots:{first:'#fff1df',second:'#f1839d',size:36,density:11},
+  photo:{zoom:100,x:50,y:50,source:'preset',preset:null}
 };
 
 const color = (value, fallback) => colorPattern.test(value || '') ? value : fallback;
@@ -30,11 +31,13 @@ function adjustedPhoto(image, settings, edge) {
   return {width:width*scale,height:height*scale};
 }
 
-export function setupAvatarBackground(colors, chooseSwatch, onChange) {
+export function setupAvatarBackground(colors, chooseSwatch, getGame, onChange) {
   const el = id => document.getElementById(id);
   const colorControls = document.querySelectorAll('[data-paper-color]');
   const modeButtons = document.querySelectorAll('[data-paper-mode]');
   const sections = document.querySelectorAll('[data-paper-controls]');
+  const photoSources = document.querySelectorAll('[data-photo-source]');
+  const photoPanels = document.querySelectorAll('[data-photo-panel]');
   const presetButtons = new Map();
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = size;
@@ -42,6 +45,8 @@ export function setupAvatarBackground(colors, chooseSwatch, onChange) {
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
   let settings = structuredClone(defaults), photo, pending = false, revision = 0;
+  let presetPhoto, loadedPreset, presetRevision=0, presetPending=false;
+  const presets=setupBackgroundPresets(getGame,applyPreset);
 
   function paint() {
     const {type,solid,gradient,dots} = settings;
@@ -58,17 +63,21 @@ export function setupAvatarBackground(colors, chooseSwatch, onChange) {
     }
     ctx.fillRect(0,0,size,size);
     if (type==='dots') {
-      const spacing=size/11;
+      const spacing=size/dots.density;
       ctx.fillStyle=dots.second;
       for (let y=spacing/2,row=0;y<size+spacing;y+=spacing,row++) {
         for (let x=(row%2)*spacing/2;x<size+spacing;x+=spacing) {
           ctx.beginPath();
-          ctx.arc(x,y,spacing*dots.size/200,0,Math.PI*2);
+          ctx.arc(x,y,Math.min(size*dots.size/2200,spacing*.43),0,Math.PI*2);
           ctx.fill();
         }
       }
     }
-    if (type==='photo'&&photo) {
+    if (type==='photo'&&settings.photo.source==='preset'&&presetPhoto) {
+      const {width,height}=adjustedPhoto(presetPhoto,{zoom:100},size);
+      ctx.drawImage(presetPhoto,(size-width)/2,(size-height)/2,width,height);
+    }
+    if (type==='photo'&&settings.photo.source==='upload'&&photo) {
       const {width,height}=adjustedPhoto(photo,settings.photo,size);
       ctx.drawImage(photo,(size-width)*settings.photo.x/100,(size-height)*settings.photo.y/100,width,height);
     }
@@ -88,6 +97,10 @@ export function setupAvatarBackground(colors, chooseSwatch, onChange) {
     }
     el('gradient-direction').value=settings.gradient.direction;
     el('dot-size').value=settings.dots.size;
+    el('dot-density').value=settings.dots.density;
+    for(const control of photoSources)control.setAttribute('aria-pressed',String(control.dataset.photoSource===settings.photo.source));
+    for(const panel of photoPanels)panel.hidden=panel.dataset.photoPanel!==settings.photo.source;
+    presets.select(settings.photo.preset);
     el('avatar-photo-transform').hidden=!photo;
     el('avatar-photo-remove').hidden=!photo;
     el('avatar-photo-choose').textContent=photo?'更换图片':'选择图片';
@@ -119,19 +132,69 @@ export function setupAvatarBackground(colors, chooseSwatch, onChange) {
       dots:{
         first:color(saved?.dots?.first,defaults.dots.first),
         second:color(saved?.dots?.second,defaults.dots.second),
-        size:numeric(saved?.dots?.size,16,70,defaults.dots.size)
+        size:numeric(saved?.dots?.size,16,70,defaults.dots.size),
+        density:numeric(saved?.dots?.density,5,21,defaults.dots.density)
       },
       photo:{
         zoom:numeric(saved?.photo?.zoom,100,280,100),
         x:numeric(saved?.photo?.x,0,100,50),
-        y:numeric(saved?.photo?.y,0,100,50)
+        y:numeric(saved?.photo?.y,0,100,50),
+        source:saved?.photo?.source==='upload'||(!saved?.photo?.source&&saved?.type==='photo')?'upload':'preset',
+        preset:presetName(saved?.photo?.preset)?saved.photo.preset:null
       }
     };
+    if(settings.photo.preset!==loadedPreset)presetPhoto=null;
+    ++presetRevision;
+    presetPending=false;
     syncControls();
     paint();
+    if(settings.type==='photo'&&settings.photo.source==='preset')openPresets();
   }
 
-  for (const button of modeButtons) button.onclick=()=>{settings.type=button.dataset.paperMode;update();};
+  function openPresets(){
+    const name=settings.photo.preset;
+    presets.open(name);
+    if(name&&(name!==loadedPreset||!presetPhoto)&&!presetPending)applyPreset(name);
+  }
+
+  async function applyPreset(name){
+    const ticket=++presetRevision;
+    const message=el('nso-image-status');
+    if(name===loadedPreset&&presetPhoto){
+      presetPending=false;
+      message.textContent='';
+      settings.photo.preset=name;
+      update();
+      return;
+    }
+    presetPending=true;
+    message.textContent='正在读取图片…';
+    onChange();
+    try{
+      const image=new Image();
+      image.src=presetUrl(name);
+      await image.decode();
+      if(ticket!==presetRevision)return;
+      presetPhoto=image;
+      settings.photo.preset=loadedPreset=name;
+      message.textContent='';
+    }catch{
+      if(ticket===presetRevision)message.textContent='背景图片加载失败，请重试。';
+    }finally{
+      if(ticket===presetRevision){presetPending=false;update();}
+    }
+  }
+
+  for (const button of modeButtons) button.onclick=()=>{
+    settings.type=button.dataset.paperMode;
+    update();
+    if(settings.type==='photo'&&settings.photo.source==='preset')openPresets();
+  };
+  for(const button of photoSources)button.onclick=()=>{
+    settings.photo.source=button.dataset.photoSource;
+    update();
+    if(settings.photo.source==='preset')openPresets();
+  };
   chooseSwatch(el('papers'),colors.map(([label,value])=>({label,color:value,value})),settings.solid,value=>{
     settings.solid=value;update();
   });
@@ -153,11 +216,12 @@ export function setupAvatarBackground(colors, chooseSwatch, onChange) {
   };
   el('gradient-direction').onchange=event=>{settings.gradient.direction=event.target.value;update();};
   el('dot-size').oninput=event=>{settings.dots.size=event.target.valueAsNumber;update();};
+  el('dot-density').oninput=event=>{settings.dots.density=event.target.valueAsNumber;update();};
   for (const key of ['zoom','x','y']) el('avatar-photo-'+key).oninput=event=>{
     settings.photo[key]=event.target.valueAsNumber;update();
   };
   function resetPhotoPosition() {
-    settings.photo={...defaults.photo};
+    Object.assign(settings.photo,{zoom:100,x:50,y:50});
   }
   el('avatar-photo-reset').onclick=()=>{resetPhotoPosition();update();};
   el('avatar-photo-choose').onclick=()=>el('avatar-photo-file').click();
@@ -233,7 +297,7 @@ export function setupAvatarBackground(colors, chooseSwatch, onChange) {
       if(data)loadPhoto(data);
     },
     get settings(){return structuredClone(settings);},
-    get pending(){return pending&&settings.type==='photo';},
+    get pending(){return settings.type==='photo'&&(settings.photo.source==='preset'?presetPending:pending);},
     frame(x,y){
       texture.repeat.set(x,y);
       texture.offset.set((1-x)/2,(1-y)/2);

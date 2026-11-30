@@ -253,6 +253,14 @@ T 字站姿|T-pose
 垂直|Vertical
 波点颜色|Dot color
 波点大小|Dot size
+自定义背景|Custom background
+上传图片|Upload image
+密集程度|Dot density
+背景作品|Background game
+NSO 背景预设|NSO background presets
+正在加载背景预设…|Loading background presets…
+背景预设加载失败，请重新打开。|Couldn’t load the presets. Reopen the panel to retry.
+背景图片加载失败，请重试。|Couldn’t load the background. Try again.
 选择图片|Choose image
 更换图片|Replace image
 移除图片|Remove image

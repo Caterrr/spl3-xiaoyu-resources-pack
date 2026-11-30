@@ -7,7 +7,7 @@
 <title>捏头像 · 奇迹鱿鱿</title>
 <link rel="icon" href="./assets/site-icon.ico">
 <link rel="stylesheet" href="./typography.css?v=a554d1e98007">
-<link rel="stylesheet" href="./avatar-studio.css?v=6135dfacea50">
+<link rel="stylesheet" href="./avatar-studio.css?v=cf7f6f40eaea">
 <link rel="stylesheet" href="./pose-grid.css?v=b0f374ec97a9">
 <link rel="stylesheet" href="./saved-looks.css?v=eee8188291b1">
 <link rel="stylesheet" href="./customizer-credit.css?v=3aa8bdca283d">
@@ -16,7 +16,7 @@
 <script type="module" src="./account-ui.js?v=4f8d935c6fbe"></script>
 <link rel="stylesheet" href="./loading-failure.css?v=888ebf88cde7">
 <link rel="stylesheet" href="./customizer-language.css?v=82c5c1a0efb4">
-<script type="module" src="./customizer-language.js?v=45c328602acd"></script>
+<script type="module" src="./customizer-language.js?v=f0f42ea380e1"></script>
 <link rel="stylesheet" href="./preview-actions.css?v=915afd1ab075">
 <link rel="stylesheet" href="./customizer-png.css?v=8f0e02bafb61">
 </head>
@@ -86,7 +86,7 @@
           <button type="button" data-paper-mode="solid" aria-pressed="true">纯色</button>
           <button type="button" data-paper-mode="gradient" aria-pressed="false">渐变</button>
           <button type="button" data-paper-mode="dots" aria-pressed="false">波点</button>
-          <button type="button" data-paper-mode="photo" aria-pressed="false">图片</button>
+          <button type="button" data-paper-mode="photo" aria-pressed="false" aria-label="自定义背景">自定义</button>
         </div>
         <div class="paper-controls" data-paper-controls="solid">
           <div class="swatches" id="papers" role="group" aria-label="背景颜色"></div>
@@ -106,19 +106,35 @@
             <label>波点颜色<input type="color" data-paper-color="dots.second"></label>
           </div>
           <label class="paper-slider"><span>波点大小</span><input type="range" id="dot-size" min="16" max="70"></label>
+          <label class="paper-slider"><span>密集程度</span><input type="range" id="dot-density" min="5" max="21"></label>
         </div>
         <div class="paper-controls" data-paper-controls="photo" hidden>
-          <div class="paper-file-actions">
-            <input type="file" id="avatar-photo-file" accept="image/*" hidden>
-            <button class="outline" type="button" id="avatar-photo-choose">选择图片</button>
-            <button class="paper-text-button" type="button" id="avatar-photo-remove" hidden>移除图片</button>
+          <div class="chips" role="group" aria-label="自定义背景">
+            <button type="button" data-photo-source="preset" aria-pressed="true">预设</button>
+            <button type="button" data-photo-source="upload" aria-pressed="false">上传图片</button>
           </div>
-          <p id="avatar-photo-status" role="status"></p>
-          <div id="avatar-photo-transform" class="paper-controls" hidden>
-            <label class="paper-slider paper-zoom"><span>缩放</span><input type="range" id="avatar-photo-zoom" min="100" max="280"><output id="avatar-photo-scale" for="avatar-photo-zoom"></output></label>
-            <label class="paper-slider"><span>水平取景</span><input type="range" id="avatar-photo-x" min="0" max="100"></label>
-            <label class="paper-slider"><span>垂直取景</span><input type="range" id="avatar-photo-y" min="0" max="100"></label>
-            <button class="paper-text-button" type="button" id="avatar-photo-reset">居中并重置缩放</button>
+          <div class="paper-controls" data-photo-panel="preset">
+            <div class="segments" role="group" aria-label="背景作品">
+              <button type="button" data-nso-game="spl3" aria-pressed="true">喷3</button>
+              <button type="button" data-nso-game="raiders" aria-pressed="false">涂击队</button>
+            </div>
+            <div class="choices" id="nso-background-grid" role="group" aria-label="NSO 背景预设"></div>
+            <p class="paper-status" id="nso-background-status" role="status"></p>
+            <p class="paper-status" id="nso-image-status" role="status"></p>
+          </div>
+          <div class="paper-controls" data-photo-panel="upload" hidden>
+            <div class="paper-file-actions">
+              <input type="file" id="avatar-photo-file" accept="image/*" hidden>
+              <button class="outline" type="button" id="avatar-photo-choose">选择图片</button>
+              <button class="paper-text-button" type="button" id="avatar-photo-remove" hidden>移除图片</button>
+            </div>
+            <p class="paper-status" id="avatar-photo-status" role="status"></p>
+            <div id="avatar-photo-transform" class="paper-controls" hidden>
+              <label class="paper-slider paper-zoom"><span>缩放</span><input type="range" id="avatar-photo-zoom" min="100" max="280"><output id="avatar-photo-scale" for="avatar-photo-zoom"></output></label>
+              <label class="paper-slider"><span>水平取景</span><input type="range" id="avatar-photo-x" min="0" max="100"></label>
+              <label class="paper-slider"><span>垂直取景</span><input type="range" id="avatar-photo-y" min="0" max="100"></label>
+              <button class="paper-text-button" type="button" id="avatar-photo-reset">居中并重置缩放</button>
+            </div>
           </div>
         </div>
       </div>
@@ -159,6 +175,6 @@
   document.body.append(credit);
 })();
 </script>
-<script type="module" src="./avatar-studio.js?v=f8ab4b0f2cb6"></script>
+<script type="module" src="./avatar-studio.js?v=23a8ca2d5998"></script>
 </body>
 </html>

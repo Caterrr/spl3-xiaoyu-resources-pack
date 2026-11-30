@@ -1,5 +1,5 @@
-import {setupAvatarBackground} from './avatar-background.js?v=b86e0f93e132';
-import {interfaceText} from './customizer-language.js?v=45c328602acd';
+import {setupAvatarBackground} from './avatar-background.js?v=c8117ccd9282';
+import {interfaceText} from './customizer-language.js?v=f0f42ea380e1';
 import {compatibleWeapon, createWeaponMount, setupWeaponPicker} from './pose-weapons.js?v=5994122acda9';
 import {loadingFailure} from './loading-failure.js?v=69a02a24ac31';
 import {setupExportDialog} from './customizer-png.js?v=39fec9bfe480';
@@ -352,7 +352,7 @@ $('center').onclick=()=>{Object.assign(settings,defaults);showModes();scheduleSh
 for(const id of ['yaw','pitch','zoom'])$(id).oninput=()=>{
   settings[id]=Number($(id).value);showModes();scheduleShot();
 };
-const background=setupAvatarBackground(paperColors,chooseSwatch,()=>{
+const background=setupAvatarBackground(paperColors,chooseSwatch,()=>game,()=>{
   present();
   persistDraft();
   actionState();

@@ -134,5 +134,14 @@ input[type=color]{width:39px;height:30px;background:transparent;padding:0;border
 .paper-text-button:hover {color:var(--fg)}
 .paper-file-actions {display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 #avatar-photo-choose {min-height:44px;background:#262626}
-#avatar-photo-status {margin:0;color:var(--muted);font-size:14px}
-#avatar-photo-status:empty {display:none}
+.paper-status {margin:0;color:var(--muted);font-size:14px}
+.paper-status:empty {display:none}
+
+#nso-background-grid {
+  position:relative;
+  grid-template-columns:repeat(auto-fill,minmax(min(68px,100%),1fr));
+  padding:4px;max-height:min(40svh,330px);overflow:auto;
+  overflow-anchor:none;overscroll-behavior-y:contain;scrollbar-width:thin;
+}
+#nso-background-grid img {padding:0;object-fit:cover}
+#nso-background-grid button {border-radius:9px}
