@@ -1,4 +1,4 @@
-import {compatibleWeapon, createWeaponMount, setupWeaponPicker} from '../pose-weapons.js?v=96b583ebdcfb';
+import {compatibleWeapon, createWeaponMount, setupWeaponPicker} from '../pose-weapons.js?v=44909987c749';
 import {loadingFailure} from '../loading-failure.js?v=69a02a24ac31';
 import {captureTransparentPng} from '../customizer-png.js?v=b7b45e1e3bf5';
 import * as THREE from '../vendor/three/build/three.module.min.js';

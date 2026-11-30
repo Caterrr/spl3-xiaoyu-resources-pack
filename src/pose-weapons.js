@@ -1,7 +1,8 @@
 import {Group} from 'three';
 import {GLTFLoader} from './vendor/three/examples/jsm/loaders/GLTFLoader.js';
 import {loadModelFile} from './model-files.js?v=a8179dcb47a1';
-import {dispose} from './customizer-core.js?v=29bd5c9b69f2';
+import {loadWeaponSurfaces, attachWeaponTints} from './weapon-ink/character.mjs?v=4fab2ea0634f';
+import {dispose, tint} from './customizer-core.js?v=29bd5c9b69f2';
 import displayNames from './weapon-display-names.js?v=64ab2533d74d';
 
 const classes = {Blst:'Blaster', Brsh:'Brush', Chrg:'Charger', Mnvr:'Maneuver', Rllr:'Roller',
@@ -26,7 +27,7 @@ function catalog(game) {
       return items.map(item => {
         const modelName = (item.source || item.name).replace(/^WmnG?_/, '');
         const family = modelName.startsWith('Roller_Brush') ? 'Brush' : modelName.split('_')[0];
-        return {...item, label:displayNames[game+'/'+item.name] || item.name, glb:new URL(item.glb,assetBase).href,
+        return {...item, label:displayNames[game+'/'+item.name] || item.name, blend:new URL(item.blend,assetBase).href, glb:new URL(item.glb,assetBase).href,
           poster:item.poster && new URL(item.poster,assetBase).href,
           family, game, key:[family, game, item.id].join('/')};
       });
@@ -60,8 +61,17 @@ export function weaponParts(scene, item) {
 }
 
 export function createWeaponMount() {
-  let controller, holder, currentKey = '', parts = [];
+  let controller, holder, currentKey = '', parts = [], bindings = [];
   function discard() {
+    if (bindings.length) {
+      const removed = new Set(bindings);
+      holder.tints = holder.tints.filter(entry => !removed.has(entry));
+      for (const {material,original} of bindings) {
+        material.map.dispose();
+        material.map = original;
+      }
+      bindings = [];
+    }
     holder = undefined;
     currentKey = '';
     const discarded = new Group();
@@ -88,12 +98,17 @@ export function createWeaponMount() {
     const item = items.find(item => item.key === key);
     if (!item) throw Error('武器不存在');
     const blob = await loadModelFile(item, 'glb', {signal:request.signal});
-    const {scene} = await new GLTFLoader().parseAsync(await blob.arrayBuffer(), '');
+    const surfaces = await loadWeaponSurfaces(item, blob, request.signal);
+    if (request.signal.aborted) return;
+    const gltf = await new GLTFLoader().parseAsync(await blob.arrayBuffer(), '');
+    const {scene} = gltf;
     if (request.signal.aborted) { dispose(scene); return; }
     try {
       const hands = item.family === 'Maneuver' ? ['R','L'] : ['R'];
       const sockets = hands.map(hand => model.rig.getObjectByName('Weapon_' + hand));
       if (sockets.some(socket => !socket)) throw Error('角色武器挂点缺失');
+      const tints = attachWeaponTints(gltf, surfaces);
+      tint(tints, model.state.color);
       const next = weaponParts(scene, item);
       discard();
       parts = next;
@@ -101,6 +116,8 @@ export function createWeaponMount() {
       model.character.updateMatrixWorld(true);
       holder = model;
       currentKey = key;
+      bindings = tints;
+      model.tints.push(...tints);
     } catch (error) { dispose(scene); throw error; }
   }
   return {set, clear, get equipped() { return currentKey; }};

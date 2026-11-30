@@ -1,4 +1,4 @@
-import {compatibleWeapon, createWeaponMount, setupWeaponPicker} from './pose-weapons.js?v=96b583ebdcfb';
+import {compatibleWeapon, createWeaponMount, setupWeaponPicker} from './pose-weapons.js?v=44909987c749';
 import {loadingFailure} from './loading-failure.js?v=69a02a24ac31';
 import {setupPosePanel} from './customizer-pose-menu.js?v=3cb8be3b02f8';
 import {savePhoto,session as activeAccount} from './account.js?v=52b9739029fc';
