@@ -1,4 +1,4 @@
-import {session,photoURL,defaultPhoto,authenticate,validateCredentials,logout,refreshProfile,syncLooks} from './account.js?v=89eccaa3ed4b';
+import {session,photoURL,defaultPhoto,authenticate,validateCredentials,logout,refreshProfile,syncLooks} from './account.js?v=52b9739029fc';
 const header=document.querySelector('.social-links,.studio-bar')||document.querySelector('header');
 const trigger=document.createElement('button'),icon=document.createElement('img');
 trigger.type='button';trigger.className='ink-user-button';trigger.setAttribute('aria-haspopup','dialog');

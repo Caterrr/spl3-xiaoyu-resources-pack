@@ -1,3 +1,4 @@
+import {loadingFailure} from './loading-failure.js?v=69a02a24ac31';
 const resourceBase=document.querySelector('meta[name=resource-base]')?.content||'';
 const resourceUrl=path=>new URL(path,resourceBase||location.href).href;
 const game=window.libraryGame;
@@ -110,7 +111,7 @@ async function loadModel(item){
   viewer.setAttribute('shadow-softness','0.75');
   viewer.setAttribute('loading','eager');
   viewer.addEventListener('progress',event=>{
-   if(version!==modelVersion||modelDialog.dataset.state==='ready')return;
+   if(version!==modelVersion||modelDialog.dataset.state!=='loading')return;
    const progress=70+Math.round(event.detail.totalProgress*30);
    modelProgress.style.setProperty('--progress',progress/100);
    modelProgress.setAttribute('aria-valuenow',String(progress));
@@ -147,10 +148,10 @@ async function loadModel(item){
   modelStage.append(viewer);
  }catch(error){if(version===modelVersion&&error.name!=='AbortError'){attempt?.error('load');showModelError();}}
 }
-function showModelError(message='预览暂时无法加载，仍可下载模型'){
+function showModelError(message='预览加载失败，仍可尝试下载模型。'){
  window.modelMotion?.ready();
  modelDialog.dataset.state='error';
- modelStatus.textContent=message;
+ modelStatus.textContent=loadingFailure(message);
 }
 function openModel(item,trigger){
  modelTrigger=trigger;activeGroup=item;
@@ -251,7 +252,7 @@ async function renderSection(){
     else while(cursor<items.length)addPage();
    }
   }
- }catch(error){if(version===renderVersion)status.textContent='暂时无法加载，请刷新重试';}
+ }catch(error){if(version===renderVersion)status.textContent=loadingFailure('模型列表加载失败。');}
 }
 const closeModel=()=>window.modelMotion?window.modelMotion.close():modelDialog.close();
 document.querySelector('#model-close').addEventListener('click',closeModel);
@@ -302,7 +303,7 @@ for(const button of document.querySelectorAll('.social-links button')){
         frame.hidden=false;
         status.hidden=true;
       };
-      image.onerror=()=>{status.textContent='二维码暂时无法显示';};
+      image.onerror=()=>{status.textContent=loadingFailure('二维码加载失败。');};
       image.src=source;
     } else image.removeAttribute('src');
     socialDialog.showModal();

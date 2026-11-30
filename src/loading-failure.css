@@ -1,0 +1,16 @@
+:is(#model-status,.library-status,#stage-message,.download-status,#load-text,#social-pending,
+    .gb-list-feedback,.gb-thread-error,.gb-device,.looks-stage [role=status],.looks-status,
+    .ink-account-status,#status[aria-live],#results) {
+  white-space:pre-line;
+  overflow-wrap:anywhere;
+}
+
+#model-dialog[data-state=error] .model-loading {
+  box-sizing:border-box;
+  width:min(460px,calc(100% - 32px));
+}
+
+#model-dialog[data-state=error] #model-status {line-height:1.6}
+#model-dialog[data-state=error] .model-stage:has(.model-static-preview) ~ .model-loading {top:63%}
+#loading:has(#retry:not([hidden])) {width:min(460px,90%);flex-direction:column}
+.gb-thread-error {font-size:.875rem;color:inherit}

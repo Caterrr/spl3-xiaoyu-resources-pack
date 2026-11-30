@@ -1,3 +1,4 @@
+import {loadingFailure} from './loading-failure.js?v=69a02a24ac31';
 const base=new URL(document.querySelector('meta[name="guestbook-api"]')?.content||
   'https://spl3-xiaoyu-guestbook.pages.dev/api/guestbook/',document.baseURI);
 const sessionKey='ink-account-session-v1';
@@ -15,11 +16,13 @@ async function call(path,method='GET',body,s=session()){
   let response;
   try{response=await fetch(new URL('account/'+path,base),{method,cache:'no-store',
     headers:{...(s?{Authorization:'Bearer '+s.token}:{}),...(body?{'Content-Type':'application/json'}:{})},
-    body:body?JSON.stringify(body):undefined});}catch{throw Error('连不上账号服务，请检查网络后重试。');}
+    body:body?JSON.stringify(body):undefined});}catch{throw Error(loadingFailure('连不上账号服务。'));}
   const data=await response.json().catch(()=>({}));
   if(!response.ok){
     if(response.status===401&&s&&same(s)){localStorage.removeItem(sessionKey);notify();}
-    throw Error(data.error||'账号服务暂时不可用。');
+    throw Error(method==='GET'&&response.status>=500
+      ?loadingFailure('账号资料加载失败。')
+      :data.error||'账号服务暂时不可用。');
   }
   return data;
 }

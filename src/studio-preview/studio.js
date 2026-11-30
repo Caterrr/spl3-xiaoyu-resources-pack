@@ -1,3 +1,4 @@
+import {loadingFailure} from '../loading-failure.js?v=69a02a24ac31';
 import {StudioStage,characterSource,dimensions,paintBackground} from './studio-stage.js';
 import {actor,project,records,writeProject,lightPresets,handoff,handoffURL} from './studio-store.js';
 
@@ -66,7 +67,7 @@ function loadStatus(){
   el('export').disabled=lostContext || exporting || pending.size>0 || failures.size>0 || !current?.actors.length;
   if(lostContext)note('三维预览已暂停，正在等待浏览器恢复…');
   else if(pending.size)note('正在加载 '+pending.size+' 个模型…');
-  else if(failures.size)note([...failures.values()].join(' · '));
+  else if(failures.size)note(loadingFailure([...failures.values()].join('、')+' 加载失败。'));
   else note('');
 }
 async function loadActor(a){
@@ -74,7 +75,7 @@ async function loadActor(a){
   const ticket=Symbol();
   pending.set(a.id,ticket);failures.delete(a.id);loadStatus();
   try{await stage.load(a);}
-  catch(e){if(version===generation && pending.get(a.id)===ticket && current.actors.includes(a))failures.set(a.id,a.name+'：'+errorText(e));}
+  catch(e){if(version===generation && pending.get(a.id)===ticket && current.actors.includes(a))failures.set(a.id,a.name);}
   finally{
     if(version===generation && pending.get(a.id)===ticket){
       pending.delete(a.id);loadStatus();
@@ -187,7 +188,13 @@ async function drawActors(){
   if(!isCharacter)return;
   let core;
   try { ({core}=await characterSource(a.game)); }
-  catch { if(id===poseRevision)el('pose').replaceChildren(option('动作目录不可用','')); return; }
+  catch {
+    if(id===poseRevision){
+      el('pose').replaceChildren(option('动作目录不可用',''));
+      note(loadingFailure('动作目录加载失败。'));
+    }
+    return;
+  }
   if(id!==poseRevision)return;
   el('pose').replaceChildren(option('初始站姿','rest'),...core.previewPoses.map(p=>option(p.label||p.name||p.id,p.id)));
   el('pose').value=a.pose;
@@ -244,7 +251,7 @@ el('pose').onchange=safe(async()=>{
   const a=selected();if(!a)return;
   const old=a.pose, next=el('pose').value;a.pose=next;
   try{await stage.pose(a);changed();}
-  catch(e){if(a.pose===next){a.pose=old;drawActors();}throw e;}
+  catch{if(a.pose===next){a.pose=old;drawActors();}note(loadingFailure('动作加载失败。'));}
 });
 el('dress').onclick=safe(async()=>{
   const a=selected();if(a?.kind!=='character')return;
@@ -397,7 +404,7 @@ async function library(){
     if(ticket!==libraryRevision)return;
     libraryItems=(data.items||[]).flatMap(item=>[item,...(item.mapVariants||[]).map(v=>({...v.item,name:item.name+' · '+v.label}))]).filter(item=>item.glb&&item.glbBytes&&item.glbSha256);
     limit=36;drawLibrary();
-  }catch(e){if(ticket===libraryRevision)el('results').textContent=errorText(e);}
+  }catch(e){if(ticket===libraryRevision)el('results').textContent=loadingFailure('模型列表加载失败。');}
 }
 function drawLibrary(){
   const root=el('results'), query=el('search').value.trim().toLowerCase();
@@ -424,4 +431,4 @@ librarySections();
 el('date').textContent=new Intl.DateTimeFormat('zh-CN',{month:'long',day:'numeric',weekday:'short'}).format(new Date());
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden' && current)save().catch(()=>{});});
 el('back').onclick=safe(async event=>{event.preventDefault();await save();location.assign(returnPage);});
-start().catch(e=>{note('摄影棚启动失败：'+errorText(e));el('export').disabled=true;el('retry').hidden=false;el('retry').onclick=()=>location.reload();});
+start().catch(()=>{note(loadingFailure('摄影棚启动失败。'));el('export').disabled=true;el('retry').hidden=false;el('retry').onclick=()=>location.reload();});

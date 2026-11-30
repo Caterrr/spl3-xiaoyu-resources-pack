@@ -1,3 +1,4 @@
+import {loadingFailure} from '../loading-failure.js?v=69a02a24ac31';
 export function mountBoard(root, {api,avatarURL,store,profile=()=>null,refresh=true}) {
   const $ = selector => root.querySelector(selector);
   const form=$('.gb-compose'), name=form.elements.nickname, body=form.elements.message;
@@ -212,7 +213,10 @@ export function mountBoard(root, {api,avatarURL,store,profile=()=>null,refresh=t
       if(thread?.length || threadErrors.has(row.id)) {
         const kids=make('section','gb-replies');kids.setAttribute('aria-label','回复');
         for(const item of thread||[])kids.append(article(item,true));
-        if(threadErrors.has(row.id))kids.append(btn('gb-more','重试加载回复',()=>load()));
+        if(threadErrors.has(row.id))kids.append(
+          make('p','gb-thread-error',loadingFailure('回复加载失败。')),
+          btn('gb-more','重试加载回复',()=>load())
+        );
         el.append(kids);
       }
     }
@@ -274,7 +278,7 @@ export function mountBoard(root, {api,avatarURL,store,profile=()=>null,refresh=t
       if(update)render();
     } catch(err) {
       if(run!==serial || quiet)return;
-      listStatus.replaceChildren(document.createTextNode(err.message+' '),btn('','重试',()=>load(append)));
+      listStatus.replaceChildren(make('p','',loadingFailure('留言加载失败。')),btn('','重试',()=>load(append)));
     } finally {if(run===serial){loading=false;more.disabled=false;}}
   }
   form.addEventListener('submit',async event=>{

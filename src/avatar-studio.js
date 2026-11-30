@@ -1,8 +1,9 @@
+import {loadingFailure} from './loading-failure.js?v=69a02a24ac31';
 import {setupPosePanel} from './customizer-pose-menu.js?v=3cb8be3b02f8';
-import {savePhoto,session as activeAccount} from './account.js?v=89eccaa3ed4b';
+import {savePhoto,session as activeAccount} from './account.js?v=52b9739029fc';
 import * as THREE from './vendor/three/build/three.module.min.js';
 import {facialControls, portraitCameras, actionCamera, squarePng} from './customizer-portrait.js?v=bd7137f375b1';
-import {mountSavedLooks, readStored, writeStored} from './saved-looks.js?v=278edae25d8a';
+import {mountSavedLooks, readStored, writeStored} from './saved-looks.js?v=8a9c74dc6267';
 
 const $ = id => document.getElementById(id);
 const profiles = {
@@ -169,7 +170,7 @@ async function applyPose(){
     }
     applyFace(face);updateShot();
     status();ready=true;actionState();
-  } catch {if(ticket===poseTicket)status('动作加载失败。',applyPose);}
+  } catch {if(ticket===poseTicket)status(loadingFailure('动作加载失败。'),applyPose);}
 }
 function colors(){
   core.tint(model.tints,state.color);core.setEye(model,state.eye);
@@ -192,7 +193,7 @@ async function build(){
     await applyPose();
   } catch {
     if(next && next!==model)engine.dispose(next.character);
-    if(ticket===modelTicket)status('角色加载失败，请检查网络。',build);
+    if(ticket===modelTicket)status(loadingFailure('角色加载失败。'),build);
   }
 }
 function chooseSwatch(parent,items,current,choose){
@@ -287,7 +288,7 @@ async function loadGame(nextGame,{look,source,frame}={}){
     pickPoseOptions();showActor();showGallery();$('actor').inert=$('wear').inert=false;
     persistDraft();
     await build();
-  }catch{if(ticket===modelTicket)status('搭配目录加载失败。',()=>loadGame(game,{look,source,frame}));}
+  }catch{if(ticket===modelTicket)status(loadingFailure('搭配目录加载失败。'),()=>loadGame(game,{look,source,frame}));}
 }
 function updatePaper(color){
   paper=color;$('background').value=color;
@@ -406,10 +407,10 @@ function init(){
     const fill=new THREE.DirectionalLight(0xaabfff,1.2);fill.position.set(-3,2,-3);scene.add(fill);
     renderer.domElement.addEventListener('webglcontextlost',event=>{
       event.preventDefault();++modelTicket;++poseTicket;built=ready=false;actionState();
-      status('三维预览已中断。',()=>location.reload());
+      status(loadingFailure('三维预览已中断。'),()=>location.reload());
     });
     installGestures(renderer.domElement);new ResizeObserver(resize).observe($('stage'));resize();loadGame(game,{source});
-  }catch{status('无法打开三维预览，请开启浏览器硬件加速。',()=>location.reload());}
+  }catch{status(loadingFailure('无法打开三维预览，可以尝试开启浏览器硬件加速。'),()=>location.reload());}
 }
 mountSavedLooks($('open-looks'),{
   current:()=>state?{game,state,name:(game==='spl3'?catalog.clothes:catalog.outfits).find(item=>item.id===state.outfit)?.name}:null,

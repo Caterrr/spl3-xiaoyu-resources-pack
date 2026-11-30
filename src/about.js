@@ -1,3 +1,4 @@
+import {loadingFailure} from './loading-failure.js?v=69a02a24ac31';
 const socialDialog=document.querySelector('#social-dialog');
 let socialTrigger;
 for(const button of document.querySelectorAll('button[data-qr-image]')){
@@ -20,7 +21,7 @@ for(const button of document.querySelectorAll('button[data-qr-image]')){
         frame.hidden=false;
         status.hidden=true;
       };
-      image.onerror=()=>{status.textContent='二维码暂时无法显示';};
+      image.onerror=()=>{status.textContent=loadingFailure('二维码加载失败。');};
       image.src=source;
     } else image.removeAttribute('src');
     socialDialog.showModal();

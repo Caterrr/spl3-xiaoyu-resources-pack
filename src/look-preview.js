@@ -1,3 +1,4 @@
+import {loadingFailure} from './loading-failure.js?v=69a02a24ac31';
 import * as THREE from './vendor/three/build/three.module.min.js';
 
 export function createLookPreview(stage, assetsFor){
@@ -68,7 +69,7 @@ export function createLookPreview(stage, assetsFor){
     }catch{
       if(ticket!==request)return;
       releaseModel();
-      status.textContent='预览加载失败。请重新选择搭配。';
+      status.textContent=loadingFailure('搭配预览加载失败。');
     }
   }
   return {show,stop};

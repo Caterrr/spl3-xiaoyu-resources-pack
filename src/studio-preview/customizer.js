@@ -1,8 +1,9 @@
+import {loadingFailure} from '../loading-failure.js?v=69a02a24ac31';
 import {captureTransparentPng} from '../customizer-png.js?v=b7b45e1e3bf5';
 import * as THREE from '../vendor/three/build/three.module.min.js';
 import {OrbitControls} from '../vendor/three/examples/jsm/controls/OrbitControls.js';
 import {setupPosePanel} from '../customizer-pose-menu.js?v=3cb8be3b02f8';
-import {mountSavedLooks} from '../saved-looks.js?v=278edae25d8a';
+import {mountSavedLooks} from '../saved-looks.js?v=8a9c74dc6267';
 const gameKey=new URLSearchParams(location.search).get('game')==='spl3'?'spl3':'raiders';
 const gameName=gameKey==='spl3'?'喷3':'涂击队';
 import {profiles} from './customizer-profiles.js?v=1c057120481d';
@@ -113,7 +114,7 @@ async function choosePose(id,reveal=false){
     if(model&&!loading&&!hasError)transitionToPose();
   }catch(error){
     if(ticket!==poseTicket)return;
-    poseMenu.select(previewPose,reveal);downloadStatus.textContent='姿势加载失败，请重新选择。';
+    poseMenu.select(previewPose,reveal);downloadStatus.textContent=loadingFailure('姿势加载失败。');
   }
 }
 function selectedButtons(container,id){for(const b of container.querySelectorAll('button[data-id]'))b.setAttribute('aria-pressed',String(b.dataset.id===String(id)));}
@@ -176,7 +177,7 @@ async function rebuild(resetView=false){
     if(setPreviewPose && previewPose!=='rest')setPreviewPose(next,poseData);
     const previous=model;model=next;scene.add(model.character);if(previous){scene.remove(previous.character);dispose(previous.character);}
     showStatus('');loading=false;hasError=false;updateDownload();fitCamera(resetView||!previous);
-  }catch(e){if(ticket!==requestId)return;loading=false;hasError=true;showStatus(e.message||'搭配加载失败，请重试',true);updateDownload();}
+  }catch(e){if(ticket!==requestId)return;loading=false;hasError=true;showStatus(loadingFailure('搭配加载失败。'),true);updateDownload();}
 }
 function change(patch){
   if ('skinColor' in patch && !('skinPreset' in patch)) patch={...patch,skinPreset:null};
@@ -338,6 +339,6 @@ async function init(){
     });
     if(studioEdit?.pose && studioEdit.pose!=='rest' && setPreviewPose)await choosePose(studioEdit.pose);
     await rebuild();
-  }catch(e){showStatus(e.message?.includes('WebGL')?'当前浏览器无法开启三维预览，请开启硬件加速后刷新。':e.message||'页面加载失败，请刷新重试',true);retry.onclick=()=>location.reload();download.disabled=true;}
+  }catch(e){showStatus(loadingFailure(e.message?.includes('WebGL')?'当前浏览器无法开启三维预览，可以尝试开启硬件加速。':'页面加载失败。'),true);retry.onclick=()=>location.reload();download.disabled=true;}
 }
 init();

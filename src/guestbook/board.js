@@ -1,5 +1,6 @@
-import {accountHeaders,session,photoURL} from '../account.js?v=89eccaa3ed4b';
-import {mountBoard} from './ui.js?v=6ebd60c3cfd5';
+import {loadingFailure} from '../loading-failure.js?v=69a02a24ac31';
+import {accountHeaders,session,photoURL} from '../account.js?v=52b9739029fc';
+import {mountBoard} from './ui.js?v=64f60e8c46f5';
 const base=new URL(document.querySelector('meta[name=guestbook-api]').content,document.baseURI);
 const memory=new Map();
 let store;
@@ -29,5 +30,5 @@ if(location.hash==='#author'){
     if(moderator){display.textContent='这个浏览器已启用作者管理。';return;}
     display.textContent='此浏览器尚未授权。作者可以在 Cloudflare 中核对并授权这个浏览器编号。';
     const code=document.createElement('code');code.textContent=fingerprint;display.append(code);
-  }).catch(e=>{display.textContent=e.message;});
+  }).catch(()=>{display.textContent=loadingFailure('留言板管理状态加载失败。');});
 }

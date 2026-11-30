@@ -1,5 +1,5 @@
-import {looksForDevice,changeLook,syncLooks,syncHint} from './account.js?v=89eccaa3ed4b';
-import {createLookPreview} from './look-preview.js?v=782b2166f8e1';
+import {looksForDevice,changeLook,syncLooks,syncHint} from './account.js?v=52b9739029fc';
+import {createLookPreview} from './look-preview.js?v=9f8db081f289';
 
 
 const games={spl3:'喷3',raiders:'涂击队'};
