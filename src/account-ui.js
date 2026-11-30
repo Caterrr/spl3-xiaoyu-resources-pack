@@ -12,7 +12,7 @@ dialog.className='ink-account-dialog';dialog.setAttribute('aria-labelledby','ink
 dialog.innerHTML=`<header><h2 id="ink-account-title"></h2><button type="button" class="ink-dismiss" aria-label="关闭">×</button></header>
 <form><label>账号<input name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
 <label>密码<input type="password" name="password" autocomplete="current-password" required></label>
-<p class="ink-registration-note" hidden>账号可用中文或英文字母，密码限 15–128 个英文字母。请保存账号和密码，遗忘后无法找回。</p>
+<p class="ink-registration-note" hidden>账号可用中文、英文字母或数字。密码至少 15 位，可用英文字母或数字。请保存账号和密码，遗忘后无法找回。</p>
 <button class="ink-primary" type="submit"></button><button class="ink-switch" type="button"></button></form>
 <section hidden><img class="ink-profile-photo" alt=""><a class="ink-primary">更换头像</a><button type="button" class="ink-logout">退出登录</button></section>
 <p class="ink-account-status" role="status"></p>`;

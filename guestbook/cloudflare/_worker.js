@@ -141,7 +141,7 @@ async function accountAPI(req,db,path,url) {
   if(req.method==='POST' && (action==='register'||action==='login')){
     await limit(req,db,'account-'+action,action==='register'?6:40,'anonymous');
     const data=await payload(req), name=data.name;
-    if(typeof name!=='string'||![...name].length||[...name].length>24||!/^[A-Za-z\p{Script=Han}]+$/u.test(name))fail(400,'账号限 1–24 个汉字或英文字母。');
+    if(typeof name!=='string'||!name||[...name].length>24||/[^A-Za-z0-9\p{Script=Han}]/u.test(name))fail(400,'账号限 1–24 个字符，可用汉字、英文字母或数字。');
     if(!HEX64.test(data.proof||''))fail(400,'登录信息无效。');
     const key=name.toLowerCase(),register=action==='register';
     if(!register)await limit(req,db,'account-name',25,key,true);
