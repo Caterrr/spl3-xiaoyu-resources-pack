@@ -60,7 +60,7 @@ html[data-game=spl3] [data-edition=spl3],html[data-game=raiders] [data-edition=r
 }
 .export-buttons {gap:6px}
 .export-buttons .primary-export {background:var(--editor-active);border-color:transparent;color:#19120e;font-weight:650}
-.primary-export span {font-size:12px}
+#download-blend span {font-size:12px}
 .download-status {flex-basis:100%;margin:0;color:var(--editor-muted);font-size:13px;line-height:1.5}
 .download-status:empty {display:none}
 .identity-options {display:grid;grid-template-columns:minmax(52px,auto) 1fr 1fr;align-items:center;gap:8px}

@@ -16,7 +16,7 @@
 <script type="module" src="./account-ui.js?v=78ae1b5dc43c"></script>
 <link rel="stylesheet" href="./loading-failure.css?v=888ebf88cde7">
 <link rel="stylesheet" href="./customizer-language.css?v=82c5c1a0efb4">
-<script type="module" src="./customizer-language.js?v=6dbe24874dc4"></script>
+<script type="module" src="./customizer-language.js?v=2aafb6ea2d0d"></script>
 </head>
 <body>
 <main class="studio">
@@ -36,9 +36,10 @@
         <span id="shot-label">正脸 · 1:1</span>
         <div class="view-actions">
           <button id="save" type="button" disabled>保存 PNG</button>
-          <button id="use" class="primary" type="button" disabled>使用头像</button>
+          <button id="use" class="primary" type="button" disabled>用于头像</button>
         </div>
       </div>
+      <p id="feedback" role="status"></p>
     </div>
     <section class="tools" aria-label="头像设置">
       <nav class="sections" aria-label="设置分类">
@@ -84,7 +85,6 @@
       </div>
     </section>
   </div>
-  <p id="feedback" role="status"></p>
 </main>
 <dialog id="credit-dialog" closedby="none" aria-labelledby="credit-title" aria-describedby="credit-author">
   <h2 id="credit-title">使用请标明作者：</h2>
@@ -112,6 +112,6 @@
   document.body.append(credit);
 })();
 </script>
-<script type="module" src="./avatar-studio.js?v=17ea1f66a8ec"></script>
+<script type="module" src="./avatar-studio.js?v=93172086f5fb"></script>
 </body>
 </html>

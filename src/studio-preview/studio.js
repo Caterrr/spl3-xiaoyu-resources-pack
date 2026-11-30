@@ -1,4 +1,4 @@
-import {interfaceText, bindCatalogLabel, catalogEnglish} from '../customizer-language.js?v=6dbe24874dc4';
+import {interfaceText, bindCatalogLabel, catalogEnglish} from '../customizer-language.js?v=2aafb6ea2d0d';
 import {compatibleWeapon} from '../pose-weapons.js?v=44909987c749';
 import {loadingFailure} from '../loading-failure.js?v=69a02a24ac31';
 import {StudioStage,characterSource,dimensions,paintBackground} from './studio-stage.js?v=f90647ae86a4';

@@ -5,7 +5,7 @@
 <meta name="description" content="奇迹鱿鱿：搭配涂击队角色、发型与服装，实时预览并下载带骨骼和贴图的 GLB。">
 <link rel="icon" href="../assets/site-icon.ico"><link rel="stylesheet" href="../styles.css?v=0bea74d42a71">
 <link rel="stylesheet" href="../model-menu.css?v=c53c81d1bf0c"><link rel="stylesheet" href="../typography.css?v=a554d1e98007">
-<link rel="stylesheet" href="../responsive.css?v=a03f0f6625d7"><link rel="stylesheet" href="../customizer.css?v=7cf0fb658c94">
+<link rel="stylesheet" href="../responsive.css?v=a03f0f6625d7"><link rel="stylesheet" href="../customizer.css?v=f2e2314f43d9">
 <link rel="stylesheet" href="../pose-grid.css?v=67b854591186">
 <link rel="stylesheet" href="../page-motion.css?v=fade-420">
 <script src="../page-motion.js?v=fade-420" defer></script>
@@ -17,7 +17,8 @@
 <script type="module" src="../account-ui.js?v=78ae1b5dc43c"></script>
 <link rel="stylesheet" href="../loading-failure.css?v=888ebf88cde7">
 <link rel="stylesheet" href="../customizer-language.css?v=82c5c1a0efb4">
-<script type="module" src="../customizer-language.js?v=6dbe24874dc4"></script>
+<script type="module" src="../customizer-language.js?v=2aafb6ea2d0d"></script>
+<link rel="stylesheet" href="../customizer-png.css?v=f6f3a3301912">
 </head><body class="customizer-page">
 <header class="site-header">
 <div class="container header-layout">
@@ -111,7 +112,7 @@
     </div>
     <div class="editor-actions" role="group" aria-labelledby="export-label">
       <h2 id="export-label">导出</h2>
-      <div class="export-buttons"><button type="button" id="download-blend" class="download-character primary-export" aria-label="下载 Blender 文件（骨骼和控制器）" disabled>Blender <span>骨骼＋控制器</span></button><button type="button" id="download-character" class="download-character" aria-label="下载 GLB" disabled>GLB</button><button type="button" id="download-vrm" class="download-character" aria-label="下载 VRM" disabled>VRM</button><button type="button" id="download-png" title="导出当前视角的透明 PNG" disabled aria-label="导出透明 PNG">PNG</button></div>
+      <div class="export-buttons"><button type="button" id="download-png" class="download-character primary-export" disabled aria-label="导出 PNG" aria-haspopup="dialog" aria-controls="png-export-options">PNG</button><button type="button" id="download-blend" class="download-character" aria-label="下载 Blender 文件（骨骼和控制器）" disabled>Blender <span>骨骼＋控制器</span></button><button type="button" id="download-character" class="download-character" aria-label="下载 GLB" disabled>GLB</button><button type="button" id="download-vrm" class="download-character" aria-label="下载 VRM" disabled>VRM</button></div>
       <p id="download-status" class="download-status" role="status" aria-live="polite"></p>
     </div>
   </div>
@@ -161,6 +162,14 @@
 </div>
   </aside>
 </div></main>
+<dialog id="png-export-options" class="png-export-dialog" aria-labelledby="png-export-title">
+  <h2 id="png-export-title">导出 PNG</h2>
+  <form method="dialog">
+    <button type="submit" value="background">带背景</button>
+    <button type="submit" value="transparent" autofocus>透明底</button>
+    <button type="submit" value="cancel">取消</button>
+  </form>
+</dialog>
 <dialog id="credit-dialog" closedby="none" aria-labelledby="credit-title" aria-describedby="credit-author">
   <h2 id="credit-title">使用请标明作者：</h2>
   <p id="credit-author">
@@ -179,4 +188,4 @@
 <a id="social-qr-frame" class="social-qr-frame" target="_blank" rel="noopener noreferrer" hidden><img id="social-qr-image" class="social-qr-image" alt=""></a>
 <p id="social-pending" class="social-pending" role="status">加载中</p>
 </dialog>
-<script src="../model-menu.js?v=aa3c34cc0c26" defer></script><script type="module" src="../social.js?v=62a019780a11"></script><script type="module" src="./customizer.js?v=6c5600873384"></script></body></html>
+<script src="../model-menu.js?v=aa3c34cc0c26" defer></script><script type="module" src="../social.js?v=62a019780a11"></script><script type="module" src="./customizer.js?v=5e07fa8a25c0"></script></body></html>

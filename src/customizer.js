@@ -1,7 +1,7 @@
-import {catalogEnglish, interfaceText} from './customizer-language.js?v=6dbe24874dc4';
+import {catalogEnglish, interfaceText} from './customizer-language.js?v=2aafb6ea2d0d';
 import {compatibleWeapon, createWeaponMount, setupWeaponPicker} from './pose-weapons.js?v=44909987c749';
 import {loadingFailure} from './loading-failure.js?v=69a02a24ac31';
-import {captureTransparentPng} from './customizer-png.js?v=b7b45e1e3bf5';
+import {capturePng, setupPngExport} from './customizer-png.js?v=5d1accc82915';
 import * as THREE from './vendor/three/build/three.module.min.js';
 import {OrbitControls} from './vendor/three/examples/jsm/controls/OrbitControls.js';
 import {setupPosePanel} from './customizer-pose-menu.js?v=3cb8be3b02f8';
@@ -328,7 +328,7 @@ async function init(){
     retry.addEventListener('click',()=>rebuild());
     renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();hasError=true;updateDownload();showStatus('三维预览已暂停，正在恢复…');});
     renderer.domElement.addEventListener('webglcontextrestored',()=>rebuild());
-    async function downloadModel(format){
+    async function downloadModel(format,transparent=false){
       if(download.disabled||downloadBlend.disabled)return;exporting=true;updateDownload();downloadStatus.textContent=format==='png'?'正在导出 PNG…':'正在打包模型与贴图…';
       const selected=model,selection={...model.state};
       try{
@@ -337,7 +337,7 @@ async function init(){
         const title=[gameName,selection.species==='squid'?'鱿鱼':'章鱼',selection.gender==='female'?'女':'男'].map(interfaceText).concat(outfitName).join('-');
         let blob;
         if(format==='png'){
-          blob=await captureTransparentPng(renderer,scene,camera);
+          blob=await capturePng(renderer,scene,camera,transparent);
         }else if(format==='vrm'){
           const {exportVRM}=await import('./customizer-vrm.js?v=4dd990facd12');
           blob=await exportVRM(selected,title);
@@ -361,7 +361,7 @@ async function init(){
       try {sessionStorage.setItem('ink-studio-source',JSON.stringify({game:gameKey,state,pose:previewPose,weapon}));} catch {}
       location.assign(url.href);
     });
-    downloadPng.addEventListener('click',()=>downloadModel('png'));
+    setupPngExport(downloadPng,transparent=>downloadModel('png',transparent));
     download.addEventListener('click',()=>downloadModel('glb'));
     downloadVRM.addEventListener('click',()=>downloadModel('vrm'));
     downloadBlend.addEventListener('click',()=>downloadModel('blend'));

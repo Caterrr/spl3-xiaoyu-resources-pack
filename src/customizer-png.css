@@ -1,0 +1,35 @@
+.png-export-dialog {
+  width:min(360px,calc(100% - 32px));
+  max-width:none;
+  padding:18px;
+  border:1px solid #444;
+  border-radius:14px;
+  background:#171717;
+  color:#f5f4f2;
+}
+.png-export-dialog::backdrop {background:#0009}
+.png-export-dialog h2 {margin:0 0 12px;font-size:1.05rem}
+.png-export-dialog form {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:8px;
+}
+.png-export-dialog button {
+  min-height:44px;
+  padding:5px 8px;
+  border:1px solid #555;
+  border-radius:10px;
+  background:#242424;
+  color:inherit;
+  font:inherit;
+  cursor:pointer;
+}
+.png-export-dialog button:focus-visible {outline:2px solid var(--accent,#ff6a2e);outline-offset:2px}
+.png-export-dialog button:hover {border-color:var(--accent,#ff6a2e)}
+.png-export-dialog button[value="cancel"] {
+  grid-column:1/-1;
+  justify-self:center;
+  border-color:transparent;
+  background:transparent;
+  color:#bbb;
+}

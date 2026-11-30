@@ -1,4 +1,4 @@
-import {bindCatalogLabel} from './customizer-language.js?v=6dbe24874dc4';
+import {bindCatalogLabel} from './customizer-language.js?v=2aafb6ea2d0d';
 import {loadingFailure} from './loading-failure.js?v=69a02a24ac31';
 const resourceBase=document.querySelector('meta[name=resource-base]')?.content||'';
 const resourceUrl=path=>new URL(path,resourceBase||location.href).href;
@@ -126,7 +126,7 @@ async function loadModel(item){
    const section=item.section||new URL(location.href).searchParams.get('section')||game.defaultSection;
    if(!pickerStarted && ['sub-special','weapons'].includes(section)){
     pickerStarted=true;
-    import('./weapon-ink/picker.mjs?v=ddef76e315e0').then(({enableInk})=>enableInk({
+    import('./weapon-ink/picker.mjs?v=570bdb2a4b37').then(({enableInk})=>enableInk({
      item,signal,original:blob,size,
      links:{blend:document.querySelector('#download-blend'),glb:document.querySelector('#download-glb')},
      loadBlend:()=>fileRuntime.then(({loadModelFile})=>loadModelFile(item,'blend',{signal})),

@@ -1,4 +1,4 @@
-import {interfaceText} from './customizer-language.js?v=6dbe24874dc4';
+import {interfaceText} from './customizer-language.js?v=2aafb6ea2d0d';
 import {compatibleWeapon, createWeaponMount, setupWeaponPicker} from './pose-weapons.js?v=44909987c749';
 import {loadingFailure} from './loading-failure.js?v=69a02a24ac31';
 import {setupPosePanel} from './customizer-pose-menu.js?v=3cb8be3b02f8';
@@ -63,7 +63,6 @@ if(from==='account'){
 if(fromCustomizer){
   $('back').href=(from==='preview'?'./studio-preview/':'./')+'customizer.html?game='+originGame;
   $('back').lastChild.textContent=' 返回奇迹鱿鱿';
-  $('use').textContent='用于留言';
 }
 let mode='head',face='neutral',paper=paperColors[0][1],pose='stand',editorSource=null,editorPose=null;
 const settings={...defaults};
@@ -400,9 +399,12 @@ async function useAvatar(){
     if(from==='account'&&!activeAccount())throw Error('请先登录，再保存账号头像。');
     await savePhoto(avatar);
     persistDraft();
-    location.replace(from==='account'?$('back').href:boardURL.replace('compose=1','compose=avatar'));
+    if (fromCustomizer) $('feedback').textContent='头像已更新。';
+    else location.replace(from==='account'?$('back').href:boardURL.replace('compose=1','compose=avatar'));
   }catch(error){
-    $('feedback').textContent=error.message||'头像保存失败，请重试。';saving=false;actionState();
+    $('feedback').textContent=error.message||'头像保存失败，请重试。';
+  }finally{
+    saving=false;actionState();
   }
 }
 $('use').onclick=useAvatar;

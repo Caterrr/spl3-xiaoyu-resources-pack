@@ -45,8 +45,9 @@ GitHub 个人主页，在新标签页打开|GitHub profile (opens in a new tab)
 下载 Blender 文件（骨骼和控制器）|Download Blender file with rig and controls
 下载 GLB|Download GLB
 下载 VRM|Download VRM
-导出当前视角的透明 PNG|Export the current view with a transparent background
-导出透明 PNG|Export transparent PNG
+导出 PNG|Export PNG
+带背景|With Background
+透明底|Transparent
 种族|Species
 性别|Gender
 鱿鱼|Inkling
@@ -208,7 +209,7 @@ T 字站姿|T-pose
 / 奇迹鱿鱿|/ Inkling Customizer
 头像取景|Avatar framing
 保存 PNG|Save PNG
-使用头像|Use Avatar
+用于头像|Use as Avatar
 头像设置|Avatar settings
 设置分类|Settings categories
 镜头|Camera
@@ -244,7 +245,6 @@ T 字站姿|T-pose
 返回奇迹鱿鱿|Back to Customizer
 返回|Back
 保存账号头像|Save Profile Picture
-用于留言|Use in Guestbook
 经典短裤|Classic Shorts
 紧身长裤|Skinny Pants
 哈伦裤|Harem Pants
