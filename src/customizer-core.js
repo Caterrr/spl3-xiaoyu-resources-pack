@@ -193,18 +193,53 @@ function replaceMap(material,canvas){const previous=material.map;const map=previ
 function toLinear(value){const c=value/255;return c<=.04045?c/12.92:((c+.055)/1.055)**2.4;}
 const linear=Float32Array.from({length:256},(_,i)=>toLinear(i));
 function srgb(c){return Math.round(Math.min(1,Math.max(0,c<=.0031308?12.92*c:1.055*c**(1/2.4)-.055))*255);}
-export async function prepareTints(root){
-  const mats=new Set();root.traverse(o=>{for(const m of o.material?(Array.isArray(o.material)?o.material:[o.material]):[])if(m.userData.tintBlack)mats.add(m);});
+async function prepareInkMask(material, mask) {
+  const result = canvasImage(material.map.image);
+  const {width, height} = result.canvas;
+  const source = await image(mask.url);
+  if (source.width !== width || source.height !== height) throw Error('墨色遮罩与材质尺寸不匹配');
+  const data = canvasImage(source).pixels.data;
+  const inkWeights = new Uint8Array(width * height);
+  for (let i = 0; i < inkWeights.length; i++) inkWeights[i] = data[i * 4];
+  const base = result.pixels.data.slice();
+  replaceMap(material, result.canvas);
+  return {material, base, inkWeights, ...result, usesOriginalAlbedo:mask.usesOriginalAlbedo};
+}
+export async function prepareTints(root, inkMasks){
+  const mats=new Set();root.traverse(o=>{for(const m of o.material?(Array.isArray(o.material)?o.material:[o.material]):[])if(m.userData.tintBlack||inkMasks?.has(m))mats.add(m);});
   return Promise.all([...mats].map(async material=>{
+    const mask=inkMasks?.get(material);
+    if (mask) return prepareInkMask(material,mask);
     const [a,b]=await Promise.all([image(material.userData.tintBlack),image(material.userData.tintWhite)]);
     const black=canvasImage(a),white=canvasImage(b),result=canvasImage(a);
     replaceMap(material,result.canvas);
     return {material,black:black.pixels.data,white:white.pixels.data,...result};
   }));
 }
+// Library headgear albedo was exported with this team color in its masked areas.
+const bakedTeamColor = [255,93,28].map(channel=>linear[channel]);
+function tintMasked(tint, rgb) {
+  const {base, inkWeights, pixels, usesOriginalAlbedo} = tint;
+  for (let pixel = 0; pixel < inkWeights.length; pixel++) {
+    const weight = inkWeights[pixel] / 255;
+    const offset = pixel * 4;
+    for (let channel = 0; channel < 3; channel++) {
+      const original = linear[base[offset + channel]];
+      const previousInk = usesOriginalAlbedo ? original : bakedTeamColor[channel];
+      pixels.data[offset + channel] = srgb(original + weight * (rgb[channel] - previousInk));
+    }
+  }
+}
 export function tint(tints,color){
   const rgb=[1,3,5].map(i=>linear[parseInt(color.slice(i,i+2),16)]);
-  for(const t of tints){const d=t.pixels.data;for(let i=0;i<d.length;i+=4)for(let c=0;c<3;c++)d[i+c]=srgb(linear[t.black[i+c]]+(linear[t.white[i+c]]-linear[t.black[i+c]])*rgb[c]);t.ctx.putImageData(t.pixels,0,0);t.material.map.needsUpdate=true;}
+  for(const t of tints){
+    if(t.inkWeights) tintMasked(t,rgb);
+    else {
+      const d=t.pixels.data;
+      for(let i=0;i<d.length;i+=4)for(let c=0;c<3;c++)d[i+c]=srgb(linear[t.black[i+c]]+(linear[t.white[i+c]]-linear[t.black[i+c]])*rgb[c]);
+    }
+    t.ctx.putImageData(t.pixels,0,0);t.material.map.needsUpdate=true;
+  }
 }
 async function maskBody(mesh,url){
   const m=mesh.material,src=m.map.image,mask=await image(url);
