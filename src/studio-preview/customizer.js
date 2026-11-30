@@ -1,3 +1,4 @@
+import {catalogEnglish, interfaceText} from '../customizer-language.js?v=6dbe24874dc4';
 import {compatibleWeapon, createWeaponMount, setupWeaponPicker} from '../pose-weapons.js?v=44909987c749';
 import {loadingFailure} from '../loading-failure.js?v=69a02a24ac31';
 import {captureTransparentPng} from '../customizer-png.js?v=b7b45e1e3bf5';
@@ -161,7 +162,6 @@ function syncColors(){
 }
 function sync(){
   for(const input of document.querySelectorAll('.identity-options input'))input.checked=input.value===state[input.name];
-  $('#identity-value').textContent = [state.species === 'octopus' ? '章鱼' : '鱿鱼', state.gender === 'male' ? '男' : '女'].join(' · ');
   syncColors();
   selectedButtons($('#hair-choices'),state.hair);selectedButtons($('#outfit-choices'),state[wearKey()]);
   selectedButtons($('#brow-choices'),state.brow);
@@ -301,7 +301,7 @@ async function init(){
       });
       hex.addEventListener('change', () => {
         if (!applyHex()) {
-          hex.setCustomValidity('请输入 # 加六位颜色值，例如 ' + picker.value);
+          hex.setCustomValidity(interfaceText('请输入 # 加六位颜色值，例如 ') + picker.value);
           hex.reportValidity();
         }
       });
@@ -334,8 +334,9 @@ async function init(){
       if(download.disabled||downloadBlend.disabled)return;exporting=true;updateDownload();downloadStatus.textContent=format==='png'?'正在导出 PNG…':'正在打包模型与贴图…';
       const selected=model,selection={...model.state};
       try{
-        const outfit=(gameKey==='spl3'?catalog.clothes:catalog.outfits).find(x=>x.id===selection.outfit).name;
-        const title=`${gameName}-${selection.species==='squid'?'鱿鱼':'章鱼'}-${selection.gender==='female'?'女':'男'}-${outfit}`;
+        const outfit=(gameKey==='spl3'?catalog.clothes:catalog.outfits).find(x=>x.id===selection.outfit);
+        const outfitName=document.documentElement.lang==='en' ? catalogEnglish(outfit,gameKey) : outfit.name;
+        const title=[gameName,selection.species==='squid'?'鱿鱼':'章鱼',selection.gender==='female'?'女':'男'].map(interfaceText).concat(outfitName).join('-');
         let blob;
         if(format==='png'){
           blob=await captureTransparentPng(renderer,scene,camera);

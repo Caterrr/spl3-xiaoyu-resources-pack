@@ -1,3 +1,4 @@
+import {interfaceText} from './customizer-language.js?v=6dbe24874dc4';
 import {compatibleWeapon, createWeaponMount, setupWeaponPicker} from './pose-weapons.js?v=44909987c749';
 import {loadingFailure} from './loading-failure.js?v=69a02a24ac31';
 import {setupPosePanel} from './customizer-pose-menu.js?v=3cb8be3b02f8';
@@ -411,7 +412,7 @@ $('save').onclick=async()=>{
   try{
     updateShot();
     const blob=await squarePng(renderer,scene,shot,present);
-    const link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download='奇迹鱿鱿-头像.png';
+    const link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download=interfaceText('奇迹鱿鱿-头像.png');
     document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(link.href),30000);
   }catch{$('feedback').textContent='照片保存失败，请重试。';}
   finally{saving=false;actionState();}

@@ -1,4 +1,4 @@
-import {interfaceText} from '../customizer-language.js?v=08b516672c48';
+import {interfaceText, bindCatalogLabel, catalogEnglish} from '../customizer-language.js?v=6dbe24874dc4';
 import {compatibleWeapon} from '../pose-weapons.js?v=44909987c749';
 import {loadingFailure} from '../loading-failure.js?v=69a02a24ac31';
 import {StudioStage,characterSource,dimensions,paintBackground} from './studio-stage.js?v=f90647ae86a4';
@@ -181,7 +181,11 @@ function repaintSettings(){
 }
 async function drawActors(){
   const a=selected(), id=++poseRevision;
-  el('actors').replaceChildren(...current.actors.map(x=>option(x.name,x.id)));
+  el('actors').replaceChildren(...current.actors.map(actor=>{
+    const row=option(actor.name,actor.id);
+    if(actor.item)bindCatalogLabel(row,{...actor.item,name:actor.name},actor.game);
+    return row;
+  }));
   if(a)el('actors').value=a.id;
   const isCharacter=a?.kind==='character';
   el('dress').hidden=el('save-look').hidden=el('pose-row').hidden=!isCharacter;
@@ -410,11 +414,13 @@ async function library(){
 }
 function drawLibrary(){
   const root=el('results'), query=el('search').value.trim().toLowerCase();
-  const list=libraryItems.filter(item=>(item.name+' '+item.id).toLowerCase().includes(query));
+  const game=el('lib-game').value;
+  const list=libraryItems.filter(item=>[item.name,item.id,catalogEnglish(item,game)].some(text=>text?.toLowerCase().includes(query)));
   root.replaceChildren();
   for(const item of list.slice(0,limit)){
     const button=document.createElement('button');
     if(item.poster){const img=new Image(60,60);img.alt='';img.loading='lazy';img.src=new URL(item.poster,base);button.append(img);}
+    bindCatalogLabel(button,item,game);
     button.append(document.createTextNode(item.name||item.id));
     button.onclick=safe(()=>add({kind:'prop',name:item.name,game:el('lib-game').value,item,ground:['maps','scenes'].includes(el('lib-section').value)}));
     root.append(button);

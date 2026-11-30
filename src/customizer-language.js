@@ -580,6 +580,186 @@ GLB 为默认布局；Blender 文件保留其他模式集合。|The GLB uses the
 按原连接骨的中立姿态组合；GLB 为静态模型，Blender 保留独立部件与骨骼。|Uses the original joints’ neutral pose. The GLB is static. Blender includes the rig and separate parts.
 游戏专用顶点动画未转换，当前提供静态模型。|This is a static model. It uses no in-game vertex animation.
 部分画面或效果由游戏运行时生成，保留原始占位材质。|The game generates some effects at runtime. The model keeps the original placeholder materials.
+账号已更换，请重新保存。|The account has changed. Save again.
+应用到摄影棚|Apply to Studio
+搭配目录不匹配，请刷新重试|The gear catalog doesn’t match this game. Refresh and try again.
+预览范围为空|There’s nothing to preview.
+保存失败|Couldn’t save
+项目未能保存|Couldn’t save the project
+副本|Copy
+未知角色来源|Unknown character source
+角色目录加载失败|Couldn’t load the character catalog
+模型没有可显示的几何体|This model has no visible geometry.
+照片生成失败，请关闭后重试。|Couldn’t generate the photo. Close this dialog and try again.
+正在取景…|Preparing the shot…
+角色取景失败，请关闭后重试。|Couldn’t frame the character. Close this dialog and try again.
+留言|Message
+Big Run 预告|Big Run Teaser
+使用形态|Active Form
+信标|Beacon
+傍晚|Evening
+区域|Zone
+升级形态 1|Upgrade 1
+升级形态 2|Upgrade 2
+原木色|Natural Wood
+发射台|Launch Pad
+大型跑|Big Run
+女款|Female Variant
+对战|Battle
+对战 00|Battle 00
+对战 01|Battle 01
+导弹|Missile
+展示形态|Display Form
+布局 00|Layout 00
+布局 01|Layout 01
+布局 03|Layout 03
+布局 04|Layout 04
+常规|Standard
+开场|Opening
+日间|Daytime
+样式 1|Style 1
+样式 2|Style 2
+橙色|Orange
+水蓝|Aqua
+滚球|Roller Ball
+珍珠|Pearl
+珍珠信标|Pearl Beacon
+生成点|Spawn Point
+生成点 2|Spawn Point 2
+男款|Male Variant
+祭典上半场|Splatfest First Half
+祭典下半场|Splatfest Second Half
+祭典结束|Splatfest Afterparty
+祭典预告|Splatfest Teaser
+移动塔|Moving Tower
+穿法 2|Style 2
+米黄|Beige
+粉红|Pink
+红棕|Reddish Brown
+绿色|Green
+背包形态|Backpack Form
+营地 1|Camp 1
+营地 2|Camp 2
+营地 3|Camp 3
+蓝紫|Blue Violet
+蓝色|Blue
+蓝色标签|Blue Label
+解锁演出|Unlock Cutscene
+追击|Chase
+通关后|After Clearing
+非祭典|Outside Splatfest
+预告演出|Teaser Cutscene
+首领战|Boss Battle
+黄绿标签|Lime Label
+柱鱼|Fish Stick
+蛇鱼|Steel Eel
+长龙蛇鱼|Giant Steel Eel
+高塔鱼|Stinger
+特大份高塔鱼|Jumbo Stinger
+蝙蝠鱼|Drizzler
+机械师|Mechanic
+墨灵 A|Inkling A
+墨灵 B|Inkling B
+章鱼 A|Octoling A
+章鱼 B|Octoling B
+终战 B 区|Final Battle Area B
+静态布局|Static Layout
+静态场景|Static Scene
+折叠椅|Folding Chair
+机械师座椅|Mechanic’s Seat
+对战装置|Battle Device
+传送装置|Teleporter
+冲浪板|Surfboard
+火山岩|Volcanic Rock
+漂流椰壳|Drift Coconut
+金属提桶|Metal Bucket
+带盖收纳盒|Lidded Storage Box
+漂流玻璃瓶|Drift Glass Bottle
+压扁的饮料罐|Crushed Drink Can
+漂流塑料瓶|Drift Plastic Bottle
+塑料提桶|Plastic Bucket
+漂流壳件|Drift Shell
+喷雾罐|Aerosol Can
+终战海岸|Final Battle Coast
+天象馆演出 1|Planetarium Cutscene 1
+天象馆演出 2|Planetarium Cutscene 2
+天象馆演出 3|Planetarium Cutscene 3
+炸弹鱼|Steelhead
+垫肩飞鱼|Flyfish
+铁板鱼|Scrapper
+鼹鼠鱼|Maws
+潜水鱼|Flipper-Flopper
+铁球鱼|Big Shot
+锅盖鱼|Slammin’ Lid
+横纲|Cohozuna
+辰龙|Horrorboros
+巨颚|Megalodontia
+泥鲑鱼|Mudmouth
+运金鲑鱼|Goldie Carrier
+饮料机|Tacticooler
+屏障装置|Big Bubbler
+绒毛章鱼女战士护目镜（海带）|Fuzzy Octoling Goggles (Kelp)
+超大帽|Oversized Hat
+打工头盔 重装|Heavy Salmon Run Helmet
+打工头盔 霓虹|Neon Salmon Run Helmet
+打工头盔 卡其色|Khaki Salmon Run Helmet
+打工头盔 红色|Red Salmon Run Helmet
+打工头盔 橘色|Orange Salmon Run Helmet
+打工头盔 绿色|Green Salmon Run Helmet
+打工头盔 黄色|Yellow Salmon Run Helmet
+打工头盔 粉红色|Pink Salmon Run Helmet
+打工头盔 蓝色|Blue Salmon Run Helmet
+打工头盔 黑色|Black Salmon Run Helmet
+打工头盔 白色|White Salmon Run Helmet
+打工头盔 银色|Silver Salmon Run Helmet
+打工头盔 金色|Gold Salmon Run Helmet
+打工帽 绿色|Green Salmon Run Cap
+打工帽 灰色|Gray Salmon Run Cap
+打工帽 蓝色|Blue Salmon Run Cap
+打工帽 黑色|Black Salmon Run Cap
+打工帽 白色|White Salmon Run Cap
+打工帽 黄色|Yellow Salmon Run Cap
+打工帽 海军蓝|Navy Salmon Run Cap
+保留游戏文件里的船、浮石和原始摆放位置。|Includes the boats, floating rocks, and their original placement from the game files.
+按游戏文件还原静态布局，保留原始模型。水面、灯光和投影依赖游戏实时效果。|The static layout uses the original models and placements. Water, lighting, and shadows rely on in-game rendering.
+有效的头像图片|Valid avatar image
+分页位置无效。|Invalid pagination position.
+只有网站作者可以置顶留言。|Only the site owner can pin messages.
+这条主留言已不存在。|The original message no longer exists.
+留言服务正在连接数据库。|The guestbook is connecting to its database.
+留言编号无效。|Invalid message ID.
+请重新选择头像。|Choose your avatar again.
+头像格式无效。|Invalid avatar format.
+请选择 128 像素的留言头像。|Choose a 128 × 128 pixel guestbook avatar.
+请求格式无效。|The request format is invalid.
+请求内容为空。|The request was empty.
+内容过大。|The content is too large.
+操作太频繁，请稍后再试。|Too many requests. Try again in a moment.
+登录已过期，请重新登录。|Your session expired. Sign in again.
+搭配格式无效。|Invalid look format.
+请输入搭配名称。|Enter a name for your look.
+搭配内容无效。|This look contains invalid settings.
+登录信息无效。|Invalid sign-in information.
+这个账号名已被使用。|That username is already taken.
+请先登录。|Sign in to continue.
+找不到这个操作。|This action isn’t available.
+找不到这个页面。|Page not found.
+找不到头像。|Avatar not found.
+无法识别访客，请刷新页面。|Couldn’t identify this visitor. Refresh the page.
+这条留言已不存在。|This message no longer exists.
+你没有删除这条留言的权限。|You don’t have permission to delete this message.
+删除权限已变更，请刷新。|Your deletion permissions changed. Refresh the page.
+请输入 1–24 个字符的昵称。|Enter a nickname with 1–24 characters.
+留言长度为 1–500 个字符。|Messages must be 1–500 characters long.
+发送标记无效。|Invalid message submission. Try again.
+同一次发送的内容已更改。|The message changed during submission.
+原留言已不存在。|The original message no longer exists.
+原留言已删除。|The original message was deleted.
+置顶状态无效。|Invalid pin status.
+点赞状态无效。|Invalid like status.
+请从留言板页面操作。|Open the guestbook to perform this action.
+留言服务暂时不可用。|The guestbook is temporarily unavailable.
+奇迹鱿鱿-头像.png|Inkling-Customizer-Avatar.png
 `.trim().split('\n').map(row => row.split('|')));
 
 const numberedLabels = {
@@ -594,12 +774,31 @@ const attributes = ['aria-label', 'title', 'placeholder', 'alt', 'content'];
 const attributeSources = new WeakMap();
 let english = false;
 
+function gearName(source) {
+  const key = source.replace(/_[MF]$/, '');
+  return splatoonGear[source] ?? splatoonGear[key];
+}
+
+export function catalogEnglish(item, game) {
+  const name = item.name || item.id;
+  const gear = /^spl3[-:]((?:Hed|Clt|Shs)_\w+)(?::V(\d+))?$/.exec(item.id || '');
+  const label = gearName(item.source || gear?.[1] || '');
+  if (label) return gear?.[2] ? label + ' · Style ' + (Number(gear[2])+1) : label;
+  const zh = weaponNamesZh[game + '/' + name];
+  return weaponNames[zh] || translateLine(name);
+}
+
+export function bindCatalogLabel(element, item, game) {
+  element.dataset.localizedModel = item.name || item.id;
+  element.dataset.englishModel = catalogEnglish(item, game);
+}
+
 function translateLine(text, element) {
   if (element?.closest('[data-weapon]')) return weaponNames[text] ?? strings[text] ?? text;
   const gear = (element?.dataset.id || element?.dataset.value || '').match(/^spl3:((Hed|Clt|Shs)_\w+)(?::V(\d+))?$/);
   if (gear) {
     const model = gear[1];
-    const label = splatoonGear[model] ?? splatoonGear[model.replace(/_[A-Z]$/, '')];
+    const label = gearName(model) ?? strings[text];
     if (label) return gear[3] ? label + ' · Style ' + (Number(gear[3])+1) : label;
     const category = {Hed:'Headgear', Clt:'Clothing', Shs:'Shoes'}[gear[2]];
     return category + ' (' + model.slice(4) + ')';
@@ -607,16 +806,16 @@ function translateLine(text, element) {
   const model = element?.closest('[data-localized-model]')?.dataset;
   if (model?.localizedModel) {
     const name = model.localizedModel;
-    const zh = weaponNamesZh[model.modelGame + '/' + name];
-    const localized = weaponNames[zh] ?? splatoonGear[model.modelSource] ?? raidersGear[name] ?? name;
-    if (text.includes(name)) text = text.replace(name, () => localized);
+    if (text.includes(name)) text = text.replace(name, () => model.englishModel);
   }
   if (Object.hasOwn(raidersGear, text)) return raidersGear[text];
   if (Object.hasOwn(strings, text)) return strings[text];
+  const festival = /^蛮颓镇节庆 (\w+) (前半|后半)$/.exec(text);
+  if (festival) return 'Splatsville Splatfest (' + festival[1] + ') · ' + (festival[2] === '前半' ? 'First Half' : 'Second Half');
   const numbered = /^(.*) ([\dA-D]{1,2})$/.exec(text);
   if (numbered && numberedLabels[numbered[1]]) return numberedLabels[numbered[1]] + ' ' + numbered[2];
   const prefixes = [['账号：','Account: '],['预览 ','Preview '],['套用到头像 ','Apply to avatar: '],
-    ['回复 ','Reply to '],['加载模型 ','Loading model '],['套用 ','Apply '],['删除 ','Delete '],['已生成 ','Exported '],['查看小红书','View Xiaohongshu '],['查看微信','View WeChat ']];
+    ['请输入 # 加六位颜色值，例如','Enter # followed by six hex digits, for example'],['回复 ','Reply to '],['加载模型 ','Loading model '],['套用 ','Apply '],['删除 ','Delete '],['已生成 ','Exported '],['查看小红书','View Xiaohongshu '],['查看微信','View WeChat ']];
   for (const [zh,en] of prefixes) if (text.startsWith(zh)) return en + text.slice(zh.length).replace('完整原图，在新标签页打开','QR code (new tab)');
   if (/^(小红书|微信)二维码原图$/.test(text)) return translateLine(text.replace('二维码原图','')) + ' QR code';
   const confirmation = /^删除(项目|收藏)「(.+)」？$/.exec(text);

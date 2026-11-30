@@ -5,7 +5,7 @@
 <meta name="description" content="奇迹鱿鱿：搭配涂击队角色、发型与服装，实时预览并下载带骨骼和贴图的 GLB。">
 <link rel="icon" href="./assets/site-icon.ico"><link rel="stylesheet" href="./styles.css?v=0bea74d42a71">
 <link rel="stylesheet" href="./model-menu.css?v=c53c81d1bf0c"><link rel="stylesheet" href="./typography.css?v=a554d1e98007">
-<link rel="stylesheet" href="./responsive.css?v=a03f0f6625d7"><link rel="stylesheet" href="./customizer.css?v=e491f66404d5">
+<link rel="stylesheet" href="./responsive.css?v=a03f0f6625d7"><link rel="stylesheet" href="./customizer.css?v=7cf0fb658c94">
 <link rel="stylesheet" href="./pose-grid.css?v=67b854591186">
 <link rel="stylesheet" href="./page-motion.css?v=fade-420">
 <script src="./page-motion.js?v=fade-420" defer></script>
@@ -17,7 +17,7 @@
 <script type="module" src="./account-ui.js?v=78ae1b5dc43c"></script>
 <link rel="stylesheet" href="./loading-failure.css?v=888ebf88cde7">
 <link rel="stylesheet" href="./customizer-language.css?v=82c5c1a0efb4">
-<script type="module" src="./customizer-language.js?v=08b516672c48"></script>
+<script type="module" src="./customizer-language.js?v=6dbe24874dc4"></script>
 </head><body class="customizer-page">
 <header class="site-header">
 <div class="container header-layout">
@@ -116,9 +116,10 @@
     </div>
   </div>
   <aside class="customizer-controls" aria-label="搭配选项">
-    <div class="editor-toolbar identity-toolbar"><div class="game-menu identity-picker" data-open="false">
-  <button type="button" class="game-menu-trigger" aria-expanded="false" aria-controls="identity-fields"><span class="identity-label">角色</span><span id="identity-value">鱿鱼 · 女</span><span class="game-menu-caret" aria-hidden="true"></span></button>
-  <div class="game-subnavigation identity-fields" id="identity-fields" inert>
+    <div class="editor-toolbar tab-toolbar"><div class="editor-tabs" role="tablist" aria-label="搭配类别">
+<button type="button" role="tab" id="tab-character" aria-controls="panel-character" aria-selected="false" tabindex="-1">角色</button><button type="button" role="tab" id="tab-hair" aria-controls="panel-hair" aria-selected="true">头部</button><button type="button" role="tab" id="tab-outfit" aria-controls="panel-outfit" aria-selected="false" tabindex="-1">穿搭</button><button type="button" role="tab" id="tab-color" aria-controls="panel-color" aria-selected="false" tabindex="-1">颜色</button><button type="button" role="tab" id="tab-pose" aria-controls="panel-pose" aria-selected="false" tabindex="-1" hidden>动作</button>
+</div></div>
+    <div id="panel-character" class="editor-panel identity-fields" role="tabpanel" aria-labelledby="tab-character" hidden>
     <div class="identity-options" role="radiogroup" aria-label="种族">
       <span class="identity-option-title" aria-hidden="true">种族</span>
       <label><input type="radio" name="species" value="squid" checked><span>鱿鱼</span></label>
@@ -129,11 +130,7 @@
       <label><input type="radio" name="gender" value="female" checked><span>女</span></label>
       <label><input type="radio" name="gender" value="male"><span>男</span></label>
     </div>
-  </div>
-</div></div>
-    <div class="editor-toolbar tab-toolbar"><div class="editor-tabs" role="tablist" aria-label="搭配类别">
-<button type="button" role="tab" id="tab-hair" aria-controls="panel-hair" aria-selected="true">头部</button><button type="button" role="tab" id="tab-outfit" aria-controls="panel-outfit" aria-selected="false" tabindex="-1">穿搭</button><button type="button" role="tab" id="tab-color" aria-controls="panel-color" aria-selected="false" tabindex="-1">颜色</button><button type="button" role="tab" id="tab-pose" aria-controls="panel-pose" aria-selected="false" tabindex="-1" hidden>动作</button>
-</div></div>
+    </div>
     <div id="panel-hair" class="editor-panel" role="tabpanel" aria-labelledby="tab-hair"><fieldset class="head-field"><legend>眉毛</legend><div class="choices brow-choices" id="brow-choices"></div></fieldset><fieldset class="head-field"><legend>发型</legend><div class="choices" id="hair-choices"></div></fieldset></div>
 <div id="panel-outfit" class="editor-panel" role="tabpanel" aria-labelledby="tab-outfit" hidden>
   <div class="wear-categories" id="wear-categories" role="group" aria-label="服装分类" hidden>
@@ -182,4 +179,4 @@
 <a id="social-qr-frame" class="social-qr-frame" target="_blank" rel="noopener noreferrer" hidden><img id="social-qr-image" class="social-qr-image" alt=""></a>
 <p id="social-pending" class="social-pending" role="status">加载中</p>
 </dialog>
-<script src="./model-menu.js?v=aa3c34cc0c26" defer></script><script type="module" src="./social.js?v=62a019780a11"></script><script src="./site-analytics.js?v=19d2794a7ecf" defer></script><script type="module" src="./customizer.js?v=4be66a3f6141"></script></body></html>
+<script src="./model-menu.js?v=aa3c34cc0c26" defer></script><script type="module" src="./social.js?v=62a019780a11"></script><script src="./site-analytics.js?v=19d2794a7ecf" defer></script><script type="module" src="./customizer.js?v=10403eecf03e"></script></body></html>

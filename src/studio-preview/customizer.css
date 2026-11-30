@@ -22,23 +22,7 @@
   gap: 8px;
   border-bottom: 1px solid #333;
 }
-.identity-picker {position: relative; flex: none; z-index: 5;}
-.identity-picker .game-menu-trigger {
-  position: relative;
-  display: flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 0 3px;
-  border: 0;
-  background: none;
-  color: #bbb;
-  font: inherit;
-  font-size: 14px;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: color 260ms var(--ease);
-}
-.identity-picker .game-menu-trigger::after, .editor-tabs button::after, .wear-categories button::after {
+.editor-tabs button::after, .wear-categories button::after {
   content: "";
   position: absolute;
   inset: auto 0 0;
@@ -48,25 +32,15 @@
   transform-origin: left;
   transition: transform 420ms var(--ease);
 }
-.identity-picker[data-open=true] .game-menu-trigger {color: #fff;}
-.identity-picker[data-open=true] .game-menu-trigger::after {transform: scaleX(1);}
-.identity-picker .game-menu-caret {margin-left: 7px;}
-.identity-picker::before, .identity-picker .identity-fields {
-  left: auto;
-  right: 0;
-  width: 156px;
-}
-.identity-picker[data-open=true]::before {display: block;}
-.identity-picker[data-placement=above]::before {top: auto; bottom: 100%;}
-.identity-picker[data-placement=above] .identity-fields {top: auto; bottom: calc(100% + 6px);}
-.identity-picker .identity-fields {padding: 6px 12px;}
-.identity-options {display: grid; grid-template-columns: repeat(2, 1fr);}
-.identity-options label {display: grid; position: relative; place-items: center; min-height: 44px; cursor: pointer;}
-.identity-options input {position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; margin: 0; cursor: pointer;}
-.identity-options span {color: #bbb; font-size: 14px; pointer-events: none; transition: color 260ms var(--ease), transform 440ms var(--ease);}
-.identity-options input:checked + span {color: var(--accent); font-weight: 600;}
-.identity-options label:has(input:focus-visible), .identity-picker button:focus-visible,
-.editor-tabs button:focus-visible, .wear-categories button:focus-visible {outline: 2px solid white; outline-offset: -2px;}
+.identity-options {display:grid;grid-template-columns:minmax(52px,auto) 1fr 1fr;align-items:center;gap:8px}
+.identity-options + .identity-options {margin-top:8px}
+.identity-option-title {padding:0 6px;color:var(--editor-muted);font-size:13px}
+.identity-options label {position:relative;cursor:pointer}
+.identity-options input {position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.identity-options label span {display:grid;place-items:center;min-height:42px;border:1px solid var(--editor-edge);border-radius:8px;font-size:14px}
+.identity-options input:checked + span {border-color:var(--editor-active);color:var(--editor-active);background:#30211a}
+.identity-options input:focus-visible + span {outline:2px solid var(--editor-active);outline-offset:1px}
+
 .editor-tabs{display:flex;align-items:center;min-width:0;overflow-x:auto;scrollbar-width:none;gap:12px}
 .editor-tabs::-webkit-scrollbar{display:none}
 .editor-tabs button, .wear-categories button {
@@ -120,14 +94,14 @@
  .choice-button:hover{background:#222}
  .choice-button:not([aria-pressed=true]):hover{border-color:#777}
  .choice-button:hover img{transform:scale(1.035)}
- .identity-options label:hover span{transform:translateX(4px)}
- .identity-options label:hover input:not(:checked)+span{color:#fff}
+ .identity-options label:hover span{border-color:var(--editor-active)}
+ 
  .color-inputs input:not(:focus-visible):hover{border-color:#888}
  .swatch:hover::before{transform:scale(1.06);border-color:#ddd}
  .download-character:not(:disabled):hover{background-color:#ff743c;border-color:#ff743c}
  .download-character:not(:disabled):hover svg{transform:translateY(2px)}
 }
-@media(prefers-reduced-motion:reduce){.identity-options label:hover span,.choice-button img,.swatch::before,.swatch::after,.download-character svg{transform:none!important}}
+@media(prefers-reduced-motion:reduce){.choice-button img,.swatch::before,.swatch::after,.download-character svg{transform:none!important}}
 @media(max-width:1050px){.customizer-layout{grid-template-columns:minmax(0,1fr) 300px;gap:24px}.customizer-page .container{padding-inline:28px}}
 @media(max-width:740px){.customizer-page .container{padding-inline:20px}.customizer-layout{height:auto;max-height:none;grid-template-columns:1fr;gap:24px}.character-stage{height:55svh;min-height:330px;max-height:570px}.customizer-controls{min-height:460px}.editor-panel{max-height:350px;min-height:200px}.choices{grid-template-columns:repeat(4,minmax(0,1fr))}.editor-actions{padding-bottom:env(safe-area-inset-bottom)}}
 @media(max-width:390px){.choices{grid-template-columns:repeat(3,minmax(0,1fr))}.customizer-page .container{padding-inline:16px}}
@@ -164,3 +138,12 @@
 .stage-tools #open-studio{margin-left:auto;color:var(--accent);border:1px solid #666;border-radius:4px}
 .stage-tools #randomize-character{margin-left:0}
 #cancel-studio-edit{pointer-events:auto;align-self:center;padding:5px 8px;color:#ddd;font-size:12px}
+
+.customizer-controls {--editor-edge:#414141;--editor-active:var(--accent);--editor-muted:#b4b2b0}
+
+.editor-tabs button {flex:1 1 0;min-width:0;padding-inline:6px}
+@media (max-width: 520px) {
+  .editor-tabs {gap:2px}
+  .editor-tabs button {font-size:13px;padding-inline:4px}
+  html[lang="en"] #tab-character {flex-grow:1.25}
+}

@@ -1,3 +1,4 @@
+import {bindCatalogLabel} from './customizer-language.js?v=6dbe24874dc4';
 import {loadingFailure} from './loading-failure.js?v=69a02a24ac31';
 const resourceBase=document.querySelector('meta[name=resource-base]')?.content||'';
 const resourceUrl=path=>new URL(path,resourceBase||location.href).href;
@@ -45,7 +46,7 @@ function supportsModelPreview(){
 function showStaticModelPreview(item){
  const image=document.createElement('img');
  image.className='model-static-preview';
- Object.assign(image.dataset,{localizedModel:item.name,modelGame:game.key,modelSource:item.source||''});
+ bindCatalogLabel(image,item,game.key);
  image.alt=item.name+' 缩略图';
  image.addEventListener('error',()=>image.remove(),{once:true});
  image.src=resourceUrl(item.poster);
@@ -93,7 +94,7 @@ async function loadModel(item){
   modelBlob=blob;modelObjectUrl=URL.createObjectURL(blob);
   customElements.get('model-viewer').modelCacheSize=0;
   const viewer=document.createElement('model-viewer');
-  Object.assign(viewer.dataset,{localizedModel:item.name,modelGame:game.key,modelSource:item.source||''});
+  bindCatalogLabel(viewer,item,game.key);
   viewer.setAttribute('alt',item.name+'，可拖动旋转和缩放的三维模型');
   viewer.setAttribute('camera-controls','');
   viewer.setAttribute('touch-action','none');
@@ -125,7 +126,7 @@ async function loadModel(item){
    const section=item.section||new URL(location.href).searchParams.get('section')||game.defaultSection;
    if(!pickerStarted && ['sub-special','weapons'].includes(section)){
     pickerStarted=true;
-    import('./weapon-ink/picker.mjs?v=a8167af9b36f').then(({enableInk})=>enableInk({
+    import('./weapon-ink/picker.mjs?v=ddef76e315e0').then(({enableInk})=>enableInk({
      item,signal,original:blob,size,
      links:{blend:document.querySelector('#download-blend'),glb:document.querySelector('#download-glb')},
      loadBlend:()=>fileRuntime.then(({loadModelFile})=>loadModelFile(item,'blend',{signal})),
@@ -170,7 +171,7 @@ function selectModelVariant(){
  const item=activeGroup.mapVariants?.find(variant=>variant.item.id===modelVariant.value)?.item||activeGroup;
  activeItem=item;
  const title=document.querySelector('#model-title');
- Object.assign(title.dataset,{localizedModel:activeGroup.name,modelGame:game.key,modelSource:activeGroup.source||''});
+ bindCatalogLabel(title,activeGroup,game.key);
  title.textContent=activeGroup.name;
  for(const format of ['blend','glb']){
   const link=document.querySelector('#download-'+format);link.dataset.downloadKey=item.id+':'+format;link.removeAttribute('aria-busy');link.removeAttribute('aria-disabled');
@@ -194,7 +195,7 @@ function selectModelVariant(){
   document.querySelector('#download-'+format+'-size').textContent=size(item[format+'Bytes']);
  }
  const note=document.querySelector('#model-note');
- note.textContent=[item.layoutNote,item.notes].filter(Boolean).join(' ');note.hidden=!note.textContent;
+ note.textContent=[item.layoutNote,item.notes].filter(Boolean).join('\n');note.hidden=!note.textContent;
  loadModel(item);
 }
 modelVariant.addEventListener('change',selectModelVariant);
@@ -240,7 +241,7 @@ async function renderSection(){
    for(const item of items.slice(cursor,cursor+60)){
     const entry=document.createElement('div');entry.className='model-entry';entry.setAttribute('role','listitem');
     const button=document.createElement('button');button.type='button';button.className='model-card';button.setAttribute('aria-label','预览 '+item.name);button.title=item.name;button.setAttribute('aria-haspopup','dialog');
-    Object.assign(button.dataset,{localizedModel:item.name,modelGame:game.key,modelSource:item.source||''});
+    bindCatalogLabel(button,item,game.key);
     const image=document.createElement('img');image.alt=item.name;image.loading=cursor+fragment.childElementCount<eagerCount?'eager':'lazy';image.decoding='async';image.width=360;image.height=360;image.fetchPriority=cursor+fragment.childElementCount<2?'high':'auto';image.src=resourceUrl(item.poster);
     button.append(image);button.addEventListener('click',()=>openModel(item,button));
     if(item.notes){const flag=document.createElement('span');flag.className='model-note';flag.textContent='i';flag.setAttribute('aria-label',item.notes);flag.title=item.notes;button.append(flag);}
