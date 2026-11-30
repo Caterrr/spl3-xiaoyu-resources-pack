@@ -1,0 +1,21 @@
+button.ink-user-button,.social-links>button.ink-user-button{display:inline-grid;place-items:center;flex:none;width:44px;height:44px;min-width:0;padding:4px;background:none;border:0;border-radius:50%;cursor:pointer}
+.ink-user-button img{width:36px;height:36px;display:block;border-radius:50%;background:#313131;object-fit:cover}
+.social-links>.ink-user-button:after{display:none}
+.ink-user-button:focus-visible,.ink-account-dialog :focus-visible{outline:2px solid #ff783d;outline-offset:2px}
+.ink-profile-actions{display:flex;justify-self:end;align-items:center;gap:6px}
+.ink-account-dialog{box-sizing:border-box;width:min(360px,calc(100% - 28px));max-height:90dvh;margin:auto;padding:24px;background:#1d1d1d;color:#f4f3f1;border:1px solid #404040;border-radius:16px;font:inherit;color-scheme:dark}
+.ink-account-dialog::backdrop{background:rgb(0 0 0 / .68)}
+.ink-account-dialog [hidden]{display:none!important}
+.ink-account-dialog header{display:flex;position:static;min-height:0;justify-content:space-between;align-items:center;gap:12px;background:none;border:0;padding:0;margin:0 0 16px}
+.ink-account-dialog h2{margin:0;font-size:22px;line-height:1.3;overflow-wrap:anywhere}
+.ink-account-dialog form,.ink-account-dialog section{display:grid;gap:12px}
+.ink-account-dialog label{display:grid;gap:4px;font-size:14px;color:#ddd}
+.ink-account-dialog button,.ink-account-dialog a{cursor:pointer;font:inherit}
+.ink-account-dialog input{box-sizing:border-box;width:100%;height:44px;border:1px solid #565656;border-radius:8px;background:#292929;color:white;font:inherit;padding:0 12px}
+.ink-account-dialog .ink-primary{display:grid;place-items:center;min-height:44px;color:#151515;background:#ff6a2d;border:0;border-radius:8px;font-weight:700;text-decoration:none}
+.ink-account-dialog .ink-switch,.ink-account-dialog .ink-logout,.ink-account-dialog .ink-dismiss{background:none;border:0;color:#ddd;min-height:40px;padding:4px 8px}
+.ink-account-dialog .ink-dismiss{font-size:24px;min-width:40px}
+.ink-account-dialog .ink-profile-photo{width:76px;height:76px;border-radius:50%;justify-self:center;margin-bottom:6px}
+.ink-account-dialog p{margin:0;color:#bbb;font-size:13px;line-height:1.5}
+.ink-account-dialog .ink-account-status:not(:empty){margin-top:12px;color:#ffad87}
+@media(max-width:520px){.studio-bar:has(.ink-profile-actions){grid-template-columns:auto minmax(0,1fr) auto}.studio-bar:has(.ink-profile-actions) h1{min-width:0}.ink-profile-actions{gap:0}.ink-user-button img{width:32px;height:32px}}

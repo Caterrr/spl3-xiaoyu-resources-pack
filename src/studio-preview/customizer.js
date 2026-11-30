@@ -2,7 +2,7 @@ import {captureTransparentPng} from '../customizer-png.js?v=b7b45e1e3bf5';
 import * as THREE from '../vendor/three/build/three.module.min.js';
 import {OrbitControls} from '../vendor/three/examples/jsm/controls/OrbitControls.js';
 import {setupPosePanel} from '../customizer-pose-menu.js?v=a9f289512a99';
-import {mountSavedLooks} from '../saved-looks.js?v=00032fc727c1';
+import {mountSavedLooks} from '../saved-looks.js?v=16b32bbb493c';
 const gameKey=new URLSearchParams(location.search).get('game')==='spl3'?'spl3':'raiders';
 const gameName=gameKey==='spl3'?'喷3':'涂击队';
 import {profiles} from './customizer-profiles.js?v=1c057120481d';

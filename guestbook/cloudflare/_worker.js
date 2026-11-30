@@ -2,6 +2,11 @@ const site='https://caterrr.github.io';
 const prefix='/api/guestbook/';
 const schema=[
   'CREATE TABLE IF NOT EXISTS avatars(id TEXT PRIMARY KEY,png BLOB NOT NULL)',
+  'CREATE TABLE IF NOT EXISTS accounts(id TEXT PRIMARY KEY,login TEXT UNIQUE NOT NULL,name TEXT NOT NULL,salt TEXT NOT NULL,verifier TEXT NOT NULL,avatar TEXT NOT NULL REFERENCES avatars(id))',
+  'CREATE INDEX IF NOT EXISTS accounts_avatar ON accounts(avatar)',
+  'CREATE TABLE IF NOT EXISTS account_sessions(token TEXT PRIMARY KEY,owner TEXT NOT NULL REFERENCES accounts(id),expires INTEGER NOT NULL)',
+  'CREATE INDEX IF NOT EXISTS account_session_expiry ON account_sessions(expires)',
+  'CREATE TABLE IF NOT EXISTS account_looks(owner TEXT NOT NULL REFERENCES accounts(id),id TEXT NOT NULL,name TEXT,game TEXT,state TEXT,PRIMARY KEY(owner,id))',
   'CREATE TABLE IF NOT EXISTS messages(id INTEGER PRIMARY KEY,thread INTEGER REFERENCES messages(id),parent INTEGER REFERENCES messages(id),author TEXT NOT NULL,avatar TEXT NOT NULL REFERENCES avatars(id),body TEXT NOT NULL,created INTEGER NOT NULL,viewer TEXT NOT NULL,ticket TEXT NOT NULL,UNIQUE(viewer,ticket))',
   'CREATE TABLE IF NOT EXISTS guestbook_pins(rank INTEGER PRIMARY KEY AUTOINCREMENT,message INTEGER NOT NULL UNIQUE REFERENCES messages(id))',
   "CREATE TRIGGER IF NOT EXISTS guestbook_remove_pin AFTER UPDATE OF avatar ON messages WHEN NEW.avatar='removed' BEGIN DELETE FROM guestbook_pins WHERE message=NEW.id; END",
@@ -12,19 +17,19 @@ const schema=[
   'CREATE TABLE IF NOT EXISTS quota(bucket INTEGER NOT NULL,source TEXT NOT NULL,n INTEGER NOT NULL,PRIMARY KEY(bucket,source))'
 ];
 const removed='removed';
-const permission='(m.viewer=?1 OR EXISTS(SELECT 1 FROM moderators WHERE viewer=?1))';
+const permission='(m.viewer IN (?1,?4) OR EXISTS(SELECT 1 FROM moderators WHERE viewer=?4))';
 const liveReplies="SELECT count(*) FROM messages r WHERE r.thread=m.id AND r.avatar!='removed'";
-const select="SELECT m.id,m.thread,m.parent,m.author,m.avatar,m.body,m.created,NULLIF(p.author,'') AS target,"+
-  "COALESCE(pin.rank,0) AS pinOrder,(m.thread IS NULL AND m.avatar!='removed' AND EXISTS(SELECT 1 FROM moderators WHERE viewer=?1)) AS canPin,"+
+const select="SELECT m.id,m.thread,m.parent,m.author,CASE WHEN m.avatar='removed' THEN m.avatar ELSE COALESCE(a.avatar,m.avatar) END AS avatar,m.body,m.created,NULLIF(p.author,'') AS target,"+
+  "COALESCE(pin.rank,0) AS pinOrder,(m.thread IS NULL AND m.avatar!='removed' AND EXISTS(SELECT 1 FROM moderators WHERE viewer=?4)) AS canPin,"+
   "(m.avatar='removed') AS deleted,(m.avatar!='removed' AND "+permission+") AS canDelete,"+
   '(SELECT count(*) FROM likes WHERE message=m.id) AS likes,EXISTS(SELECT 1 FROM likes WHERE message=m.id AND viewer=?1) AS liked,'+
-  '('+liveReplies+') AS replies FROM messages m LEFT JOIN messages p ON p.id=m.parent LEFT JOIN guestbook_pins pin ON pin.message=m.id ';
+  "("+liveReplies+") AS replies FROM messages m LEFT JOIN accounts a ON a.id=substr(m.viewer,9) AND substr(m.viewer,1,8)='account:' LEFT JOIN messages p ON p.id=m.parent LEFT JOIN guestbook_pins pin ON pin.message=m.id ";
 
-function feedQuery(url,viewer){
+function feedQuery(url,viewer,device){
   const thread=id(url.searchParams.get('thread'),true);
   const cursor=url.searchParams.get('cursor');
   if(thread){
-    return {thread,sql:select+"WHERE m.thread=?2 AND m.id>?3 AND m.avatar!='removed' ORDER BY m.id LIMIT 21",args:[viewer,thread,id(cursor,true)||0]};
+    return {thread,sql:select+"WHERE m.thread=?2 AND m.id>?3 AND m.avatar!='removed' ORDER BY m.id LIMIT 21",args:[viewer,thread,id(cursor,true)||0,device]};
   }
   let rank=Number.MAX_SAFE_INTEGER, message=Number.MAX_SAFE_INTEGER;
   if(cursor!==null){
@@ -34,7 +39,7 @@ function feedQuery(url,viewer){
     rank=parts.length===2?id(parts[0]):0;
   }
   const sql=select+'WHERE '+visibleThread+' AND (COALESCE(pin.rank,0),m.id)<(?2,?3) ORDER BY pin.rank DESC,m.id DESC LIMIT 21';
-  return {thread,sql,args:[viewer,rank,message]};
+  return {thread,sql,args:[viewer,rank,message,device]};
 }
 function feedPage(rows,thread){
   const items=rows.slice(0,20), last=items.at(-1);
@@ -95,21 +100,118 @@ async function payload(req){
     const obj=JSON.parse(raw+decoder.decode());if(!obj||typeof obj!=='object')fail(400,'请求格式无效。');return obj;
   }catch(e){if(e.status)throw e;fail(400,'请求格式无效。');}
 }
-async function limit(req,db,group,max,viewer){
+async function limit(req,db,group,max,viewer,byViewer=false){
   const bucket=Math.floor(Date.now()/300000);
-  const source=await digest([bucket,group,req.headers.get('CF-Connecting-IP')||viewer].join('|'));
+  const source=await digest([bucket,group,byViewer?viewer:req.headers.get('CF-Connecting-IP')||viewer].join('|'));
   const [,record]=await db.batch([
     db.prepare('DELETE FROM quota WHERE bucket < ?').bind(bucket-1),
     db.prepare('INSERT INTO quota VALUES(?,?,1) ON CONFLICT(bucket,source) DO UPDATE SET n=n+1 WHERE n < ? RETURNING n').bind(bucket,source,max)
   ]);
   if(!record.results.length)fail(429,'操作太频繁，请稍后再试。');
 }
+// The browser stretches the password first. This second, independently salted
+// verifier also protects the reusable login proof if the database is disclosed.
+const HEX64 = /^[a-f0-9]{64}$/;
+const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+const hex = bytes => Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2,'0')).join('');
+function randomKey(size) { return hex(crypto.getRandomValues(new Uint8Array(size))); }
+async function verifier(proof,salt) {
+  const utf8 = new TextEncoder();
+  const key = await crypto.subtle.importKey('raw',utf8.encode(proof),'PBKDF2',false,['deriveBits']);
+  return hex(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:utf8.encode(salt),iterations:100000},key,256));
+}
+async function identity(req,db) {
+  const header=req.headers.get('Authorization');
+  if(!header)return null;
+  const match=/^Bearer ([a-f0-9]{64})$/.exec(header);
+  const row=match && await db.prepare('SELECT a.id,a.name,a.avatar FROM account_sessions s JOIN accounts a ON a.id=s.owner WHERE s.token=? AND s.expires>?')
+    .bind(await digest(match[1]),Date.now()).first();
+  if(!row)fail(401,'登录已过期，请重新登录。');
+  return row;
+}
+function validateLook(data,id) {
+  if(!['spl3','raiders'].includes(data.game)||!data.state||typeof data.state!=='object'||Array.isArray(data.state))fail(400,'搭配格式无效。');
+  const name=word(data.name,32,'请输入搭配名称。');
+  const state=JSON.stringify(data.state);
+  if(state.length>8192||Object.values(data.state).some(v=>v!==null&&!['string','number','boolean'].includes(typeof v)))fail(400,'搭配内容无效。');
+  return {id,name,game:data.game,state};
+}
+async function accountAPI(req,db,path,url) {
+  const action=path.slice('account/'.length);
+  if(req.method==='POST' && (action==='register'||action==='login')){
+    await limit(req,db,'account-'+action,action==='register'?6:40,'anonymous');
+    const data=await payload(req), name=data.name;
+    if(typeof name!=='string'||![...name].length||[...name].length>24||!/^[A-Za-z\p{Script=Han}]+$/u.test(name))fail(400,'账号限 1–24 个汉字或英文字母。');
+    if(!HEX64.test(data.proof||''))fail(400,'登录信息无效。');
+    const key=name.toLowerCase(),register=action==='register';
+    if(!register)await limit(req,db,'account-name',25,key,true);
+    const row=await db.prepare('SELECT id,name,salt,verifier,avatar FROM accounts WHERE login=?').bind(key).first();
+    if(register&&row)fail(409,'这个账号名已被使用。');
+    const salt=row?.salt||randomKey(16),check=await verifier(data.proof,salt);
+    if(!register){
+      // Fixed-size digests; examine every byte even when the first byte differs.
+      let diff=0;
+      const expected=row?.verifier||'0'.repeat(64);
+      for(let i=0;i<64;i++)diff|=check.charCodeAt(i)^expected.charCodeAt(i);
+      if(!row||diff)fail(401,'账号或密码不正确。');
+    }
+    const owner=row?.id||crypto.randomUUID(),token=randomKey(32),now=Date.now();
+    const session=db.prepare('INSERT INTO account_sessions(token,owner,expires) VALUES(?,?,?)')
+      .bind(await digest(token),owner,now+30*86400000);
+    const steps=[db.prepare('DELETE FROM account_sessions WHERE expires<=?').bind(now)];
+    let avatar=row?.avatar;
+    if(register){
+      const bytes=avatarPng(data.avatar);
+      avatar=await digest(bytes);
+      steps.push(db.prepare('INSERT OR IGNORE INTO avatars(id,png) VALUES(?,?)').bind(avatar,bytes.buffer),
+        db.prepare('INSERT INTO accounts(id,login,name,salt,verifier,avatar) VALUES(?,?,?,?,?,?)').bind(owner,key,name,salt,check,avatar));
+    }
+    try{await db.batch([...steps,session]);}
+    catch(e){if(register&&await db.prepare('SELECT 1 FROM accounts WHERE login=?').bind(key).first())fail(409,'这个账号名已被使用。');throw e;}
+    return json({token,profile:{id:owner,name:row?.name||name,avatar}},register?201:200);
+  }
+  const profile=await identity(req,db);
+  if(!profile)fail(401,'请先登录。');
+  if(action==='me'&&req.method==='GET')return json(profile);
+  if(action==='logout'&&req.method==='POST'){
+    await db.prepare('DELETE FROM account_sessions WHERE token=?').bind(await digest(req.headers.get('Authorization').slice(7))).run();
+    return json({ok:true});
+  }
+  if(action==='avatar'&&req.method==='PUT'){
+    await limit(req,db,'account-avatar',30,profile.id);
+    const bytes=avatarPng((await payload(req)).avatar),avatar=await digest(bytes);
+    await db.batch([db.prepare('INSERT OR IGNORE INTO avatars(id,png) VALUES(?,?)').bind(avatar,bytes.buffer),
+      db.prepare('UPDATE accounts SET avatar=? WHERE id=?').bind(avatar,profile.id),
+      db.prepare('DELETE FROM avatars WHERE id=? AND NOT EXISTS(SELECT 1 FROM accounts WHERE avatar=?1) AND NOT EXISTS(SELECT 1 FROM messages WHERE avatar=?1)').bind(profile.avatar)]);
+    return json({...profile,avatar});
+  }
+  if(action==='looks'&&req.method==='GET'){
+    const after=url.searchParams.get('after')||'';
+    const {results}=await db.prepare('SELECT id,name,game,state FROM account_looks WHERE owner=? AND id>? AND state IS NOT NULL ORDER BY id LIMIT 101').bind(profile.id,after).all();
+    const rows=results.slice(0,100).map(r=>({...r,state:JSON.parse(r.state)}));
+    return json({rows,next:results.length>100?rows.at(-1).id:null});
+  }
+  const lookId=action.startsWith('looks/')&&action.slice(6);
+  if(lookId&&UUID.test(lookId)&&['PUT','DELETE'].includes(req.method)){
+    if(req.method==='DELETE'){
+      // A tombstone prevents an offline device from re-creating a deleted ID.
+      await db.prepare('INSERT INTO account_looks(owner,id) VALUES(?,?) ON CONFLICT(owner,id) DO UPDATE SET name=NULL, game=NULL, state=NULL').bind(profile.id,lookId).run();
+    }else{
+      const row=validateLook(await payload(req),lookId);
+      await db.prepare('INSERT OR IGNORE INTO account_looks(owner,id,name,game,state) VALUES(?,?,?,?,?)').bind(profile.id,lookId,row.name,row.game,row.state).run();
+    }
+    return json({ok:true});
+  }
+  fail(404,'找不到这个操作。');
+}
+
 async function dispatch(req,env,url){
   if(!url.pathname.startsWith(prefix))return env.ASSETS ? env.ASSETS.fetch(req) : json({error:'找不到这个页面。'},404);
   const path=url.pathname.slice(prefix.length),db=env.DB;
   await ready(db);
+  if(path.startsWith('account/'))return accountAPI(req,db,path,url);
   if(req.method==='GET'&&path==='health'){
-    await db.prepare('SELECT id FROM messages LIMIT 1').first();return json({ready:true,moderation:1,pinning:1});
+    await db.prepare('SELECT id FROM messages LIMIT 1').first();return json({ready:true,moderation:1,pinning:1,accounts:1});
   }
   const photo=/^avatars\/([0-9a-f]{64})$/.exec(path);
   if(req.method==='GET'&&photo){
@@ -119,26 +221,27 @@ async function dispatch(req,env,url){
   }
   const who=req.headers.get('x-guest-id')||'';
   if(!token.test(who))fail(400,'无法识别访客，请刷新页面。');
-  const viewer=await digest(who);
+  const device=await digest(who),profile=await identity(req,db);
+  const viewer=profile?'account:'+profile.id:device;
   // Only the authenticated D1 dashboard can enroll an author's browser.
   if(req.method==='GET' && path==='device'){
-    const admin=await db.prepare('SELECT 1 AS yes FROM moderators WHERE viewer=?').bind(viewer).first();
-    return json({fingerprint:viewer,moderator:!!admin});
+    const admin=await db.prepare('SELECT 1 AS yes FROM moderators WHERE viewer=?').bind(device).first();
+    return json({fingerprint:device,moderator:!!admin});
   }
   const deletion=/^messages\/(\d+)$/.exec(path);
   if(req.method==='DELETE' && deletion){
     const message=id(deletion[1]);
-    const row=await db.prepare('SELECT m.avatar,'+permission+' AS allowed FROM messages m WHERE m.id=?2').bind(viewer,message).first();
+    const row=await db.prepare('SELECT m.avatar,'+permission+' AS allowed FROM messages m WHERE m.id=?2 AND ?3=1').bind(viewer,message,1,device).first();
     if(!row)fail(404,'这条留言已不存在。');
     if(!row.allowed)fail(403,'你没有删除这条留言的权限。');
     if(row.avatar===removed)return json({deleted:true});
     await limit(req,db,'delete',100,viewer);
-    const allowed='(viewer=? OR EXISTS(SELECT 1 FROM moderators WHERE viewer=?))';
+    const allowed='(viewer IN (?,?) OR EXISTS(SELECT 1 FROM moderators WHERE viewer=?))';
     const [,update]=await db.batch([
       db.prepare("INSERT OR IGNORE INTO avatars(id,png) VALUES('removed',X'')"),
-      db.prepare("UPDATE messages SET author='',body='',avatar='removed' WHERE id=? AND avatar!='removed' AND "+allowed+" RETURNING id").bind(message,viewer,viewer),
+      db.prepare("UPDATE messages SET author='',body='',avatar='removed' WHERE id=? AND avatar!='removed' AND "+allowed+" RETURNING id").bind(message,viewer,device,device),
       db.prepare("DELETE FROM likes WHERE message=? AND EXISTS(SELECT 1 FROM messages WHERE id=? AND avatar='removed')").bind(message,message),
-      db.prepare('DELETE FROM avatars WHERE id=? AND NOT EXISTS(SELECT 1 FROM messages WHERE avatar=?)').bind(row.avatar,row.avatar)
+      db.prepare('DELETE FROM avatars WHERE id=? AND NOT EXISTS(SELECT 1 FROM messages WHERE avatar=?1) AND NOT EXISTS(SELECT 1 FROM accounts WHERE avatar=?1)').bind(row.avatar)
     ]);
     if(!update.results.length){
       const current=await db.prepare('SELECT avatar FROM messages WHERE id=?').bind(message).first();
@@ -147,24 +250,24 @@ async function dispatch(req,env,url){
     return json({deleted:true});
   }
   if(req.method==='GET' && path==='messages'){
-    const {sql,args,thread}=feedQuery(url,viewer);
+    const {sql,args,thread}=feedQuery(url,viewer,device);
     const {results}=await db.prepare(sql).bind(...args).all();
     return json(feedPage(results,thread));
   }
   if(req.method==='POST'&&path==='messages'){
     const data=await payload(req);
-    const author=word(data.author,24,'请输入 1–24 个字符的昵称。'),body=word(data.body,500,'留言长度为 1–500 个字符。');
+    const author=profile?.name||word(data.author,24,'请输入 1–24 个字符的昵称。'),body=word(data.body,500,'留言长度为 1–500 个字符。');
     const parent=id(data.parent,true);if(!token.test(data.ticket||''))fail(400,'发送标记无效。');
-    const bytes=avatarPng(data.avatar),avatar=await digest(bytes);
+    const bytes=profile?null:avatarPng(data.avatar),avatar=profile?.avatar||await digest(bytes);
     const lookup=db.prepare('SELECT id,thread,parent,author,body,avatar FROM messages WHERE viewer=? AND ticket=?').bind(viewer,data.ticket);
-    const receipt=(row,status)=>{if(!row||row.parent!==parent||row.author!==author||row.body!==body||row.avatar!==avatar)fail(409,'同一次发送的内容已更改。');return json({id:row.id,thread:row.thread},status);};
+    const receipt=(row,status)=>{if(!row||row.parent!==parent||row.author!==author||row.body!==body||(!profile&&row.avatar!==avatar))fail(409,'同一次发送的内容已更改。');return json({id:row.id,thread:row.thread},status);};
     const old=await lookup.first();if(old)return receipt(old,200);
     const target=parent&&await db.prepare("SELECT COALESCE(thread,id) AS thread FROM messages WHERE id=? AND avatar!='removed'").bind(parent).first();
     if(parent&&!target)fail(404,'原留言已不存在。');
     await limit(req,db,'post',20,viewer);
     const liveParent="(? IS NULL OR EXISTS(SELECT 1 FROM messages WHERE id=? AND avatar!='removed'))";
     const [,insert,read]=await db.batch([
-      db.prepare('INSERT OR IGNORE INTO avatars(id,png) SELECT ?,? WHERE '+liveParent).bind(avatar,bytes.buffer,parent,parent),
+      profile?db.prepare('SELECT 1'):db.prepare('INSERT OR IGNORE INTO avatars(id,png) SELECT ?,? WHERE '+liveParent).bind(avatar,bytes.buffer,parent,parent),
       db.prepare('INSERT OR IGNORE INTO messages(thread,parent,author,avatar,body,created,viewer,ticket) SELECT ?,?,?,?,?,?,?,? WHERE '+liveParent)
         .bind(target?.thread??null,parent,author,avatar,body,Date.now(),viewer,data.ticket,parent,parent),lookup]);
     if(!read.results.length)fail(404,'原留言已删除。');
@@ -174,7 +277,7 @@ async function dispatch(req,env,url){
   if(req.method==='PUT' && pin){
     const message=id(pin[1]),data=await payload(req);
     if(typeof data.pinned!=='boolean')fail(400,'置顶状态无效。');
-    const [,read]=await db.batch(pinStatements(db,viewer,message,data.pinned));
+    const [,read]=await db.batch(pinStatements(db,device,message,data.pinned));
     return pinReceipt(read.results[0]);
   }
   const like=/^messages\/(\d+)\/like$/.exec(path);
@@ -196,6 +299,6 @@ export default {async fetch(req,env){
   let res;
   try{res=req.method==='OPTIONS'?new Response(null,{status:204}):await dispatch(req,env,url);}
   catch(e){if(!e.status)console.error('guestbook: '+e.name);res=json({error:e.status?e.message:'留言服务暂时不可用。'},e.status||503);}
-  if(origin && url.pathname.startsWith(prefix)){res.headers.set('Access-Control-Allow-Origin',origin);res.headers.set('Vary','Origin');res.headers.set('Access-Control-Allow-Methods','GET, POST, PUT, DELETE, OPTIONS');res.headers.set('Access-Control-Allow-Headers','Content-Type, X-Guest-Id');res.headers.set('Access-Control-Max-Age','86400');}
+  if(origin && url.pathname.startsWith(prefix)){res.headers.set('Access-Control-Allow-Origin',origin);res.headers.set('Vary','Origin');res.headers.set('Access-Control-Allow-Methods','GET, POST, PUT, DELETE, OPTIONS');res.headers.set('Access-Control-Allow-Headers','Content-Type, X-Guest-Id, Authorization');res.headers.set('Access-Control-Max-Age','86400');}
   return res;
 }};

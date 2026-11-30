@@ -1,6 +1,7 @@
+import {savePhoto,session as activeAccount} from './account.js';
 import * as THREE from './vendor/three/build/three.module.min.js';
 import {facialControls, portraitCameras, actionCamera, squarePng} from './customizer-portrait.js?v=bd7137f375b1';
-import {mountSavedLooks, readStored, writeStored} from './saved-looks.js?v=00032fc727c1';
+import {mountSavedLooks, readStored, writeStored} from './saved-looks.js?v=16b32bbb493c';
 
 const $ = id => document.getElementById(id);
 const profiles = {
@@ -49,6 +50,12 @@ const gameValue=source?.game||lastDraft.game||(fromCustomizer?originGame:recipe.
 let game=gameValue==='raiders'?'raiders':'spl3';
 const boardURL='./guestbook.html?compose=1'+(location.hash==='#author'?'#author':'');
 $('back').href=boardURL;
+if(from==='account'){
+  const returnTo=new URL(sessionStorage.getItem('ink-avatar-return')||'./index.html',location.href);
+  if(returnTo.origin===location.origin&&returnTo.pathname.startsWith(new URL('./',location.href).pathname))$('back').href=returnTo.href;
+  $('back').lastChild.textContent=' 返回';
+  $('use').textContent='保存账号头像';
+}
 if(fromCustomizer){
   $('back').href=(from==='preview'?'./studio-preview/':'./')+'customizer.html?game='+originGame;
   $('back').lastChild.textContent=' 返回奇迹鱿鱿';
@@ -355,7 +362,7 @@ function installGestures(canvas){
     e.preventDefault();settings.zoom=clamp(settings.zoom*Math.exp(-e.deltaY*.0015),.5,2.5);showModes();scheduleShot();
   },{passive:false});
 }
-function useAvatar(){
+async function useAvatar(){
   if(!ready||saving)return;
   saving=true;actionState();$('feedback').textContent='';
   try{
@@ -368,11 +375,12 @@ function useAvatar(){
       avatar=renderer.domElement.toDataURL('image/png');
     }finally{renderer.setDrawingBufferSize(stageWidth,stageHeight,ratio);present();}
     if(!avatar.startsWith('data:image/png;base64,'))throw Error();
-    localStorage.setItem('ink-board-avatar',avatar);
+    if(from==='account'&&!activeAccount())throw Error('请先登录，再保存账号头像。');
+    await savePhoto(avatar);
     persistDraft();
-    location.replace(boardURL.replace('compose=1','compose=avatar'));
-  }catch{
-    $('feedback').textContent='头像保存失败，请允许浏览器存储后重试。';saving=false;actionState();
+    location.replace(from==='account'?$('back').href:boardURL.replace('compose=1','compose=avatar'));
+  }catch(error){
+    $('feedback').textContent=error.message||'头像保存失败，请重试。';saving=false;actionState();
   }
 }
 $('use').onclick=useAvatar;

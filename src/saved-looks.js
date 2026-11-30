@@ -1,6 +1,7 @@
+import {looksForDevice,changeLook,syncLooks,syncHint} from './account.js';
 import {createLookPreview} from './look-preview.js?v=782b2166f8e1';
 
-const lookKey='ink-saved-looks-v1';
+
 const games={spl3:'喷3',raiders:'涂击队'};
 
 export function readStored(key,storage){
@@ -12,7 +13,7 @@ export function writeStored(key,value){
 }
 
 function savedLooks(){
-  const data=readStored(lookKey);
+  const data=looksForDevice();
   return Array.isArray(data)?data.filter(row=>row && typeof row.id==='string' &&
     typeof row.name==='string' && Object.hasOwn(games,row.game) && row.state &&
     typeof row.state==='object' && !Array.isArray(row.state)):[];
@@ -76,12 +77,13 @@ export function mountSavedLooks(trigger,{current,apply,game,previewAssets,applyL
       const use=button(applyLabel,()=>{dialog.close();apply(row);});
       use.setAttribute('aria-label',applyLabel+' '+row.name);
       const remove=button('删除',()=>{
-        if(writeStored(lookKey,savedLooks().filter(look=>look.id!==row.id))){
+        try {
+          changeLook(row,true);
           const index=rows.indexOf(row);
           draw();(list.children[index]||list.lastElementChild)?.querySelector('button')?.focus();
           if(!list.children.length)field.focus();
-          status.textContent='已删除搭配。';
-        }else status.textContent='无法保存更改，请检查浏览器的存储设置。';
+          status.textContent=syncHint()||'已删除搭配。';
+        }catch {status.textContent='无法保存更改，请检查浏览器的存储设置。';}
       });
       remove.className='looks-remove';
       remove.setAttribute('aria-label','删除 '+row.name);
@@ -94,14 +96,15 @@ export function mountSavedLooks(trigger,{current,apply,game,previewAssets,applyL
     const rows=visibleLooks();
     field.value='';field.placeholder=look?.name||'搭配名称';
     field.disabled=saveButton.disabled=!look;
-    status.textContent='';dialog.showModal();selectPreview(look||rows[0]);draw(rows);close.focus();
+    status.textContent=syncHint();syncLooks().catch(e=>{if(dialog.open)status.textContent=syncHint()||e.message;});dialog.showModal();selectPreview(look||rows[0]);draw(rows);close.focus();
   });
   showCurrent.onclick=()=>selectPreview(current());
   close.onclick=()=>dialog.close();
   dialog.addEventListener('close',()=>{
     if(!dialog.open){preview.stop();trigger.focus({preventScroll:true});}
   });
-  window.addEventListener('storage',event=>{if(event.key===lookKey&&dialog.open)draw();});
+  window.addEventListener('ink-looks',()=>{if(dialog.open){draw();status.textContent=syncHint();}});
+  window.addEventListener('ink-account',()=>{if(dialog.open){draw();selectPreview(current()||null);}});
   form.addEventListener('submit',event=>{
     event.preventDefault();
     const look=current();
@@ -112,10 +115,10 @@ export function mountSavedLooks(trigger,{current,apply,game,previewAssets,applyL
       status.textContent='这套搭配已保存。';return;
     }
     const record={id:crypto.randomUUID(),name,game:look.game,state:{...look.state}};
-    if(!writeStored(lookKey,[record,...rows])){
+    try{changeLook(record);}catch{
       status.textContent='搭配保存失败，请检查浏览器的存储设置。';return;
     }
-    field.value='';status.textContent='搭配已保存。';draw();selectPreview(record);
+    field.value='';status.textContent=syncHint()||'搭配已保存。';draw();selectPreview(record);
   });
   trigger.disabled=false;
 }

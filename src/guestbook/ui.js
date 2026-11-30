@@ -1,4 +1,4 @@
-export function mountBoard(root, {api,avatarURL,store,refresh=true}) {
+export function mountBoard(root, {api,avatarURL,store,profile=()=>null,refresh=true}) {
   const $ = selector => root.querySelector(selector);
   const form=$('.gb-compose'), name=form.elements.nickname, body=form.elements.message;
   const picker=$('.gb-invite'), edit=$('.gb-avatar-edit'), avatarImg=edit.querySelector('img');
@@ -65,7 +65,9 @@ export function mountBoard(root, {api,avatarURL,store,refresh=true}) {
     picker.dataset.open=String(open);
   }
   function syncPhoto() {
-    setAvatar(store.getItem('ink-board-avatar') || '');
+    const user=profile();
+    name.readOnly=!!user;name.value=user?.name||store.getItem('ink-board-name')||'';
+    setAvatar(user?.photo||store.getItem('ink-board-avatar')||'');
     const result=new URL(location.href).searchParams.get('compose');
     if(!result)return;
     if(result==='avatar')status.textContent='头像已更新。';
@@ -78,7 +80,7 @@ export function mountBoard(root, {api,avatarURL,store,refresh=true}) {
     history.replaceState(history.state,'',clean);
   }
   name.value=store.getItem('ink-board-name') || '';
-  name.addEventListener('input',()=>{try {store.setItem('ink-board-name',name.value);} catch {}});
+  name.addEventListener('input',()=>{try {if(!profile())store.setItem('ink-board-name',name.value);} catch {}});
   body.addEventListener('input',rememberDraft);
   let offered=false;
   function offerAvatar(){
@@ -95,12 +97,13 @@ export function mountBoard(root, {api,avatarURL,store,refresh=true}) {
     if(location.hash==='#author')link.href='./avatar-studio.html#author';
     link.addEventListener('click',()=>{
       rememberDraft();
-      try {store.setItem('ink-board-name',name.value);} catch {}
+      try {if(!profile())store.setItem('ink-board-name',name.value);} catch {}
     });
   }
   window.addEventListener('pageshow',syncPhoto);
+  window.addEventListener('ink-account',()=>{syncPhoto();++serial;loading=false;threads.clear();entries=[];render();load();});
   window.addEventListener('storage',event=>{
-    if(event.key==='ink-board-avatar')setAvatar(event.newValue||'');
+    if(event.key==='ink-board-avatar')syncPhoto();
   });
   replyBar.querySelector('button').addEventListener('click',()=>selectTarget(null));
   showTarget();syncPhoto();

@@ -1,4 +1,5 @@
-import {mountBoard} from './ui.js?v=83a45991e0f5';
+import {accountHeaders,session,photoURL} from '../account.js';
+import {mountBoard} from './ui.js?v=6ebd60c3cfd5';
 const base=new URL(document.querySelector('meta[name=guestbook-api]').content,document.baseURI);
 const memory=new Map();
 let store;
@@ -12,13 +13,13 @@ if(!/^[0-9a-f]{32}$/.test(token||'')) {
 async function api(path,method='GET',data) {
   let res, result;
   try {
-    res=await fetch(new URL(path,base),{method,cache:'no-store',headers:{'x-guest-id':token,...(data?{'Content-Type':'application/json'}:{})},body:data?JSON.stringify(data):undefined});
+    res=await fetch(new URL(path,base),{method,cache:'no-store',headers:{'x-guest-id':token,...accountHeaders(),...(data?{'Content-Type':'application/json'}:{})},body:data?JSON.stringify(data):undefined});
     result=await res.json();
   } catch {throw new Error('暂时连不上留言板，请稍后重试。');}
   if(!res.ok)throw new Error(result?.error||'操作未完成，请重试。');
   return result;
 }
-mountBoard(document.getElementById('ink-guestbook'),{api,avatarURL:id=>new URL('avatars/'+id,base).href,store});
+mountBoard(document.getElementById('ink-guestbook'),{api,profile:()=>{const u=session()?.profile;return u?{name:u.name,photo:photoURL(u.avatar)}:null;},avatarURL:id=>new URL('avatars/'+id,base).href,store});
 
 if(location.hash==='#author'){
   const display=document.createElement('p');

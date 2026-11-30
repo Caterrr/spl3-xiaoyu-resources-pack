@@ -1,6 +1,6 @@
 const socialDialog=document.querySelector('#social-dialog');
 let socialTrigger;
-for(const button of document.querySelectorAll('.social-links button')){
+for(const button of document.querySelectorAll('.social-links button[data-platform]')){
   button.addEventListener('click',()=>{
     socialTrigger=button;
     document.querySelector('#social-title').textContent=button.dataset.platform;
