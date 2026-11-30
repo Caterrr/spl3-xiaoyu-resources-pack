@@ -77,8 +77,14 @@ export function applyGearMaterials(dist) {
     version(script, 'customizer-blend.js');
     version(dir + 'customizer.html', script, 'customizer.js');
   }
-  version('avatar-studio.js', catalogPath('customizer'));
-  version('avatar-studio.js', 'customizer-spl3-core.js');
+  version('look-profiles.js', catalogPath('customizer'));
+  version('look-profiles.js', 'customizer-spl3-core.js');
+  version('avatar-studio.js', 'look-profiles.js');
   version('avatar-studio.html', 'avatar-studio.js');
+  version('account-looks.js', 'look-profiles.js');
+  version('account-ui.js', 'account-looks.js');
+  for (const page of ['index', 'about', 'library', 'guestbook', 'customizer', 'avatar-studio', 'studio-preview/index', 'studio-preview/customizer']) {
+    version(page + '.html', 'account-ui.js');
+  }
   for (const section of Object.keys(library)) version('library.html', catalogPath(section));
 }

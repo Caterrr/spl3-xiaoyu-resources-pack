@@ -14,9 +14,13 @@ export function createLookPreview(stage, assetsFor){
   const reset=stage.querySelector('#look-reset'), dice=stage.querySelector('#look-dice');
   const weaponMount=createWeaponMount();
   let renderer, current, bounds, request=0;
+  function setActionState(resetDisabled=true,diceDisabled=true) {
+    if(reset)reset.disabled=resetDisabled;
+    if(dice)dice.disabled=diceDisabled;
+  }
   async function setPose(id, weapon=''){
     const entry=current, ticket=++request;
-    reset.disabled=dice.disabled=true;
+    setActionState();
     weaponMount.clear();
     try {
       const data=await entry.core.loadPreviewPose(id);
@@ -39,16 +43,13 @@ export function createLookPreview(stage, assetsFor){
         status.textContent=loadingFailure('姿势加载失败。');
       }
     }finally{
-      if(ticket===request){
-        dice.disabled=!entry.core.previewPoses.length;
-        reset.disabled=entry.pose===entry.saved.pose&&entry.weapon===entry.saved.weapon;
-      }
+      if(ticket===request)setActionState(entry.pose===entry.saved.pose&&entry.weapon===entry.saved.weapon,!entry.core.previewPoses.length);
     }
   }
-  reset.onclick=()=>{
+  if(reset)reset.onclick=()=>{
     if(current)setPose(current.saved.pose,current.saved.weapon);
   };
-  dice.onclick=()=>{
+  if(dice)dice.onclick=()=>{
     if(!current)return;
     const choices=current.core.previewPoses.filter(p=>p.id!==current.pose);
     if(choices.length)setPose(choices[Math.floor(Math.random()*choices.length)].id);
@@ -77,7 +78,7 @@ export function createLookPreview(stage, assetsFor){
   }
   const resize=new ResizeObserver(draw);
   function releaseModel(){
-    reset.disabled=dice.disabled=true;
+    setActionState();
     weaponMount.clear();
     if(!current)return;
     scene.remove(current.character);current.dispose(current.character);

@@ -85,6 +85,12 @@ export function looksForDevice(){
   for(const {id,op} of pending(s)){if(op.remove)rows.delete(id);else rows.set(id,op.look);}
   return [...rows.values()].reverse();
 }
+export function savedLooks(){
+  const data=looksForDevice();
+  return Array.isArray(data)?data.filter(row=>row && typeof row.id==='string' &&
+    typeof row.name==='string' && ['spl3','raiders'].includes(row.game) && row.state &&
+    typeof row.state==='object' && !Array.isArray(row.state)):[];
+}
 function enqueue(s,id,op){
   localStorage.setItem(pendingPrefix(s)+id,JSON.stringify(op));
 }

@@ -310,6 +310,16 @@ NSO 背景预设|NSO background presets
 已有账号？登录|Already have an account? Sign in
 注册并登录|Sign Up
 账号|Username
+个人中心|Your profile
+账号资料|Account
+复制账号|Copy username
+账号已复制。|Username copied.
+可选中账号名复制。|Select the username to copy it.
+查看密码|Show password
+隐藏密码|Hide password
+请在浏览器的密码管理器中查看已保存的密码。|View saved passwords in your browser's password manager.
+未找到本账号的已保存密码。|No saved password was found for this account.
+正在同步搭配…|Syncing looks…
 密码|Password
 确认密码|Confirm password
 账号可用中文、英文字母或数字。密码可用英文字母或数字。|Usernames can include Chinese characters, letters, or digits. Passwords use letters and digits.
@@ -894,7 +904,6 @@ function translate(source, element) {
 
 function skip(element) {
   return element?.closest('script, style, textarea, [contenteditable], [data-language], .credit-name, .looks-option, .ink-registration-reminder dd') ||
-    (element?.id === 'ink-account-title' && element.closest('dialog').querySelector('form').hidden) ||
     (element?.matches('.looks-preview figcaption span') && !element.parentElement.querySelector('.looks-current').hidden);
 }
 

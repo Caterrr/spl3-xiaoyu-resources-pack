@@ -1,6 +1,6 @@
-import {looksForDevice,changeLook,syncLooks,syncHint} from './account.js?v=52b9739029fc';
+import {savedLooks,changeLook,syncLooks,syncHint} from './account.js?v=ddaa33156f04';
 import {saveLookState} from './look-state.js?v=2325b638f3a0';
-import {createLookPreview} from './look-preview.js?v=8e08e34070f4';
+import {createLookPreview} from './look-preview.js?v=28c2fb0d43c8';
 
 
 const games={spl3:'喷3',raiders:'涂击队'};
@@ -11,13 +11,6 @@ export function readStored(key,storage){
 
 export function writeStored(key,value){
   try{localStorage.setItem(key,JSON.stringify(value));return true;}catch{return false;}
-}
-
-function savedLooks(){
-  const data=looksForDevice();
-  return Array.isArray(data)?data.filter(row=>row && typeof row.id==='string' &&
-    typeof row.name==='string' && Object.hasOwn(games,row.game) && row.state &&
-    typeof row.state==='object' && !Array.isArray(row.state)):[];
 }
 
 function sameState(left,right){

@@ -1,5 +1,5 @@
-import {mountHeadgearControls} from './customizer-headgear-controls.js?v=32fb6e2c749e';
-import {catalogEnglish, interfaceText} from './customizer-language.js?v=29685331791c';
+import {mountHeadgearControls} from './customizer-headgear-controls.js?v=0b4a26bba7ae';
+import {catalogEnglish, interfaceText} from './customizer-language.js?v=a583c0acf0cc';
 import {compatibleWeapon, createWeaponMount, setupWeaponPicker} from './pose-weapons.js?v=83118b594dc1';
 import {loadingFailure} from './loading-failure.js?v=69a02a24ac31';
 import {capturePng, setupExportDialog} from './customizer-png.js?v=39fec9bfe480';
@@ -7,7 +7,7 @@ import * as THREE from './vendor/three/build/three.module.min.js';
 import {OrbitControls} from './vendor/three/examples/jsm/controls/OrbitControls.js';
 import {setupPosePanel} from './customizer-pose-menu.js?v=3cb8be3b02f8';
 import {lookAction} from './look-state.js?v=2325b638f3a0';
-import {mountSavedLooks} from './saved-looks.js?v=b9f30815e6c0';
+import {mountSavedLooks} from './saved-looks.js?v=f442976a9431';
 const gameKey=new URLSearchParams(location.search).get('game')==='spl3'?'spl3':'raiders';
 const gameName=gameKey==='spl3'?'喷3':'涂击队';
 const profiles={raiders:{catalog:'./catalog/raiders/customizer.json?v=afa33936a92f',core:'./customizer-core.js?v=0f3256bafcad'},spl3:{catalog:'./catalog/spl3/customizer.json?v=c662621acc70',core:'./customizer-spl3-core.js?v=16f27aa4a125'}};

@@ -1,35 +1,19 @@
-import {mountHeadgearControls} from './customizer-headgear-controls.js?v=32fb6e2c749e';
+import {loadProfile} from './look-profiles.js?v=cc2393fdd3ea';
+import {mountHeadgearControls} from './customizer-headgear-controls.js?v=0b4a26bba7ae';
 import {setupAvatarBackground} from './avatar-background.js?v=a97a3ea5a0c3';
-import {interfaceText} from './customizer-language.js?v=29685331791c';
+import {interfaceText} from './customizer-language.js?v=a583c0acf0cc';
 import {compatibleWeapon, createWeaponMount, setupWeaponPicker} from './pose-weapons.js?v=83118b594dc1';
 import {loadingFailure} from './loading-failure.js?v=69a02a24ac31';
 import {setupExportDialog} from './customizer-png.js?v=39fec9bfe480';
 import {setupPosePanel} from './customizer-pose-menu.js?v=3cb8be3b02f8';
-import {savePhoto,session as activeAccount} from './account.js?v=52b9739029fc';
+import {savePhoto,session as activeAccount} from './account.js?v=ddaa33156f04';
 import * as THREE from './vendor/three/build/three.module.min.js';
 import {facialControls, portraitCameras, actionCamera, squarePng} from './customizer-portrait.js?v=b949bda0fc74';
 import {lookAction} from './look-state.js?v=2325b638f3a0';
-import {mountSavedLooks, readStored, writeStored} from './saved-looks.js?v=b9f30815e6c0';
+import {mountSavedLooks, readStored, writeStored} from './saved-looks.js?v=f442976a9431';
 
 const $ = id => document.getElementById(id);
 const headgearControls=mountHeadgearControls($('outfits'),$('headgear-style'),value=>change({headgearAdjustment:value}));
-const profiles = {
-  spl3:{core:'./customizer-spl3-core.js?v=16f27aa4a125',catalog:'./catalog/spl3/customizer.json?v=c662621acc70'},
-  raiders:{core:'./customizer-core.js?v=0f3256bafcad',catalog:'./catalog/raiders/customizer.json?v=afa33936a92f'}
-};
-const catalogs=new Map();
-function loadProfile(game){
-  if(!catalogs.has(game)){
-    const profile=profiles[game];
-    const pending=Promise.all([
-      import(profile.core),
-      fetch(profile.catalog).then(response=>{if(!response.ok)throw Error();return response.json();})
-    ]).then(([core,data])=>({core,catalog:core.expandCatalog?core.expandCatalog(data):data}))
-      .catch(error=>{catalogs.delete(game);throw error;});
-    catalogs.set(game,pending);
-  }
-  return catalogs.get(game);
-}
 const cameraModes=new Set(['head','bust','free']);
 const faceNames=['neutral','smile','pout','brow'];
 const defaults={yaw:0,pitch:0,zoom:1,panX:0,panY:0};

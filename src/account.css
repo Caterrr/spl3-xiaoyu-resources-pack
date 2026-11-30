@@ -12,10 +12,41 @@ button.ink-user-button,.social-links>button.ink-user-button{display:inline-grid;
 .ink-account-dialog label{display:grid;gap:4px;font-size:14px;color:#ddd}
 .ink-account-dialog button,.ink-account-dialog a{cursor:pointer;font:inherit}
 .ink-account-dialog input{box-sizing:border-box;width:100%;height:44px;border:1px solid #565656;border-radius:8px;background:#292929;color:white;font:inherit;padding:0 12px}
-.ink-account-dialog .ink-primary{display:grid;place-items:center;min-height:44px;color:#151515;background:#ff6a2d;border:0;border-radius:8px;font-weight:700;text-decoration:none}
+.ink-account-dialog .ink-primary{display:grid;place-items:center;min-height:44px;padding:8px 16px;color:#151515;background:#ff6a2d;border:0;border-radius:999px;font-weight:700;text-decoration:none}
 .ink-account-dialog .ink-switch,.ink-account-dialog .ink-logout,.ink-account-dialog .ink-dismiss{background:none;border:0;color:#ddd;min-height:40px;padding:4px 8px}
-.ink-account-dialog .ink-dismiss{font-size:24px;min-width:40px}
-.ink-account-dialog .ink-profile-photo{width:76px;height:76px;border-radius:50%;justify-self:center;margin-bottom:6px}
+.ink-account-dialog .ink-dismiss{font-size:24px;min-width:44px;min-height:44px;border-radius:999px}
+.ink-account-dialog .ink-profile-photo{width:48px;height:48px;border-radius:50%;object-fit:cover;background:#313131}
+.ink-account-identity{display:flex;min-width:0;align-items:center;gap:12px}
+.ink-account-signed-in{width:min(630px,calc(100% - 28px))}
+.ink-profile-tabs{display:grid;grid-template-columns:1fr 1fr;gap:3px;margin-bottom:14px;padding:4px;border-radius:12px;background:#252525}
+.ink-profile-tabs button{min-height:44px;padding:6px 8px;border:0;border-radius:8px;background:none;color:#ccc}
+.ink-profile-tabs button[aria-selected=true]{background:#f3f2ef;color:#151515;font-weight:650}
+.ink-profile-pages{min-height:230px}
+#ink-panel-account{display:flex;flex-direction:column;min-height:230px}
+.ink-account-details{margin:0;padding:0 12px;border:1px solid #404040;border-radius:12px;background:#222}
+.ink-account-details>div{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;min-height:58px;padding-block:5px}
+.ink-account-details>div+div{border-top:1px solid #404040}
+.ink-account-details dt{color:#bbb;font-size:14px}
+.ink-account-details dd{margin:0;min-width:0}
+.ink-account-name,.ink-saved-password{overflow-wrap:anywhere;user-select:text}
+.ink-saved-password{font-variant-numeric:tabular-nums}
+.ink-account-dialog :is(.ink-copy-name,.ink-view-password,.ink-login-reveal){min-height:44px;padding:4px 10px;border:0;border-radius:8px;color:#eee;background:#292929;font-size:14px}
+.ink-login-password{display:flex;align-items:end;gap:8px}
+.ink-login-password label{min-width:0;flex:1}
+.ink-profile-actions-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:auto;padding-top:2px}
+.ink-credential-status:empty{display:none}
+.ink-looks-layout{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,4fr);align-items:stretch;gap:12px}
+.ink-look-stage{position:relative;display:grid;place-items:center;min-height:230px;overflow:hidden;border-radius:12px;background:#141414}
+.ink-look-stage canvas{position:absolute;inset:0;width:100%;height:100%}
+.ink-look-stage p{padding:12px;text-align:center}
+.ink-look-stage p:empty{display:none}
+.ink-look-list{max-height:230px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:0 2px 0 0;margin:0;list-style:none}
+.ink-look-list li+li{margin-top:6px}
+.ink-look-list button{display:grid;justify-items:start;gap:2px;width:100%;min-height:51px;padding:8px 11px;border:1px solid transparent;border-radius:9px;background:#252525;color:#f5f4f2;text-align:start;overflow-wrap:anywhere}
+.ink-look-list small{font-size:12px;color:#bbb}
+.ink-look-list button[aria-pressed=true]{border-color:#ff6a2d;background:#33241e;color:#ff9b72}
+.ink-account-dialog .ink-looks-empty{display:grid;place-items:center;min-height:200px;padding:16px;text-align:center}
+.ink-account-dialog button:disabled{opacity:.48;cursor:default}
 .ink-account-dialog p{margin:0;color:#bbb;font-size:13px;line-height:1.5}
 .ink-account-dialog .ink-account-status:not(:empty){margin-top:12px;color:#ffad87}
 .ink-registration-reminder dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 12px;margin:18px 0}
@@ -23,4 +54,24 @@ button.ink-user-button,.social-links>button.ink-user-button{display:inline-grid;
 .ink-registration-reminder dd{margin:0;overflow-wrap:anywhere;user-select:all}
 .ink-reminder-actions{display:grid;grid-template-columns:1fr 1.4fr;gap:8px}
 .ink-reminder-actions .ink-switch{border:1px solid #555;border-radius:8px}
+@media(hover:hover){
+  .ink-account-dialog .ink-primary:hover{background:#ff8856}
+  .ink-account-dialog :is(.ink-dismiss,.ink-copy-name,.ink-view-password,.ink-login-reveal,.ink-logout):hover{background:#333}
+  .ink-look-list button:not([aria-pressed=true]):hover{background:#303030}
+}
+@media(prefers-reduced-motion:no-preference){
+  .ink-account-dialog[open]{animation:ink-profile-enter .2s ease-out}
+  .ink-account-dialog[open]::backdrop{animation:ink-profile-fade .18s ease-out}
+  .ink-profile-pages section:not([hidden]){animation:ink-profile-fade .18s ease-out}
+  .ink-account-dialog :is(button,a){transition:background-color .15s,color .15s,border-color .15s}
+}
+@keyframes ink-profile-enter{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+@keyframes ink-profile-fade{from{opacity:0}to{opacity:1}}
+@media(max-width:480px){
+  .ink-account-dialog{padding:16px}
+  .ink-account-details>div{gap:8px}
+  .ink-looks-layout{grid-template-columns:1fr;gap:8px}
+  .ink-look-stage{min-height:clamp(140px,31dvh,210px)}
+  .ink-look-list{max-height:154px}
+}
 @media(max-width:520px){.studio-bar:has(.ink-profile-actions){grid-template-columns:auto minmax(0,1fr) auto}.studio-bar:has(.ink-profile-actions) h1{min-width:0}.ink-profile-actions{gap:0}.ink-user-button img{width:32px;height:32px}}
