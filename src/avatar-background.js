@@ -5,7 +5,7 @@ const photoKey = 'ink-avatar-background-photo';
 const size = 1024;
 const colorPattern = /^#[a-f\d]{6}$/i;
 const modes = new Set(['solid','gradient','dots','photo']);
-const directions = ['diagonal','vertical','horizontal'];
+const legacyAngles = {diagonal:135,vertical:180,horizontal:90};
 const gradientPresets = [
   ['杏桃','#ffd0b5','#f082a9'],
   ['雾蓝','#bce9fa','#5c8adb'],
@@ -15,7 +15,7 @@ const gradientPresets = [
 const defaults = {
   type:'solid',
   solid:'#eee9df',
-  gradient:{first:gradientPresets[0][1],second:gradientPresets[0][2],direction:'diagonal'},
+  gradient:{first:gradientPresets[0][1],second:gradientPresets[0][2],angle:135},
   dots:{first:'#fff1df',second:'#f1839d',size:36,density:11},
   photo:{zoom:100,x:50,y:50,source:'preset',preset:null}
 };
@@ -39,6 +39,8 @@ export function setupAvatarBackground(colors, chooseSwatch, getGame, onChange) {
   const photoSources = document.querySelectorAll('[data-photo-source]');
   const photoPanels = document.querySelectorAll('[data-photo-panel]');
   const presetButtons = new Map();
+  const dial = el('gradient-dial');
+  const angleControl = el('gradient-direction');
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = size;
   const ctx = canvas.getContext('2d');
@@ -53,9 +55,11 @@ export function setupAvatarBackground(colors, chooseSwatch, getGame, onChange) {
     const {type,solid,gradient,dots} = settings;
     ctx.fillStyle = solid;
     if (type==='gradient') {
-      const endX=gradient.direction==='vertical'?0:size;
-      const endY=gradient.direction==='horizontal'?0:size;
-      const fill=ctx.createLinearGradient(0,0,endX,endY);
+      const radians=gradient.angle*Math.PI/180;
+      const x=Math.sin(radians), y=-Math.cos(radians);
+      const center=size/2;
+      const extent=center*(Math.abs(x)+Math.abs(y));
+      const fill=ctx.createLinearGradient(center-x*extent,center-y*extent,center+x*extent,center+y*extent);
       fill.addColorStop(0,gradient.first);
       fill.addColorStop(1,gradient.second);
       ctx.fillStyle=fill;
@@ -96,7 +100,11 @@ export function setupAvatarBackground(colors, chooseSwatch, getGame, onChange) {
     for (const [button,[first,second]] of presetButtons) {
       button.setAttribute('aria-pressed',String(settings.gradient.first===first&&settings.gradient.second===second));
     }
-    el('gradient-direction').value=settings.gradient.direction;
+    const angle=settings.gradient.angle;
+    angleControl.value=angle;
+    angleControl.setAttribute('aria-valuetext',angle+'°');
+    dial.style.setProperty('--dial-angle',angle+'deg');
+    el('gradient-direction-value').value=angle+'°';
     el('dot-size').value=settings.dots.size;
     el('dot-density').value=settings.dots.density;
     for(const control of photoSources)control.setAttribute('aria-pressed',String(control.dataset.photoSource===settings.photo.source));
@@ -128,7 +136,8 @@ export function setupAvatarBackground(colors, chooseSwatch, getGame, onChange) {
       gradient:{
         first:color(saved?.gradient?.first,defaults.gradient.first),
         second:color(saved?.gradient?.second,defaults.gradient.second),
-        direction:directions.includes(saved?.gradient?.direction)?saved.gradient.direction:'diagonal'
+        angle:Math.round(numeric(saved?.gradient?.angle,0,359,
+          Object.hasOwn(legacyAngles,saved?.gradient?.direction)?legacyAngles[saved.gradient.direction]:defaults.gradient.angle))
       },
       dots:{
         first:color(saved?.dots?.first,defaults.dots.first),
@@ -215,7 +224,29 @@ export function setupAvatarBackground(colors, chooseSwatch, getGame, onChange) {
     else settings[section]=control.value;
     update();
   };
-  el('gradient-direction').onchange=event=>{settings.gradient.direction=event.target.value;update();};
+  function setAngle(angle) {
+    if(angle===settings.gradient.angle)return;
+    settings.gradient.angle=angle;
+    update();
+  }
+  function angleFromPointer(event) {
+    const bounds=dial.getBoundingClientRect();
+    const x=event.clientX-bounds.left-bounds.width/2;
+    const y=event.clientY-bounds.top-bounds.height/2;
+    if(Math.hypot(x,y)<5)return;
+    const degrees=Math.atan2(x,-y)*180/Math.PI;
+    setAngle((Math.round(degrees)+360)%360);
+  }
+  angleControl.oninput=()=>setAngle(angleControl.valueAsNumber);
+  dial.addEventListener('pointerdown',event=>{
+    if(event.button!==0||!event.isPrimary)return;
+    angleControl.focus({preventScroll:true});
+    dial.setPointerCapture(event.pointerId);
+    angleFromPointer(event);
+  });
+  dial.addEventListener('pointermove',event=>{
+    if(dial.hasPointerCapture(event.pointerId))angleFromPointer(event);
+  });
   el('dot-size').oninput=event=>{settings.dots.size=event.target.valueAsNumber;update();};
   el('dot-density').oninput=event=>{settings.dots.density=event.target.valueAsNumber;update();};
   for (const key of ['zoom','x','y']) el('avatar-photo-'+key).oninput=event=>{

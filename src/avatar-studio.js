@@ -1,4 +1,4 @@
-import {setupAvatarBackground} from './avatar-background.js?v=fb4b06fbec3d';
+import {setupAvatarBackground} from './avatar-background.js?v=a97a3ea5a0c3';
 import {interfaceText} from './customizer-language.js?v=f0f42ea380e1';
 import {compatibleWeapon, createWeaponMount, setupWeaponPicker} from './pose-weapons.js?v=5994122acda9';
 import {loadingFailure} from './loading-failure.js?v=69a02a24ac31';
@@ -28,7 +28,7 @@ function loadProfile(game){
   }
   return catalogs.get(game);
 }
-const modeNames={head:'正脸',bust:'半身',free:'自由'};
+const cameraModes=new Set(['head','bust','free']);
 const faceNames=['neutral','smile','pout','brow'];
 const defaults={yaw:0,pitch:0,zoom:1,panX:0,panY:0};
 const paperColors=[['米白','#eee9df'],['天蓝','#99cbea'],['浅粉','#e8b3c1'],['薄荷','#b5d9c3'],['白色','#ffffff'],['炭黑','#252525']];
@@ -88,7 +88,7 @@ function persistDraft(){
   writeStored(projectKey,draft);
 }
 function frameFromDraft(draft){
-  mode=Object.hasOwn(modeNames,draft.mode)?draft.mode:'head';
+  mode=cameraModes.has(draft.mode)?draft.mode:'head';
   face=faceNames.includes(draft.face)?draft.face:(faceNames[recipe.face]||'neutral');
   pose=draft.pose||'stand';
   weapon=compatibleWeapon(pose,draft.weapon);
@@ -148,7 +148,6 @@ function showModes(){
     if(mode==='free')renderer.domElement.setAttribute('aria-describedby','pan-help');
     else renderer.domElement.removeAttribute('aria-describedby');
   }
-  $('shot-label').textContent=modeNames[mode]+' · 1:1';
   for(const id of ['yaw','pitch','zoom']){
     $(id).value=settings[id];
     document.querySelector('output[for="'+id+'"]').value=id==='zoom'?Math.round(settings.zoom*100)+'%':settings[id]+'°';

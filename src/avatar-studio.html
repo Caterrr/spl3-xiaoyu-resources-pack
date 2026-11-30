@@ -7,7 +7,7 @@
 <title>捏头像 · 奇迹鱿鱿</title>
 <link rel="icon" href="./assets/site-icon.ico">
 <link rel="stylesheet" href="./typography.css?v=a554d1e98007">
-<link rel="stylesheet" href="./avatar-studio.css?v=51f60b55ea33">
+<link rel="stylesheet" href="./avatar-studio.css?v=885bf9f6b3e6">
 <link rel="stylesheet" href="./pose-grid.css?v=b0f374ec97a9">
 <link rel="stylesheet" href="./saved-looks.css?v=eee8188291b1">
 <link rel="stylesheet" href="./customizer-credit.css?v=3aa8bdca283d">
@@ -36,7 +36,6 @@
         <div id="loading"><span id="load-text" role="status">正在加载角色…</span><button id="retry" type="button" hidden>重试</button></div>
       </div>
       <div class="view-foot">
-        <span id="shot-label">正脸 · 1:1</span>
         <div class="view-actions">
           <button id="use" class="primary" type="button" disabled>用于头像</button>
         </div>
@@ -62,7 +61,7 @@
             <label>俯仰<input type="range" id="pitch" min="-75" max="75"><output for="pitch"></output></label>
             <label>缩放<input type="range" id="zoom" min="0.5" max="2.5" step=".01"><output for="zoom"></output></label>
           </div>
-          <div class="fine"><span id="pan-help">拖动画面移动角色，方向键可微调。</span></div>
+          <span id="pan-help" hidden>拖动画面移动角色，方向键可微调。</span>
         </div>
       </div>
       <div class="panel" id="actor" hidden>
@@ -98,7 +97,14 @@
             <label>起始色<input type="color" data-paper-color="gradient.first"></label>
             <label>结束色<input type="color" data-paper-color="gradient.second"></label>
           </div>
-          <label class="stack">渐变方向<select id="gradient-direction"><option value="diagonal">斜向</option><option value="vertical">垂直</option><option value="horizontal">水平</option></select></label>
+          <div class="gradient-direction">
+            <label for="gradient-direction">渐变方向</label>
+            <div class="gradient-dial" id="gradient-dial">
+              <input type="range" id="gradient-direction" min="0" max="359" value="135" aria-valuetext="135°">
+              <span class="gradient-needle" aria-hidden="true"></span>
+            </div>
+            <output id="gradient-direction-value" for="gradient-direction" aria-hidden="true">135°</output>
+          </div>
         </div>
         <div class="paper-controls" data-paper-controls="dots" hidden>
           <div class="colors">
@@ -175,6 +181,6 @@
   document.body.append(credit);
 })();
 </script>
-<script type="module" src="./avatar-studio.js?v=12df829d73c0"></script>
+<script type="module" src="./avatar-studio.js?v=b8063bf99b93"></script>
 </body>
 </html>
