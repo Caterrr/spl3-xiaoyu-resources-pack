@@ -1,10 +1,20 @@
 import {loadingFailure} from './loading-failure.js?v=69a02a24ac31';
 const socialDialog=document.querySelector('#social-dialog');
 let socialTrigger;
-for(const button of document.querySelectorAll('.social-links button[data-platform]')){
-  button.addEventListener('click',()=>{
+for(const button of document.querySelectorAll('.social-links [data-platform]')){
+  button.addEventListener('click',event=>{
+    const profile=button instanceof HTMLAnchorElement ? button : null;
+    if(profile && (matchMedia('(pointer:coarse)').matches || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey))return;
+    if(profile)event.preventDefault();
     socialTrigger=button;
-    document.querySelector('#social-title').textContent=button.dataset.platform;
+    const heading=document.querySelector('#social-title');
+    heading.textContent=button.dataset.platform;
+    if(profile){
+      const link=document.createElement('a');
+      link.href=profile.href;link.target='_blank';link.rel='noopener noreferrer';
+      link.textContent='@cater_';
+      heading.append(' · ',link);
+    }
     const image=document.querySelector('#social-qr-image');
     const frame=document.querySelector('#social-qr-frame');
     const status=document.querySelector('#social-pending');
@@ -13,10 +23,10 @@ for(const button of document.querySelectorAll('.social-links button[data-platfor
     status.hidden=false;
     status.textContent=source?'加载中':'二维码待添加';
     if(source){
-      image.alt=button.dataset.platform+'二维码原图';
-      frame.href=source;
-      frame.setAttribute('aria-label','查看'+button.dataset.platform+'完整原图，在新标签页打开');
-      frame.title='查看原图';
+      image.alt=profile?'Instagram QR · @cater_':button.dataset.platform+'二维码原图';
+      frame.href=profile?.href||source;
+      frame.setAttribute('aria-label',profile?profile.getAttribute('aria-label'):'查看'+button.dataset.platform+'完整原图，在新标签页打开');
+      frame.title=profile?profile.title:'查看原图';
       image.onload=()=>{
         frame.hidden=false;
         status.hidden=true;
