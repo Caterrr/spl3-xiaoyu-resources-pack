@@ -57,6 +57,7 @@
 #ink-guestbook .gb-studio-link {flex:none;display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:0 13px;border-radius:99px;background:var(--gb-accent);color:#151515;font-weight:700;text-decoration:none}
 @media(prefers-reduced-motion:reduce){#ink-guestbook .gb-invite,#ink-guestbook .gb-invite-line{transition:none;transform:none}}
 #ink-guestbook .gb-list-feedback:not(:empty) {margin:18px 0}
+#ink-guestbook .gb-page-sentinel {height:1px;pointer-events:none}
 #ink-guestbook .gb-more {display:block;margin:12px auto}
 @media (max-width:480px) {
   #ink-guestbook {width:calc(100% - 24px)}

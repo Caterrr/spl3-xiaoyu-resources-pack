@@ -30,7 +30,7 @@ button.ink-user-button,.social-links>button.ink-user-button{display:inline-grid;
 .ink-account-details dd{margin:0;min-width:0}
 .ink-account-name,.ink-saved-password{overflow-wrap:anywhere;user-select:text}
 .ink-saved-password{font-variant-numeric:tabular-nums}
-.ink-account-dialog :is(.ink-copy-name,.ink-view-password,.ink-login-reveal){min-height:44px;padding:4px 10px;border:0;border-radius:8px;color:#eee;background:#292929;font-size:14px}
+.ink-account-dialog :is(.ink-copy-name,.ink-login-reveal){min-height:44px;padding:4px 10px;border:0;border-radius:8px;color:#eee;background:#292929;font-size:14px}
 .ink-login-password{display:flex;align-items:end;gap:8px}
 .ink-login-password label{min-width:0;flex:1}
 .ink-profile-actions-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:auto;padding-top:2px}
@@ -56,7 +56,7 @@ button.ink-user-button,.social-links>button.ink-user-button{display:inline-grid;
 .ink-reminder-actions .ink-switch{border:1px solid #555;border-radius:8px}
 @media(hover:hover){
   .ink-account-dialog .ink-primary:hover{background:#ff8856}
-  .ink-account-dialog :is(.ink-dismiss,.ink-copy-name,.ink-view-password,.ink-login-reveal,.ink-logout):hover{background:#333}
+  .ink-account-dialog :is(.ink-dismiss,.ink-copy-name,.ink-login-reveal,.ink-logout):hover{background:#333}
   .ink-look-list button:not([aria-pressed=true]):hover{background:#303030}
 }
 @media(prefers-reduced-motion:no-preference){

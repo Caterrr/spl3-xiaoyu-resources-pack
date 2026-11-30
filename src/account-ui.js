@@ -32,7 +32,7 @@ dialog.innerHTML=`<header>
     <section id="ink-panel-account" role="tabpanel" aria-labelledby="ink-tab-account">
       <dl class="ink-account-details">
         <div><dt>账号</dt><dd class="ink-account-name" data-user-name></dd><dd><button type="button" class="ink-copy-name">复制账号</button></dd></div>
-        <div><dt>密码</dt><dd class="ink-saved-password" data-user-name>••••••••</dd><dd><button type="button" class="ink-view-password" aria-pressed="false">查看密码</button></dd></div>
+        <div><dt>密码</dt><dd class="ink-saved-password" data-user-name>—</dd></div>
       </dl>
       <p class="ink-credential-status" role="status"></p>
       <div class="ink-profile-actions-row">
@@ -61,22 +61,18 @@ reminder.innerHTML=`<header><h2 id="ink-reminder-title">请保存账号和密码
 <div class="ink-reminder-actions"><button type="button" class="ink-switch">返回修改</button><button type="button" class="ink-primary">已记住，注册</button></div>`;
 document.body.append(reminder);
 const $=q=>dialog.querySelector(q),form=$('form'),info=$('.ink-account-status'),profilePanel=$('.ink-profile');
-const fallback=defaultPhoto(),credentialInfo=$('.ink-credential-status'),reveal=$('.ink-view-password');
+const fallback=defaultPhoto(),credentialInfo=$('.ink-credential-status');
 const savedPassword=$('.ink-saved-password'),loginReveal=$('.ink-login-reveal');
 const tabs=[...$('.ink-profile-tabs').children];
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const avatarStudio=new URL('./avatar-studio.html?from=account',import.meta.url);
 $('.ink-change-avatar').href=avatarStudio.href;
-const masked='••••••••';
 let register=false,busy=false,accountId,activeTab=0,lookView,loadingLooks=false,lookError='',passwordRequest,closeAnimation;
 
-function hidePassword(){
+function clearPassword(){
   passwordRequest?.abort();
   passwordRequest=undefined;
-  savedPassword.textContent=masked;
-  reveal.textContent='查看密码';
-  reveal.setAttribute('aria-pressed','false');
-  reveal.removeAttribute('aria-busy');
+  savedPassword.textContent='—';
   credentialInfo.textContent='';
 }
 function showLoginPassword(show){
@@ -103,7 +99,6 @@ async function drawLooks(){
 }
 function activateTab(index){
   activeTab=index;
-  hidePassword();
   tabs.forEach((tab,i)=>{
     tab.setAttribute('aria-selected',String(i===index));
     tab.tabIndex=i===index?0:-1;
@@ -124,7 +119,7 @@ tabs.forEach((tab,i)=>{
 function draw(){
   const user=session()?.profile;
   if(user&&reminder.open)reminder.close();
-  if(accountId!==user?.id){accountId=user?.id;activateTab(0);}
+  if(accountId!==user?.id){accountId=user?.id;clearPassword();activateTab(0);}
   icon.src=user?photoURL(user.avatar):localStorage.getItem('ink-board-avatar')||fallback;
   trigger.setAttribute('aria-label',user?'账号：'+user.name:'登录或注册账号');trigger.title=trigger.getAttribute('aria-label');
   $('#ink-account-title').textContent=user?'个人中心':register?'注册账号':'登录';
@@ -153,18 +148,19 @@ function refreshLooks(){
   });
 }
 trigger.onclick=()=>{
-  register=false;info.textContent='';form.reset();showLoginPassword(false);activateTab(0);draw();
+  register=false;info.textContent='';form.reset();showLoginPassword(false);clearPassword();activateTab(0);draw();
   dialog.showModal();
   if(!session())form.username.focus();
   else {
     tabs[0].focus();
+    readSavedPassword();
     refreshProfile().catch(e=>{if(dialog.open)info.textContent=e.message;});
     refreshLooks();
   }
 };
 function closeProfile(){
   if(!dialog.open||dialog.dataset.closing)return;
-  hidePassword();
+  clearPassword();
   if(reducedMotion.matches){dialog.close();return;}
   dialog.dataset.closing='true';
   const animation=closeAnimation=dialog.animate([{opacity:1,transform:'translateY(0)'},{opacity:0,transform:'translateY(4px)'}],{duration:140,easing:'ease-in',fill:'forwards'});
@@ -185,9 +181,7 @@ $('.ink-copy-name').onclick=async()=>{
   try{await navigator.clipboard.writeText(user.name);credentialInfo.textContent='账号已复制。';}
   catch{credentialInfo.textContent='可选中账号名复制。';}
 };
-reveal.onclick=async()=>{
-  if(reveal.getAttribute('aria-pressed')==='true'){hidePassword();return;}
-  if(passwordRequest)return;
+async function readSavedPassword(){
   const current=session();
   if(!current)return;
   if(!canUseSavedPasswords()){
@@ -196,26 +190,21 @@ reveal.onclick=async()=>{
   }
   credentialInfo.textContent='';
   const request=passwordRequest=new AbortController();
-  reveal.setAttribute('aria-busy','true');
+
   try{
     const stored=await navigator.credentials.get({password:true,mediation:'required',signal:request.signal});
-    if(passwordRequest!==request||!dialog.open||activeTab!==0||session()?.token!==current.token||document.hidden)return;
+    if(passwordRequest!==request||!dialog.open||session()?.token!==current.token)return;
     if(!stored?.password||stored.id?.toLowerCase()!==current.profile.name.toLowerCase()){
       credentialInfo.textContent='未找到本账号的已保存密码。';
       return;
     }
     savedPassword.textContent=stored.password;
-    reveal.setAttribute('aria-pressed','true');
-    reveal.textContent='隐藏密码';
   }catch{
     if(passwordRequest===request)credentialInfo.textContent='请在浏览器的密码管理器中查看已保存的密码。';
   }finally{
-    if(passwordRequest===request){passwordRequest=undefined;reveal.removeAttribute('aria-busy');}
+    if(passwordRequest===request)passwordRequest=undefined;
   }
-};
-document.addEventListener('visibilitychange',()=>{
-  if(document.hidden&&reveal.getAttribute('aria-pressed')==='true')hidePassword();
-});
+}
 
 async function signIn(name,password,createAccount){
   await authenticate(name,password,createAccount);
@@ -260,7 +249,7 @@ dialog.addEventListener('close',()=>{
   closeAnimation?.cancel();closeAnimation=undefined;
   delete dialog.dataset.closing;
   if(reminder.open)reminder.close();
-  hidePassword();lookView?.stop();form.reset();showLoginPassword(false);
+  clearPassword();lookView?.stop();form.reset();showLoginPassword(false);
   trigger.focus({preventScroll:true});
 });
 window.addEventListener('ink-account',draw);

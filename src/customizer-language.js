@@ -465,7 +465,7 @@ NSO 背景预设|NSO background presets
 怎么称呼你？|What should we call you?
 想说点什么？|What would you like to say?
 昵称|Nickname
-更多留言|Load More
+正在加载留言…|Loading messages…
 最新留言|Latest Messages
 留言内容|Message
 请填写内容|Enter a message

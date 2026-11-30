@@ -3,7 +3,7 @@ export function mountBoard(root, {api,avatarURL,store,profile=()=>null,refresh=t
   const $ = selector => root.querySelector(selector);
   const form=$('.gb-compose'), name=form.elements.nickname, body=form.elements.message;
   const picker=$('.gb-invite'), edit=$('.gb-avatar-edit'), avatarImg=edit.querySelector('img');
-  const status=$('.gb-feedback'), feed=$('.gb-stream'), listStatus=$('.gb-list-feedback'), more=$('.gb-more');
+  const status=$('.gb-feedback'), feed=$('.gb-stream'), listStatus=$('.gb-list-feedback'), sentinel=$('.gb-page-sentinel');
   const replyBar=$('.gb-replying'), studio=$('.gb-studio-link'), send=$('.gb-send');
   const random=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('');
   const read=(key,fallback)=>{try { return JSON.parse(store.getItem(key)) ?? fallback; } catch {return fallback;}};
@@ -11,6 +11,8 @@ export function mountBoard(root, {api,avatarURL,store,profile=()=>null,refresh=t
   let drafts=read('ink-board-drafts',{}), target=read('ink-board-target',null);
   let avatar=store.getItem('ink-board-avatar') || '', busy=false, loading=false;
   let entries=[], next=null, serial=0, syncVersion=0;
+  let appendBlocked=false;
+  const loadedCursors=new Set();
   const threads=new Map(), threadErrors=new Set(), likeBusy=new Set();
   let confirming=null, removing=null, pinBusy=false;
   const make=(tag,cls,value)=>{const node=document.createElement(tag);if(cls)node.className=cls;if(value!=null)node.textContent=value;return node;};
@@ -102,7 +104,10 @@ export function mountBoard(root, {api,avatarURL,store,profile=()=>null,refresh=t
     });
   }
   window.addEventListener('pageshow',syncPhoto);
-  window.addEventListener('ink-account',()=>{syncPhoto();++serial;loading=false;threads.clear();entries=[];render();load();});
+  window.addEventListener('ink-account',()=>{
+    syncPhoto();++serial;loading=false;next=null;appendBlocked=false;loadedCursors.clear();
+    threads.clear();threadErrors.clear();entries=[];render();load();
+  });
   window.addEventListener('storage',event=>{
     if(event.key==='ink-board-avatar')syncPhoto();
   });
@@ -118,7 +123,7 @@ export function mountBoard(root, {api,avatarURL,store,profile=()=>null,refresh=t
     removing=row.id;++syncVersion;render();
     try {
       await api('messages/'+row.id,'DELETE');
-      ++serial;loading=false;more.disabled=false;
+      ++serial;loading=false;
       if(target?.id===row.id)selectTarget(null,false);
       if(row.thread){
         const root=entries.find(item=>item.id===row.thread);
@@ -149,7 +154,7 @@ export function mountBoard(root, {api,avatarURL,store,profile=()=>null,refresh=t
       pinBusy=true;button.disabled=true;++syncVersion;
       try {
         const result=await api('messages/'+row.id+'/pin','PUT',{pinned:!pinned});
-        ++serial;loading=false;more.disabled=false;
+        ++serial;loading=false;
         const current=entries.find(item=>item.id===row.id);
         if(current){
           current.pinOrder=result.pinOrder;
@@ -222,9 +227,13 @@ export function mountBoard(root, {api,avatarURL,store,profile=()=>null,refresh=t
     }
     return el;
   }
-  function render() {
+  function render(previous) {
+    if(previous?.length&&previous.every((row,index)=>row===entries[index])){
+      feed.append(...entries.slice(previous.length).map(row=>article(row)));
+      return;
+    }
     const old=document.activeElement, ref=old?.closest?.('[data-id]')?.dataset.id, action=old?.dataset.action;
-    feed.replaceChildren(...entries.map(row=>article(row)));more.hidden=!next;
+    feed.replaceChildren(...entries.map(row=>article(row)));
     if(ref && action)feed.querySelector('[data-id="'+ref+'"] [data-action="'+action+'"]')?.focus({preventScroll:true});
   }
   async function loadThread(id){
@@ -240,28 +249,39 @@ export function mountBoard(root, {api,avatarURL,store,profile=()=>null,refresh=t
     return [...items.values()];
   }
   async function load(append=false,quiet=false,refreshThreads=false) {
-    if(loading && (append||quiet))return;
-    const run=++serial, version=syncVersion;loading=true;more.disabled=true;
+    if((append&&!next)||(loading&&(append||quiet)))return;
+    const run=++serial, version=syncVersion, cursor=append?String(next):null;
+    loading=true;
+    if(!quiet)listStatus.textContent='正在加载留言…';
     try {
-      const page=await api('messages'+(append&&next?'?cursor='+next:''));
+      const page=await api('messages'+(cursor?'?cursor='+encodeURIComponent(cursor):''));
       if(run!==serial || (quiet && (version!==syncVersion || likeBusy.size || pinBusy || busy)))return;
+      if(cursor&&page.next&&(String(page.next)===cursor||loadedCursors.has(String(page.next))))throw Error('留言分页加载失败。');
       if(quiet && entries.length) {
+        const visited=new Set();
         while(page.next && page.items.length<entries.length) {
-          const extra=await api('messages?cursor='+page.next);
+          const key=String(page.next);
+          if(visited.has(key))throw Error('留言分页加载失败。');
+          visited.add(key);
+          const extra=await api('messages?cursor='+encodeURIComponent(key));
+          if(run!==serial || version!==syncVersion || likeBusy.size || pinBusy || busy)return;
           page.items.push(...extra.items);page.next=extra.next;
         }
-        if(run!==serial || version!==syncVersion || likeBusy.size || pinBusy || busy)return;
       }
+      const previous=entries;
       const merged=append?[...entries,...page.items]:page.items;
       const rows=[...new Map(merged.map(item=>[item.id,item])).values()].sort(feedOrder);
       const changed=JSON.stringify(rows)!==JSON.stringify(entries)||page.next!==next;
       if(changed)entries=rows;
+      if(cursor)loadedCursors.add(cursor);
+      else if(!quiet||String(next)!==String(page.next))loadedCursors.clear();
       next=page.next;
       const active=new Set(entries.filter(row=>row.replies).map(row=>row.id));
       for(const id of threads.keys())if(!active.has(id))threads.delete(id);
       for(const id of threadErrors)if(!active.has(id))threadErrors.delete(id);
-      listStatus.textContent=entries.length?'':'还没有留言。';
-      if(changed||!quiet)render();
+      if(!quiet)appendBlocked=false;
+      if(!appendBlocked||!next)listStatus.textContent=entries.length?'':'还没有留言。';
+      if(changed||!quiet)render(append?previous:null);
       const pending=entries.filter(row=>row.replies&&(refreshThreads||threads.get(row.id)?.length!==row.replies));
       const results=await Promise.allSettled(pending.map(row=>loadThread(row.id)));
       if(run!==serial||version!==syncVersion)return;
@@ -278,8 +298,9 @@ export function mountBoard(root, {api,avatarURL,store,profile=()=>null,refresh=t
       if(update)render();
     } catch(err) {
       if(run!==serial || quiet)return;
+      appendBlocked=append;
       listStatus.replaceChildren(make('p','',loadingFailure('留言加载失败。')),btn('','重试',()=>load(append)));
-    } finally {if(run===serial){loading=false;more.disabled=false;}}
+    } finally {if(run===serial){loading=false;watchNextPage();}}
   }
   form.addEventListener('submit',async event=>{
     event.preventDefault();if(busy)return;
@@ -315,7 +336,26 @@ export function mountBoard(root, {api,avatarURL,store,profile=()=>null,refresh=t
     } catch(err) {status.textContent=sent?'已发送，稍后刷新可查看。':err.message;}
     finally {busy=false;send.disabled=false;}
   });
-  more.addEventListener('click',()=>load(true));
+  const pageMargin=280;
+  function loadNextPage(){
+    if(next&&!loading&&!appendBlocked&&!document.hidden)load(true);
+  }
+  const observer=typeof IntersectionObserver==='function' ? new IntersectionObserver(changes=>{
+    if(changes.some(change=>change.isIntersecting))loadNextPage();
+  },{rootMargin:pageMargin+'px 0px'}) : null;
+  function checkNextPage(){
+    if(sentinel.getBoundingClientRect().top<=window.innerHeight+pageMargin)loadNextPage();
+  }
+  function watchNextPage(){
+    if(!observer){requestAnimationFrame(checkNextPage);return;}
+    observer.unobserve(sentinel);
+    if(next&&!appendBlocked)observer.observe(sentinel);
+  }
+  if(!observer){
+    window.addEventListener('scroll',checkNextPage,{passive:true});
+    window.addEventListener('resize',checkNextPage);
+  }
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)watchNextPage();});
   load();
   if(refresh) {
     const update=refreshThreads=>{if(!document.hidden&&!busy&&!likeBusy.size&&!pinBusy&&confirming===null)load(false,true,refreshThreads);};
