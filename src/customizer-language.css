@@ -43,7 +43,7 @@ html:is([lang="en"],[lang="ja"]) .game-navigation > li > :is(a, button) {
   }
 }
 @media (min-width: 701px) and (max-width: 980px) {
-  .portal-page:lang(en) .site-header .category-navigation {flex: 1}
+  :is(.portal-page,.library-page):lang(en) .site-header .category-navigation {flex: 1}
 }
 @media (max-width: 760px) {
   html:is([lang="en"],[lang="ja"]) .site-header .game-navigation > li > :is(a, button) {

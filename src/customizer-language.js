@@ -1061,6 +1061,14 @@ document.addEventListener('click', event => {
   next.searchParams.set('lang', language);
   if (next.href !== link.href) link.href = next.href;
 }, {capture:true});
+function updateUrlLanguage() {
+  const url = new URL(location.href);
+  if (url.searchParams.get('lang') === language) return;
+  url.searchParams.set('lang', language);
+  history.replaceState(history.state, '', url);
+}
+// Library categories share one document and can restore older URLs via Back and Forward.
+if (document.body.classList.contains('library-page')) window.addEventListener('popstate', updateUrlLanguage);
 let changingLanguage = false;
 switcher?.addEventListener('click', async () => {
   if (changingLanguage) return;
@@ -1076,8 +1084,6 @@ switcher?.addEventListener('click', async () => {
   }
   show(next);
   try { localStorage.setItem(languageKey, next); } catch {}
-  const url = new URL(location.href);
-  url.searchParams.set('lang', next);
-  history.replaceState(history.state, '', url);
+  updateUrlLanguage();
   changingLanguage = false;
 });
