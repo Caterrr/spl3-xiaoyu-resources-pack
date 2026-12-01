@@ -1,5 +1,6 @@
 import weaponNamesZh from './weapon-display-names.js?v=64ab2533d74d';
 import {weaponNames, splatoonGear, raidersGear} from './customizer-names-en.js?v=7ea76c11ccc1';
+import japaneseStrings from './customizer-language-ja.js?v=e86d7bb2b3c2';
 
 const strings = Object.fromEntries(`
 奇迹鱿鱿|Inkling Customizer
@@ -823,7 +824,10 @@ const languageKey = 'ink-customizer-language';
 const textSources = new WeakMap();
 const attributes = ['aria-label', 'title', 'placeholder', 'alt', 'content'];
 const attributeSources = new WeakMap();
-let english = false;
+const languages = ['zh', 'en', 'ja'];
+const languageTags = {zh:'zh-CN', en:'en', ja:'ja'};
+const toggleLabels = {zh:'切换到英文', en:'Switch to Japanese', ja:'中国語に切り替え'};
+let language = 'zh';
 
 function gearName(source) {
   const key = source.replace(/_[MF]$/, '');
@@ -836,7 +840,7 @@ export function catalogEnglish(item, game) {
   const label = gearName(item.source || gear?.[1] || '');
   if (label) return gear?.[2] ? label + ' · Style ' + (Number(gear[2])+1) : label;
   const zh = weaponNamesZh[game + '/' + name];
-  return weaponNames[zh] || translateLine(name);
+  return weaponNames[zh] || englishLine(name);
 }
 
 export function bindCatalogLabel(element, item, game) {
@@ -844,7 +848,7 @@ export function bindCatalogLabel(element, item, game) {
   element.dataset.englishModel = catalogEnglish(item, game);
 }
 
-function translateLine(text, element) {
+function englishLine(text, element) {
   if (element?.closest('[data-weapon]')) return weaponNames[text] ?? strings[text] ?? text;
   const gear = (element?.dataset.id || element?.dataset.value || '').match(/^spl3:((Hed|Clt|Shs)_\w+)(?::V(\d+))?$/);
   if (gear) {
@@ -868,15 +872,15 @@ function translateLine(text, element) {
   const prefixes = [['账号：','Account: '],['预览 ','Preview '],['套用到头像 ','Apply to avatar: '],
     ['请输入 # 加六位颜色值，例如','Enter # followed by six hex digits, for example'],['回复 ','Reply to '],['加载模型 ','Loading model '],['套用 ','Apply '],['删除 ','Delete '],['已生成 ','Exported '],['查看小红书','View Xiaohongshu '],['查看微信','View WeChat ']];
   for (const [zh,en] of prefixes) if (text.startsWith(zh)) return en + text.slice(zh.length).replace('完整原图，在新标签页打开','QR code (new tab)');
-  if (/^(小红书|微信)二维码原图$/.test(text)) return translateLine(text.replace('二维码原图','')) + ' QR code';
+  if (/^(小红书|微信)二维码原图$/.test(text)) return englishLine(text.replace('二维码原图','')) + ' QR code';
   const confirmation = /^删除(项目|收藏)「(.+)」？$/.exec(text);
   if (confirmation) return 'Delete ' + (confirmation[1] === '项目' ? 'project' : 'saved look') + ' “' + confirmation[2] + '”?';
   const ink = /^墨水颜色，(.+)$/.exec(text);
-  if (ink) return 'Ink color: ' + translateLine(ink[1]);
+  if (ink) return 'Ink color: ' + englishLine(ink[1]);
   const adjustment = /^(.+)(滑杆|数值)$/.exec(text);
   if (adjustment && Object.hasOwn(strings, adjustment[1])) return strings[adjustment[1]] + (adjustment[2] === '滑杆' ? ' slider' : ' value');
   const likes = /^(点赞|取消点赞)，(\d+) 个赞$/.exec(text);
-  if (likes) return translateLine(likes[1]) + ' · ' + likes[2] + (likes[2] === '1' ? ' like' : ' likes');
+  if (likes) return englishLine(likes[1]) + ' · ' + likes[2] + (likes[2] === '1' ? ' like' : ' likes');
   const remove = /^删除(.+)的(留言|回复)$/.exec(text);
   if (remove) return 'Delete ' + remove[1] + '’s ' + (remove[2] === '回复' ? 'reply' : 'message');
   const age = /^(\d+) (小时|分钟)前$/.exec(text);
@@ -885,20 +889,67 @@ function translateLine(text, element) {
   if (loading) return 'Loading ' + loading[1] + (loading[1] === '1' ? ' model…' : ' models…');
   if (text === '继续加载') return 'Load More';
   if (text === '处于浏览器离线状态') return 'Browser is offline';
-  if (text.endsWith('模型库')) return translateLine(text.slice(0, -3)) + ' Model Library';
+  if (text.endsWith('模型库')) return englishLine(text.slice(0, -3)) + ' Model Library';
   if (text.endsWith(' 缩略图')) return text.slice(0, -4) + ' thumbnail';
   if (text.endsWith('，可拖动旋转和缩放的三维模型')) return text.split('，')[0] + ' 3D model. Drag to rotate and zoom.';
   if (text.endsWith('加载失败。')) return 'Couldn’t load ' + text.slice(0, -5).trim() + '.';
-  if (text.includes(' · ')) return text.split(' · ').map(part => translateLine(part)).join(' · ');
+  if (text.includes(' · ')) return text.split(' · ').map(part => englishLine(part)).join(' · ');
   return text;
 }
 
-export function interfaceText(text) { return english ? translate(text) : text; }
+function japaneseLine(text, element) {
+  if (Object.hasOwn(japaneseStrings, text)) return japaneseStrings[text];
+  const age = /^(\d+) (小时|分钟)前$/.exec(text);
+  if (age) return new Intl.RelativeTimeFormat('ja').format(-Number(age[1]), age[2]==='小时' ? 'hour' : 'minute');
+  const likes = /^(点赞|取消点赞)，(\d+) 个赞$/.exec(text);
+  if (likes) return japaneseLine(likes[1]) + '（' + likes[2] + '件）';
+  const remove = /^删除(.+)的(留言|回复)$/.exec(text);
+  if (remove) return remove[1] + 'さんの' + japaneseLine(remove[2]) + 'を削除';
+  const confirm = /^删除(项目|收藏)「(.+)」？$/.exec(text);
+  if (confirm) return japaneseLine(confirm[1]) + '「' + confirm[2] + '」を削除しますか？';
+  const adjustment = /^(.+)(滑杆|数值)$/.exec(text);
+  if (adjustment && Object.hasOwn(japaneseStrings, adjustment[1])) return japaneseStrings[adjustment[1]] + (adjustment[2]==='滑杆' ? 'のスライダー' : 'の数値');
+  const numbered = /^(.*) ([\dA-D]{1,2})$/.exec(text);
+  if (numbered && Object.hasOwn(japaneseStrings, numbered[1])) return japaneseStrings[numbered[1]] + ' ' + numbered[2];
+  const workGear = /^(打工头盔|打工帽) (.+)$/.exec(text);
+  if (workGear && Object.hasOwn(japaneseStrings, workGear[2])) return japaneseStrings[workGear[1]] + '（' + japaneseStrings[workGear[2]] + '）';
+  const loading = /^正在加载 (\d+) 个模型…$/.exec(text);
+  if (loading) return 'モデルを' + loading[1] + '件読み込み中…';
+  const festival = /^蛮颓镇节庆 (\w+) (前半|后半)$/.exec(text);
+  if (festival) return 'バンカラ街のフェス（' + festival[1] + '）・' + (festival[2]==='前半' ? '前半' : '後半');
+  const ink = /^墨水颜色，(.+)$/.exec(text);
+  if (ink) return 'インクカラー：' + japaneseLine(ink[1]);
+  const gameCatalog = text.endsWith('模型库') && text.slice(0, -3);
+  if (gameCatalog) return japaneseLine(gameCatalog) + 'のモデルライブラリ';
+  if (text.endsWith('二维码原图')) return japaneseLine(text.slice(0,-5)) + 'のQRコード';
+  const prefixes = [
+    ['账号：','アカウント：'], ['回复 ','返信先：'], ['套用到头像 ','アバターに適用：'],
+    ['套用 ','適用：'], ['删除 ','削除：'], ['已生成 ','出力完了：'],
+  ];
+  for (const [from,to] of prefixes) if (text.startsWith(from)) return to + text.slice(from.length);
+  const model = element?.closest('[data-localized-model]')?.dataset;
+  if (model?.localizedModel && text.includes(model.localizedModel)) {
+    const label = japaneseStrings[model.localizedModel] ?? model.englishModel;
+    if (text.startsWith('预览 ')) return label + 'のプレビュー';
+    if (text.startsWith('加载模型 ')) return label + 'を読み込む';
+    if (text.endsWith(' 缩略图')) return label + 'のサムネイル';
+    if (text.endsWith('，可拖动旋转和缩放的三维模型')) return label + 'の3Dモデル。ドラッグで回転、スクロールで拡大・縮小。';
+    return text.replace(model.localizedModel, () => label);
+  }
+  if (text.startsWith('预览 ')) return 'プレビュー：' + japaneseLine(text.slice(3));
+  if (text.startsWith('加载模型 ')) return japaneseLine(text.slice(5)) + 'を読み込む';
+  if (text.endsWith(' 缩略图')) return japaneseLine(text.slice(0,-4)) + 'のサムネイル';
+  if (text.endsWith('加载失败。')) return japaneseLine(text.slice(0,-5).trim()) + 'を読み込めませんでした。';
+  if (text.includes(' · ')) return text.split(' · ').map(part => japaneseLine(part)).join(' · ');
+  return englishLine(text, element);
+}
+
+export function interfaceText(text) { return language==='zh' ? text : translate(text); }
 
 function translate(source, element) {
   return source.split('\n').map(line => {
     const text = line.trim();
-    return text ? line.replace(text, () => translateLine(text, element)) : line;
+    return text ? line.replace(text, () => language==='ja' ? japaneseLine(text, element) : englishLine(text, element)) : line;
   }).join('\n');
 }
 
@@ -913,10 +964,11 @@ function updateText(node) {
   const value = node.nodeValue;
   const previous = textSources.get(node);
   const original = previous?.shown === value ? previous.original : value;
-  if (!previous && !/\p{Script=Han}/u.test(original) && !node.parentElement?.closest('[data-localized-model]')) return;
+  if (!previous && !/\p{Script=Han}/u.test(original) &&
+      !Object.hasOwn(japaneseStrings, original.trim()) && !node.parentElement?.closest('[data-localized-model]')) return;
   const time = node.parentElement?.matches('time[datetime]') && original.includes('月') ? new Date(node.parentElement.dateTime) : null;
-  const shown = !english ? original : time && Number.isFinite(time.valueOf())
-    ? time.toLocaleDateString('en', {month:'short',day:'numeric',...(original.includes('年') ? {year:'numeric'} : {})})
+  const shown = language==='zh' ? original : time && Number.isFinite(time.valueOf())
+    ? time.toLocaleDateString(languageTags[language], {month:'short',day:'numeric',...(original.includes('年') ? {year:'numeric'} : {})})
     : translate(original, node.parentElement);
   textSources.set(node, {original, shown});
   if (shown !== value) node.nodeValue = shown;
@@ -926,7 +978,7 @@ function updateAttributes(element) {
   if (element.matches('time[datetime]')) {
     const date = new Date(element.dateTime);
     if (Number.isFinite(date.valueOf())) {
-      const title = date.toLocaleString(english ? 'en' : 'zh-CN');
+      const title = date.toLocaleString(languageTags[language]);
       if (element.title !== title) element.title = title;
     }
     return;
@@ -934,13 +986,14 @@ function updateAttributes(element) {
   if (skip(element) && !element.matches('.looks-option')) return;
   for (const attr of attributes) {
     const value = element.getAttribute(attr);
-    if (value === null || attr === 'placeholder' && element.name === 'lookName' && value !== '搭配名称' && value !== 'Look name') continue;
+    if (value === null || attr === 'placeholder' && element.name === 'lookName' && !['搭配名称','Look name','コーデ名'].includes(value)) continue;
     const saved = attributeSources.get(element) ?? {};
     const previous = saved[attr];
     const original = previous?.shown === value ? previous.original : value;
-    if (!previous && !/\p{Script=Han}/u.test(original) && !element.closest('[data-localized-model]')) continue;
+    if (!previous && !/\p{Script=Han}/u.test(original) &&
+        !Object.hasOwn(japaneseStrings, original.trim()) && !element.closest('[data-localized-model]')) continue;
     // A saved-look name is user content. Translate only its action prefix.
-    const shown = english ? translate(original, element) : original;
+    const shown = language==='zh' ? original : translate(original, element);
     saved[attr] = {original, shown};
     attributeSources.set(element, saved);
     if (shown !== value) element.setAttribute(attr, shown);
@@ -957,16 +1010,18 @@ function update(root) {
 }
 
 const switcher = document.querySelector('[data-language]');
+const englishSections = document.querySelectorAll('.about-section[lang="en"]');
 const params = new URL(location.href).searchParams;
 let choice = params.get('lang');
-if (!['zh', 'en'].includes(choice)) {
+if (!languages.includes(choice)) {
   try { choice = localStorage.getItem(languageKey); } catch {}
 }
-function show(language) {
-  english = language === 'en';
-  document.documentElement.lang = english ? 'en' : 'zh-CN';
+function show(next) {
+  language = languages.includes(next) ? next : 'zh';
+  document.documentElement.lang = languageTags[language];
+  for (const section of englishSections) section.lang = language==='ja' ? 'ja' : 'en';
   if (switcher) {
-    const label = english ? 'Switch to Chinese' : '切换到英文';
+    const label = toggleLabels[language];
     switcher.setAttribute('aria-label', label);
     switcher.title = label;
   }
@@ -982,7 +1037,7 @@ function linkAvatar() {
 }
 linkAvatar();
 show(choice);
-if (['zh', 'en'].includes(choice)) {
+if (languages.includes(choice)) {
   try { localStorage.setItem(languageKey, choice); } catch {}
 }
 const observer = new MutationObserver(records => {
@@ -1003,19 +1058,18 @@ document.addEventListener('click', event => {
   const next = new URL(link.href, location.href);
   if (next.origin !== rootPath.origin || !next.pathname.startsWith(rootPath.pathname) ||
       !(/\.html$/.test(next.pathname) || next.pathname === rootPath.pathname)) return;
-  next.searchParams.set('lang', english ? 'en' : 'zh');
+  next.searchParams.set('lang', language);
   if (next.href !== link.href) link.href = next.href;
 }, {capture:true});
 let changingLanguage = false;
 switcher?.addEventListener('click', async () => {
   if (changingLanguage) return;
   changingLanguage = true;
-  const next = english ? 'zh' : 'en';
+  const next = languages[(languages.indexOf(language) + 1) % languages.length];
   const globe = switcher.querySelector('svg');
   if (globe.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    const turns = next === 'en' ? 1 : -1;
     const spin = globe.animate(
-      [{transform:'rotate(0turn)'},{transform:'rotate(' + turns + 'turn)'}],
+      [{transform:'rotate(0turn)'},{transform:'rotate(1turn)'}],
       {duration:380,easing:'ease-in-out'}
     );
     await spin.finished.catch(() => {});
