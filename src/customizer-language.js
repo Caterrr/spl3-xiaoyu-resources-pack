@@ -1,6 +1,7 @@
 import weaponNamesZh from './weapon-display-names.js?v=64ab2533d74d';
 import {weaponNames, splatoonGear, raidersGear} from './customizer-names-en.js?v=7ea76c11ccc1';
 import japaneseStrings from './customizer-language-ja.js?v=e86d7bb2b3c2';
+import koreanStrings from './customizer-language-ko.js?v=3337ba5bb4ca';
 
 const strings = Object.fromEntries(`
 奇迹鱿鱿|Inkling Customizer
@@ -824,9 +825,10 @@ const languageKey = 'ink-customizer-language';
 const textSources = new WeakMap();
 const attributes = ['aria-label', 'title', 'placeholder', 'alt', 'content'];
 const attributeSources = new WeakMap();
-const languages = ['zh', 'en', 'ja'];
-const languageTags = {zh:'zh-CN', en:'en', ja:'ja'};
-const toggleLabels = {zh:'切换到英文', en:'Switch to Japanese', ja:'中国語に切り替え'};
+const languages = ['zh', 'en', 'ja', 'ko'];
+const languageTags = {zh:'zh-CN', en:'en', ja:'ja', ko:'ko'};
+const toggleLabels = {zh:'切换到英文', en:'Switch to Japanese', ja:'韓国語に切り替え', ko:'중국어로 전환'};
+const lookNamePlaceholders = new Set(['搭配名称', strings['搭配名称'], japaneseStrings['搭配名称'], koreanStrings['搭配名称']]);
 let language = 'zh';
 
 function gearName(source) {
@@ -944,18 +946,75 @@ function japaneseLine(text, element) {
   return englishLine(text, element);
 }
 
+function koreanLine(text, element) {
+  if (Object.hasOwn(koreanStrings, text)) return koreanStrings[text];
+  const age = /^(\d+) (小时|分钟)前$/.exec(text);
+  if (age) return new Intl.RelativeTimeFormat('ko').format(-Number(age[1]), age[2]==='小时' ? 'hour' : 'minute');
+  const likes = /^(点赞|取消点赞)，(\d+) 个赞$/.exec(text);
+  if (likes) return koreanLine(likes[1]) + ' (' + likes[2] + '개)';
+  const remove = /^删除(.+)的(留言|回复)$/.exec(text);
+  if (remove) return remove[1] + '님의 ' + koreanLine(remove[2]) + ' 삭제';
+  const confirm = /^删除(项目|收藏)「(.+)」？$/.exec(text);
+  if (confirm) return koreanLine(confirm[1]) + ' ‘' + confirm[2] + '’ 삭제를 진행할까요?';
+  const adjustment = /^(.+)(滑杆|数值)$/.exec(text);
+  if (adjustment && Object.hasOwn(koreanStrings, adjustment[1])) return koreanStrings[adjustment[1]] + (adjustment[2]==='滑杆' ? ' 슬라이더' : ' 값');
+  const numbered = /^(.*) ([\dA-D]{1,2})$/.exec(text);
+  if (numbered && Object.hasOwn(koreanStrings, numbered[1])) return koreanStrings[numbered[1]] + ' ' + numbered[2];
+  const workGear = /^(打工头盔|打工帽) (.+)$/.exec(text);
+  if (workGear && Object.hasOwn(koreanStrings, workGear[2])) return koreanStrings[workGear[1]] + ' (' + koreanStrings[workGear[2]] + ')';
+  const loading = /^正在加载 (\d+) 个模型…$/.exec(text);
+  if (loading) return '모델 ' + loading[1] + '개를 불러오는 중…';
+  const progress = /^加载模型 (\d+%)$/.exec(text);
+  if (progress) return '모델을 불러오는 중… ' + progress[1];
+  const festival = /^蛮颓镇节庆 (\w+) (前半|后半)$/.exec(text);
+  if (festival) return '카오폴리스 타운 페스티벌 (' + festival[1] + ') · ' + (festival[2]==='前半' ? '전반' : '후반');
+  const ink = /^墨水颜色，(.+)$/.exec(text);
+  if (ink) return '잉크 색상: ' + koreanLine(ink[1]);
+  const qr = /^(查看)?(小红书|微信)(二维码原图|完整原图，在新标签页打开)$/.exec(text);
+  if (qr) return koreanLine(qr[2]) + ' QR 코드' + (qr[1] ? ' 원본 보기 (새 탭)' : ' 원본');
+  if (text.endsWith('模型库')) return koreanLine(text.slice(0, -3)) + ' 모델 라이브러리';
+  if (text.startsWith('请输入 # 加六位颜色值，例如')) return koreanStrings['请输入 # 加六位颜色值，例如'] + ':' + text.slice('请输入 # 加六位颜色值，例如'.length);
+  const prefixes = [
+    ['账号：','계정: '], ['回复 ','답글 대상: '], ['套用到头像 ','프로필 사진에 적용: '],
+    ['套用 ','적용: '], ['删除 ','삭제: '], ['已生成 ','내보내기 완료: ']
+  ];
+  for (const [from,to] of prefixes) if (text.startsWith(from)) return to + text.slice(from.length);
+  const model = element?.closest('[data-localized-model]')?.dataset;
+  const modelName = name => koreanStrings[name] ?? (model?.localizedModel===name ? model.englishModel : koreanLine(name));
+  if (text.startsWith('预览 ')) return modelName(text.slice(3)) + ' 미리 보기';
+  if (text.startsWith('加载模型 ')) return '모델 불러오기: ' + modelName(text.slice(5));
+  if (text.endsWith(' 缩略图')) return modelName(text.slice(0,-4)) + ' 썸네일';
+  if (text.endsWith('，可拖动旋转和缩放的三维模型')) {
+    return modelName(text.split('，')[0]) + ' 3D 모델. 드래그하여 회전하고 확대·축소할 수 있습니다.';
+  }
+  if (model?.localizedModel && text.includes(model.localizedModel)) {
+    return text.replace(model.localizedModel, () => modelName(model.localizedModel));
+  }
+  if (text.endsWith('加载失败。')) return '불러오지 못했습니다: ' + koreanLine(text.slice(0,-5).trim());
+  if (text.includes(' · ')) return text.split(' · ').map(part => koreanLine(part)).join(' · ');
+  return englishLine(text, element);
+}
+
+const lineTranslators = {en:englishLine, ja:japaneseLine, ko:koreanLine};
+
 export function interfaceText(text) { return language==='zh' ? text : translate(text); }
 
 function translate(source, element) {
+  const localize = lineTranslators[language];
   return source.split('\n').map(line => {
     const text = line.trim();
-    return text ? line.replace(text, () => language==='ja' ? japaneseLine(text, element) : englishLine(text, element)) : line;
+    return text ? line.replace(text, () => localize(text, element)) : line;
   }).join('\n');
 }
 
 function skip(element) {
   return element?.closest('script, style, textarea, [contenteditable], [data-language], .credit-name, .looks-option, .ink-registration-reminder dd') ||
     (element?.matches('.looks-preview figcaption span') && !element.parentElement.querySelector('.looks-current').hidden);
+}
+
+function hasTranslatedSource(text) {
+  const trimmed = text.trim();
+  return Object.hasOwn(japaneseStrings, trimmed) || Object.hasOwn(koreanStrings, trimmed);
 }
 
 function updateText(node) {
@@ -965,7 +1024,7 @@ function updateText(node) {
   const previous = textSources.get(node);
   const original = previous?.shown === value ? previous.original : value;
   if (!previous && !/\p{Script=Han}/u.test(original) &&
-      !Object.hasOwn(japaneseStrings, original.trim()) && !node.parentElement?.closest('[data-localized-model]')) return;
+      !hasTranslatedSource(original) && !node.parentElement?.closest('[data-localized-model]')) return;
   const time = node.parentElement?.matches('time[datetime]') && original.includes('月') ? new Date(node.parentElement.dateTime) : null;
   const shown = language==='zh' ? original : time && Number.isFinite(time.valueOf())
     ? time.toLocaleDateString(languageTags[language], {month:'short',day:'numeric',...(original.includes('年') ? {year:'numeric'} : {})})
@@ -986,12 +1045,12 @@ function updateAttributes(element) {
   if (skip(element) && !element.matches('.looks-option')) return;
   for (const attr of attributes) {
     const value = element.getAttribute(attr);
-    if (value === null || attr === 'placeholder' && element.name === 'lookName' && !['搭配名称','Look name','コーデ名'].includes(value)) continue;
+    if (value === null || attr === 'placeholder' && element.name === 'lookName' && !lookNamePlaceholders.has(value)) continue;
     const saved = attributeSources.get(element) ?? {};
     const previous = saved[attr];
     const original = previous?.shown === value ? previous.original : value;
     if (!previous && !/\p{Script=Han}/u.test(original) &&
-        !Object.hasOwn(japaneseStrings, original.trim()) && !element.closest('[data-localized-model]')) continue;
+        !hasTranslatedSource(original) && !element.closest('[data-localized-model]')) continue;
     // A saved-look name is user content. Translate only its action prefix.
     const shown = language==='zh' ? original : translate(original, element);
     saved[attr] = {original, shown};
@@ -1019,7 +1078,7 @@ if (!languages.includes(choice)) {
 function show(next) {
   language = languages.includes(next) ? next : 'zh';
   document.documentElement.lang = languageTags[language];
-  for (const section of englishSections) section.lang = language==='ja' ? 'ja' : 'en';
+  for (const section of englishSections) section.lang = ['ja','ko'].includes(language) ? language : 'en';
   if (switcher) {
     const label = toggleLabels[language];
     switcher.setAttribute('aria-label', label);

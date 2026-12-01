@@ -1,7 +1,7 @@
 import {loadProfile} from './look-profiles.js?v=84d4d30766b4';
-import {mountHeadgearControls} from './customizer-headgear-controls.js?v=e47556878fd6';
+import {mountHeadgearControls} from './customizer-headgear-controls.js?v=c4ca87ef287b';
 import {setupAvatarBackground} from './avatar-background.js?v=a97a3ea5a0c3';
-import {interfaceText} from './customizer-language.js?v=ab265a52f5bb';
+import {interfaceText} from './customizer-language.js?v=4fab3bcffcb4';
 import {compatibleWeapon, createWeaponMount, setupWeaponPicker} from './pose-weapons.js?v=e90b1a37dd74';
 import {loadingFailure} from './loading-failure.js?v=69a02a24ac31';
 import {setupExportDialog} from './customizer-png.js?v=39fec9bfe480';

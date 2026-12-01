@@ -1,5 +1,5 @@
-import {mountHeadgearControls} from './customizer-headgear-controls.js?v=e47556878fd6';
-import {catalogEnglish, interfaceText} from './customizer-language.js?v=ab265a52f5bb';
+import {mountHeadgearControls} from './customizer-headgear-controls.js?v=c4ca87ef287b';
+import {catalogEnglish, interfaceText} from './customizer-language.js?v=4fab3bcffcb4';
 import {compatibleWeapon, createWeaponMount, setupWeaponPicker} from './pose-weapons.js?v=e90b1a37dd74';
 import {loadingFailure} from './loading-failure.js?v=69a02a24ac31';
 import {capturePng, setupExportDialog} from './customizer-png.js?v=39fec9bfe480';
