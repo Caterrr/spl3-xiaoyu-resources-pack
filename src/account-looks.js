@@ -1,5 +1,6 @@
+import {openLookShare} from './look-share-ui.js?v=7f2a6c92d3f1';
 import {savedLooks} from './account.js?v=ddaa33156f04';
-import {createLookPreview} from './look-preview.js?v=eb9019ff8ca4';
+import {createLookPreview} from './look-preview.js?v=f79ac367e5b3';
 import {loadProfile} from './look-profiles.js?v=84d4d30766b4';
 
 const gameNames = {spl3:'喷3',raiders:'涂击队'};
@@ -9,7 +10,18 @@ export function mountAccountLooks(panel) {
   const layout = panel.querySelector('.ink-looks-layout');
   const list = layout.querySelector('.ink-look-list');
   const stage = layout.querySelector('.ink-look-stage');
-  let preview, selection, visibleRows;
+  const share=layout.querySelector('.look-share-trigger');
+  let preview, selection, visibleRows, previewTask;
+  share.onclick=()=>{
+    const row=savedLooks().find(look=>look.id===selection);
+    if(!row)return;
+    const pending=previewTask;
+    openLookShare(row,async()=>{
+      await pending;
+      if(selection!==row.id)throw Error('Look preview changed');
+      return preview.capture();
+    });
+  };
 
   function select(row) {
     selection = row.id;
@@ -17,7 +29,7 @@ export function mountAccountLooks(panel) {
       button.setAttribute('aria-pressed',String(button.dataset.look===selection));
     }
     preview ??= createLookPreview(stage,loadProfile);
-    preview.show(row);
+    previewTask=preview.show(row);
   }
 
   return {

@@ -2,8 +2,10 @@ import {loadingFailure} from './loading-failure.js?v=69a02a24ac31';
 import {lookAction} from './look-state.js?v=c019e1ae2f6c';
 import {createWeaponMount} from './pose-weapons.js?v=e90b1a37dd74';
 import * as THREE from './vendor/three/build/three.module.min.js';
+import {OrbitControls} from './vendor/three/examples/jsm/controls/OrbitControls.js';
+import {capturePng} from './customizer-png.js?v=39fec9bfe480';
 
-export function createLookPreview(stage, assetsFor){
+export function createLookPreview(stage, assetsFor, {interactive=false}={}){
   const status=stage.querySelector('[role="status"]');
   const scene=new THREE.Scene(), camera=new THREE.OrthographicCamera();
   scene.add(new THREE.HemisphereLight(0xffffff,0x6f737e,2.6));
@@ -13,7 +15,7 @@ export function createLookPreview(stage, assetsFor){
 
   const reset=stage.querySelector('#look-reset'), dice=stage.querySelector('#look-dice');
   const weaponMount=createWeaponMount();
-  let renderer, current, bounds, request=0;
+  let renderer, controls, current, bounds, request=0;
   function setActionState(resetDisabled=true,diceDisabled=true) {
     if(reset)reset.disabled=resetDisabled;
     if(dice)dice.disabled=diceDisabled;
@@ -36,6 +38,7 @@ export function createLookPreview(stage, assetsFor){
       if(ticket!==request)return;
       entry.weapon=weaponMount.equipped;
       updateBounds(entry.character);
+      return status.textContent==='';
     }catch{
       if(ticket===request){
         entry.weapon='';
@@ -61,20 +64,59 @@ export function createLookPreview(stage, assetsFor){
       status.textContent=loadingFailure('搭配预览加载失败。');
       return;
     }
+    if(controls){
+      bounds.getCenter(controls.target);
+      const center=controls.target;
+      camera.position.set(center.x,center.y,bounds.max.z+3);
+      camera.zoom=1;
+      controls.update();
+    }
     draw();
+  }
+  function frame(lens,width,height,orbit=false){
+    const size=bounds.getSize(new THREE.Vector3()), center=bounds.getCenter(new THREE.Vector3());
+    const aspect=width/height;
+    const span=orbit ? Math.hypot(size.x,size.z) : size.x;
+    const halfHeight=Math.max(size.y,span/aspect)*.56;
+    lens.left=-halfHeight*aspect;lens.right=halfHeight*aspect;
+    lens.top=halfHeight;lens.bottom=-halfHeight;
+    if(!orbit){
+      lens.position.set(center.x,center.y,bounds.max.z+3);
+      lens.lookAt(center);
+    }
+    lens.updateProjectionMatrix();
+  }
+  function render(){
+    if(renderer&&bounds)renderer.render(scene,camera);
   }
   function draw(){
     const width=stage.clientWidth,height=stage.clientHeight;
     if(!renderer||!bounds||!width||!height)return;
-    const size=bounds.getSize(new THREE.Vector3()), center=bounds.getCenter(new THREE.Vector3());
-    const aspect=width/height;
-    const halfHeight=Math.max(size.y,size.x/aspect)*.56;
-    camera.left=-halfHeight*aspect;camera.right=halfHeight*aspect;
-    camera.top=halfHeight;camera.bottom=-halfHeight;
-    camera.position.set(center.x,center.y,bounds.max.z+3);
-    camera.lookAt(center);camera.updateProjectionMatrix();
-    renderer.setSize(width,height,false);renderer.render(scene,camera);
+    frame(camera,width,height,interactive);
+    renderer.setSize(width,height,false);render();
     renderer.domElement.hidden=false;
+  }
+  async function capture(){
+    const entry=current;
+    if(!entry||!renderer||!bounds)throw Error('Look preview is not ready');
+    if(entry.pose!==entry.saved.pose||entry.weapon!==entry.saved.weapon||status.textContent){
+      const ready=await setPose(entry.saved.pose,entry.saved.weapon);
+      if(!ready||entry!==current)throw Error('Look preview changed');
+    }
+    const width=996,height=866;
+    const lens=new THREE.OrthographicCamera();
+    frame(lens,width,height);
+    const ratio=renderer.getPixelRatio();
+    renderer.setPixelRatio(1);
+    renderer.setSize(width,height,false);
+    try{
+      return await capturePng(renderer,scene,lens,true);
+    }finally{
+      if(entry===current&&renderer){
+        renderer.setPixelRatio(ratio);
+        draw();
+      }
+    }
   }
   const resize=new ResizeObserver(draw);
   function releaseModel(){
@@ -88,6 +130,8 @@ export function createLookPreview(stage, assetsFor){
     ++request;
     releaseModel();
     resize.disconnect();
+    controls?.dispose();
+    controls=undefined;
     if(renderer){
       renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove();renderer=null;
     }
@@ -117,14 +161,22 @@ export function createLookPreview(stage, assetsFor){
         renderer.domElement.setAttribute('aria-label','角色预览');
         renderer.domElement.hidden=true;
         stage.prepend(renderer.domElement);
+        if(interactive){
+          renderer.domElement.tabIndex=0;
+          renderer.domElement.setAttribute('aria-label','角色三维预览，拖动旋转、滚轮或双指缩放，也可使用方向键平移');
+          controls=new OrbitControls(camera,renderer.domElement);
+          controls.minZoom=.6;controls.maxZoom=2.5;
+          controls.listenToKeyEvents(renderer.domElement);
+          controls.addEventListener('change',render);
+        }
         resize.observe(stage);
       }
-      await setPose(saved.pose,saved.weapon);
+      return await setPose(saved.pose,saved.weapon);
     }catch{
       if(ticket!==request)return;
       releaseModel();
       status.textContent=loadingFailure('搭配预览加载失败。');
     }
   }
-  return {show,stop};
+  return {show,stop,capture};
 }

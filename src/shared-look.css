@@ -1,0 +1,28 @@
+:root {
+  color-scheme:dark;
+  --font-body:system-ui,"PingFang SC","Microsoft YaHei",sans-serif;
+  background:#0e0e0e;color:#f5f4f2;font-family:var(--font-body);
+}
+.shared-look-page{margin:0}
+.shared-look{
+  width:min(560px,100% - 32px);margin-inline:auto;
+  padding-block:clamp(20px,6vh,62px) max(24px,env(safe-area-inset-bottom));
+}
+.shared-look-home{color:#ff9369;text-decoration:none;font-size:15px;font-weight:650}
+.shared-look-home:hover{text-decoration:underline}
+.shared-look h1{margin:14px 0 4px;font-size:clamp(28px,7vw,44px);line-height:1.14;overflow-wrap:anywhere}
+.shared-look h1:empty{display:none}
+.shared-look-game{margin:0 0 18px;color:#bbb;font-size:14px}
+.shared-look .looks-stage{height:clamp(235px,58svh,540px);background:#191919}
+.shared-look .looks-stage canvas{cursor:grab}
+.shared-look .looks-stage canvas:active{cursor:grabbing}
+.shared-look-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.shared-look-actions button{
+  min-width:0;min-height:48px;padding:9px 10px;border:0;border-radius:99px;
+  background:#252525;color:inherit;font:inherit;cursor:pointer;
+}
+.shared-look-actions .shared-look-try{background:#ff692d;color:#15110e;font-weight:750}
+.shared-look-actions button:disabled{opacity:.55;cursor:default}
+.shared-look-status{color:#ccc;font-size:14px}
+.shared-look-status:empty,.shared-look [hidden]{display:none}
+.shared-look :focus-visible{outline:2px solid #ff9369;outline-offset:2px}

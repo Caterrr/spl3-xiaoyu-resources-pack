@@ -1,5 +1,5 @@
 import {frameWeaponPoster} from '../weapon-poster.js?v=4a9077c8a383';
-import {interfaceText, bindCatalogLabel, catalogEnglish} from '../customizer-language.js?v=4fab3bcffcb4';
+import {interfaceText, bindCatalogLabel, catalogEnglish} from '../customizer-language.js?v=7e4a29892683';
 import {compatibleWeapon} from '../pose-weapons.js?v=e90b1a37dd74';
 import {loadingFailure} from '../loading-failure.js?v=69a02a24ac31';
 import {StudioStage,characterSource,dimensions,paintBackground} from './studio-stage.js?v=e3beb7749d3f';

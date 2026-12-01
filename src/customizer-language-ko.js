@@ -817,4 +817,20 @@ This site has not obtained Nintendo's permission to display or distribute these 
 If you are a rights holder or an authorized representative and would like any content removed, please email|권리자 또는 권한을 위임받은 대리인으로서 콘텐츠 삭제를 요청하려면 다음 주소로 이메일을 보내 주세요.
 with the relevant page links, asset details and information that allows the site author to verify your ownership or authority|관련 페이지 링크, 리소스 정보와 소유권 또는 위임 권한을 확인할 자료를 함께 보내 주세요
 The site author will review your request as soon as possible and, once verified, remove the relevant previews and downloads — no particular notice format is required, and you are welcome to contact the site author first to discuss your concerns|사이트 작성자는 가능한 한 빨리 요청을 검토하며 확인 후 관련 미리 보기와 다운로드를 삭제합니다. 정해진 요청 양식은 없으며, 우려 사항을 먼저 문의해 주셔도 됩니다
+分享搭配|코디 공유
+复制搭配链接|코디 링크 복사
+保存分享卡|공유 카드 저장
+搭配链接|코디 링크
+搭配链接已复制。|코디 링크를 복사했습니다.
+请手动复制搭配链接。|코디 링크를 직접 복사해 주세요.
+正在生成分享卡…|공유 카드를 만드는 중…
+分享卡已生成。|공유 카드를 만들었습니다.
+分享卡生成失败，请重试。|공유 카드를 만들지 못했습니다. 다시 시도해 주세요.
+无法分享这套搭配。|이 코디를 공유하지 못했습니다.
+扫码试穿|QR 코드로 입어 보기
+试穿这套|이 코디 입어 보기
+保存到我的搭配|내 코디에 저장
+已保存到我的搭配|내 코디에 저장됨
+这个搭配链接无效。|코디 링크가 올바르지 않습니다.
+无法试穿这套搭配，请重试。|이 코디를 입어 볼 수 없습니다. 다시 시도해 주세요.
 `.trim().split('\n').map(row => row.split('|')));

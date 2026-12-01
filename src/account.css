@@ -75,3 +75,24 @@ button.ink-user-button,.social-links>button.ink-user-button{display:inline-grid;
   .ink-look-list{max-height:154px}
 }
 @media(max-width:520px){.studio-bar:has(.ink-profile-actions){grid-template-columns:auto minmax(0,1fr) auto}.studio-bar:has(.ink-profile-actions) h1{min-width:0}.ink-profile-actions{gap:0}.ink-user-button img{width:32px;height:32px}}
+
+.ink-look-preview{min-width:0;display:grid;gap:8px;align-content:start}
+.ink-look-preview>.look-share-trigger{justify-self:end}
+.look-share-dialog{
+  box-sizing:border-box;width:min(420px,calc(100% - 28px));padding:20px;
+  color-scheme:dark;background:#1c1c1c;color:#f5f4f2;border:1px solid #414141;border-radius:16px;
+}
+.look-share-dialog::backdrop{background:#0009}
+.look-share-dialog h2{margin:0;font-size:20px}
+.look-share-dialog header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px}
+.look-share-options{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.look-share-dialog button,.ink-account-dialog .look-share-trigger{
+  min-height:44px;padding:8px 12px;border:0;border-radius:8px;font:inherit;background:#303030;color:inherit;cursor:pointer;
+}
+.look-share-dialog .look-share-close{min-width:44px;font-size:20px}
+.look-share-dialog button[data-copy]{background:#ff692d;color:#15110e;font-weight:700}
+.look-share-dialog button:disabled{opacity:.45;cursor:default}
+.look-share-dialog input{box-sizing:border-box;width:100%;margin-top:12px;padding:9px;border:1px solid #505050;border-radius:8px;background:#171717;color:inherit;font:inherit;font-size:14px}
+.look-share-dialog [role=status]{margin:12px 0 0;font-size:14px;color:#d1ceca}
+.look-share-dialog [role=status]:empty,.look-share-dialog [hidden]{display:none}
+.look-share-dialog :focus-visible{outline:2px solid #ff692d;outline-offset:2px}

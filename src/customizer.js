@@ -1,13 +1,14 @@
-import {mountHeadgearControls} from './customizer-headgear-controls.js?v=c4ca87ef287b';
-import {catalogEnglish, interfaceText} from './customizer-language.js?v=4fab3bcffcb4';
+import {mountHeadgearControls} from './customizer-headgear-controls.js?v=c0e464f591b8';
+import {catalogEnglish, interfaceText} from './customizer-language.js?v=7e4a29892683';
 import {compatibleWeapon, createWeaponMount, setupWeaponPicker} from './pose-weapons.js?v=e90b1a37dd74';
 import {loadingFailure} from './loading-failure.js?v=69a02a24ac31';
 import {capturePng, setupExportDialog} from './customizer-png.js?v=39fec9bfe480';
 import * as THREE from './vendor/three/build/three.module.min.js';
 import {OrbitControls} from './vendor/three/examples/jsm/controls/OrbitControls.js';
 import {setupPosePanel} from './customizer-pose-menu.js?v=3cb8be3b02f8';
+import {takeSharedLook} from './look-share-data.js?v=6d01cca32a51';
 import {lookAction} from './look-state.js?v=c019e1ae2f6c';
-import {mountSavedLooks} from './saved-looks.js?v=1ac39749ad31';
+import {mountSavedLooks} from './saved-looks.js?v=627245eb3dd7';
 const gameKey=new URLSearchParams(location.search).get('game')==='spl3'?'spl3':'raiders';
 const gameName=gameKey==='spl3'?'喷3':'涂击队';
 const profiles={raiders:{catalog:'./catalog/raiders/customizer.json?v=afa33936a92f',core:'./customizer-core.js?v=65216f2e3012'},spl3:{catalog:'./catalog/spl3/customizer.json?v=c662621acc70',core:'./customizer-spl3-core.js?v=87776a2e2be5'}};
@@ -312,13 +313,24 @@ async function init(){
     const photoParams=new URLSearchParams(location.search);
     let initialShot=photoParams.get('shot')==='pose'?photoParams:null;
     let saved;try{saved=JSON.parse(localStorage.getItem(storageKey)||'null');}catch{}
-    let initialState=restoreSkinSave(saved)||DEFAULTS;
+    const shared=takeSharedLook(gameKey);
+    let initialState=restoreSkinSave(shared?.state??saved)||DEFAULTS;
+    if(shared){
+      const action=lookAction(shared.state,core.previewPoses);
+      try{
+        poseData=await loadPreviewPose(action.pose);
+        previewPose=action.pose;weapon=action.weapon;
+        poseMenu.select(previewPose,true);
+        showWeapon(previewPose,weapon);
+      }catch{previewFeedback.textContent=loadingFailure('姿势加载失败。');}
+    }
     if(initialShot && /^[0-7]$/.test(initialShot.get('actor')||'')){
       const actor=Number(initialShot.get('actor')), ink=initialShot.get('ink');
       initialState={...initialState,species:actor%4<2?'squid':'octopus',gender:actor%2?'male':'female'};
       if(/^#[0-9a-f]{6}$/i.test(ink||''))initialState.color=ink;
     }
     state=normalize(initialState,catalog);
+    if(shared)persist();
     renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.LinearToneMapping;renderer.toneMappingExposure=1;
     renderer.domElement.tabIndex=0;renderer.domElement.setAttribute('aria-label','角色三维预览，拖动旋转、滚轮或双指缩放，也可使用方向键平移');stage.prepend(renderer.domElement);
     scene=new THREE.Scene();scene.background=new THREE.Color('#171717');camera=new THREE.PerspectiveCamera(34,1,.01,100);

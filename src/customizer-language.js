@@ -1,7 +1,7 @@
 import weaponNamesZh from './weapon-display-names.js?v=64ab2533d74d';
 import {weaponNames, splatoonGear, raidersGear} from './customizer-names-en.js?v=7ea76c11ccc1';
-import japaneseStrings from './customizer-language-ja.js?v=e86d7bb2b3c2';
-import koreanStrings from './customizer-language-ko.js?v=3337ba5bb4ca';
+import japaneseStrings from './customizer-language-ja.js?v=5bef7ce39da3';
+import koreanStrings from './customizer-language-ko.js?v=eb81287db799';
 
 const strings = Object.fromEntries(`
 奇迹鱿鱿|Inkling Customizer
@@ -813,6 +813,22 @@ Big Run 预告|Big Run Teaser
 请从留言板页面操作。|Open the guestbook to perform this action.
 留言服务暂时不可用。|The guestbook is temporarily unavailable.
 奇迹鱿鱿-头像.png|Inkling-Customizer-Avatar.png
+分享搭配|Share Outfit
+复制搭配链接|Copy outfit link
+保存分享卡|Save share card
+搭配链接|Outfit link
+搭配链接已复制。|Outfit link copied.
+请手动复制搭配链接。|Copy the outfit link manually.
+正在生成分享卡…|Making share card…
+分享卡已生成。|Share card is ready.
+分享卡生成失败，请重试。|Couldn’t make the share card. Try again.
+无法分享这套搭配。|Couldn’t share this outfit.
+扫码试穿|Scan to try on
+试穿这套|Try on this outfit
+保存到我的搭配|Save to My Looks
+已保存到我的搭配|Saved to My Looks
+这个搭配链接无效。|This outfit link is invalid.
+无法试穿这套搭配，请重试。|Couldn’t try on this outfit. Try again.
 `.trim().split('\n').map(row => row.split('|')));
 
 const numberedLabels = {

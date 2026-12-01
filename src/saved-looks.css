@@ -119,3 +119,5 @@
   .studio-bar .looks-trigger { font-size: 13px; }
   .saved-looks { padding: 14px; }
 }
+
+.looks-preview-actions { flex: none; display: flex; align-items: center; gap: 4px; }
