@@ -1,6 +1,6 @@
 // The Blender 4.5 template stores the selected GLB in a native integer-array
 // scene property. Only that array, its two counts and its DATA size change.
-const templateURL = new URL('./rig/character-v1.blend.gz', import.meta.url);
+const templateURL = new URL('./rig/character-v1.blend.gz?v=34b3028dd3ac', import.meta.url);
 const decoder = new TextDecoder();
 let templatePromise;
 

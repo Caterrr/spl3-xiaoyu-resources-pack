@@ -1,6 +1,6 @@
 import {savedLooks,changeLook,syncLooks,syncHint} from './account.js?v=ddaa33156f04';
-import {saveLookState} from './look-state.js?v=2325b638f3a0';
-import {createLookPreview} from './look-preview.js?v=28c2fb0d43c8';
+import {saveLookState} from './look-state.js?v=c019e1ae2f6c';
+import {createLookPreview} from './look-preview.js?v=eb9019ff8ca4';
 
 
 const games={spl3:'喷3',raiders:'涂击队'};

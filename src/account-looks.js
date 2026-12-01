@@ -1,6 +1,6 @@
 import {savedLooks} from './account.js?v=ddaa33156f04';
-import {createLookPreview} from './look-preview.js?v=28c2fb0d43c8';
-import {loadProfile} from './look-profiles.js?v=cc2393fdd3ea';
+import {createLookPreview} from './look-preview.js?v=eb9019ff8ca4';
+import {loadProfile} from './look-profiles.js?v=84d4d30766b4';
 
 const gameNames = {spl3:'喷3',raiders:'涂击队'};
 

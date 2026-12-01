@@ -1,16 +1,16 @@
 import {mountHeadgearControls} from '../customizer-headgear-controls.js?v=e47556878fd6';
 import {catalogEnglish, interfaceText} from '../customizer-language.js?v=ab265a52f5bb';
-import {compatibleWeapon, createWeaponMount, setupWeaponPicker} from '../pose-weapons.js?v=83118b594dc1';
+import {compatibleWeapon, createWeaponMount, setupWeaponPicker} from '../pose-weapons.js?v=e90b1a37dd74';
 import {loadingFailure} from '../loading-failure.js?v=69a02a24ac31';
 import {capturePng, setupExportDialog} from '../customizer-png.js?v=39fec9bfe480';
 import * as THREE from '../vendor/three/build/three.module.min.js';
 import {OrbitControls} from '../vendor/three/examples/jsm/controls/OrbitControls.js';
 import {setupPosePanel} from '../customizer-pose-menu.js?v=3cb8be3b02f8';
-import {lookAction} from '../look-state.js?v=2325b638f3a0';
-import {mountSavedLooks} from '../saved-looks.js?v=f442976a9431';
+import {lookAction} from '../look-state.js?v=c019e1ae2f6c';
+import {mountSavedLooks} from '../saved-looks.js?v=1ac39749ad31';
 const gameKey=new URLSearchParams(location.search).get('game')==='spl3'?'spl3':'raiders';
 const gameName=gameKey==='spl3'?'喷3':'涂击队';
-import {profiles} from './customizer-profiles.js?v=cee83a2d0551';
+import {profiles} from './customizer-profiles.js?v=7a09fc984557';
 import {handoff,handoffURL} from './studio-store.js';
 const transfer=handoff();
 const studioEdit=typeof transfer?.edit==='string' && typeof transfer.project==='string' ? transfer : null;
@@ -397,11 +397,11 @@ async function init(){
         if(format==='png'){
           blob=await capturePng(renderer,scene,camera,transparent);
         }else if(format==='vrm'){
-          const {exportVRM}=await import('../customizer-vrm.js?v=4dd990facd12');
+          const {exportVRM}=await import('../customizer-vrm.js?v=3b679ecf838e');
           blob=await exportVRM(selected,title);
         }else{
-          const bytes=await exportCharacter(selected);
-          blob=format==='blend' ? await (await import('../customizer-blend.js')).blenderCharacter(bytes)
+          const bytes=await exportCharacter(selected,format==='blend'?poseData:null);
+          blob=format==='blend' ? await (await import('../customizer-blend.js?v=4f97100a38e7')).blenderCharacter(bytes)
             : new Blob([bytes],{type:'model/gltf-binary'});
         }
         const url=URL.createObjectURL(blob),a=document.createElement('a');

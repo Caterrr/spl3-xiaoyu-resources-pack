@@ -165,7 +165,7 @@ def attach_rigs(rig, arms, meshes):
         bind_world(arm.pose.bones[bone], rig, target)
     for arm in arms:
         arm.hide_set(True)
-    return hair_controls
+    return {name: target for (arm, name), target in adapted.items() if arm == body}
 
 
 def wire_eyes(mesh):
@@ -199,6 +199,89 @@ def wire_eyes(mesh):
         face.material_index = 0 if (mesh.matrix_world @ face.center).x > 0 else 1
 
 
+def imported_pose(body):
+    anim = body.animation_data
+    action = anim and anim.action
+    if not action or action.name != 'YY Current Pose':
+        return None
+
+    scene = bpy.context.scene
+    start, end = map(round, action.frame_range)
+    scene.frame_set(start)
+    rest = {p.name: p.matrix_basis.copy() for p in body.pose.bones}
+    scene.frame_set(end)
+    pose = {p.name: (body.matrix_world @ p.matrix, p.matrix_basis.copy()) for p in body.pose.bones}
+    body.animation_data_clear()
+    for name, basis in rest.items():
+        body.pose.bones[name].matrix_basis = basis
+    bpy.data.actions.remove(action)
+    scene.frame_set(1)
+    return pose
+
+
+def same_transform(first, second):
+    return all(abs(a - b) < 1e-5 for ar, br in zip(first, second) for a, b in zip(ar, br))
+
+
+def key_pose(bone):
+    rotation = {'QUATERNION': 'rotation_quaternion', 'AXIS_ANGLE': 'rotation_axis_angle'}
+    for prop in ('location', rotation.get(bone.rotation_mode, 'rotation_euler'), 'scale'):
+        bone.keyframe_insert(data_path=prop, frame=1, group=bone.name)
+
+
+def apply_imported_pose(rig, body, adapters, pose):
+    inverse = rig.matrix_world.inverted()
+    update = bpy.context.view_layer.update
+    rest = {name: rig.pose.bones[target].matrix.copy() for name, target in adapters.items()}
+    targets = {name: inverse @ world for name, (world, _) in pose.items()}
+    controls = {}
+    for name in adapters:
+        # The last active constraint is the FK control for limbs. Mirrored
+        # constraints target an offset child of the visible control.
+        for constraint in reversed(list(rig.pose.bones[name].constraints)):
+            if (constraint.type not in {'COPY_TRANSFORMS', 'COPY_LOCATION'} or
+                    constraint.target != rig or constraint.influence < .999):
+                continue
+            control = rig.pose.bones.get(constraint.subtarget)
+            if control and control.name.startswith('MCH-mirror-bind-'):
+                control = control.parent
+            if control and control.name.startswith('CTRL-'):
+                controls[name] = (control, control.matrix.copy())
+                break
+    keyed = set()
+    for name in sorted(controls, key=lambda name: len(body.pose.bones[name].parent_recursive)):
+        control, initial = controls[name]
+        target = targets[name] @ rest[name].inverted() @ initial
+        if not same_transform(control.matrix, target):
+            control.matrix = target
+            keyed.add(control)
+            update()
+
+    # Preserve any difference the animator rig cannot express, such as
+    # a game bone's scale or an expression outside a control's limits.
+    for name, target in adapters.items():
+        adapter = rig.pose.bones[target]
+        if not same_transform(adapter.matrix, targets[name]):
+            adapter.matrix = targets[name]
+            keyed.add(adapter)
+    for control in sorted(keyed, key=lambda bone: bone.name):
+        key_pose(control)
+    if keyed:
+        rig.animation_data.action.name = '当前姿势'
+
+    changed = False
+    for name, (_, basis) in pose.items():
+        if name not in adapters:
+            bone = body.pose.bones[name]
+            if not same_transform(bone.matrix_basis, basis):
+                bone.matrix_basis = basis
+                key_pose(bone)
+                changed = True
+    if changed:
+        body.animation_data.action.name = '当前姿势 · 骨骼细节'
+    bpy.context.scene.frame_set(1)
+
+
 def assemble(filepath):
     rig = next(o for o in bpy.context.scene.objects if o.get('rig_id') == 'riki_animator_v3')
     if rig.get('yy_ready'):
@@ -206,6 +289,10 @@ def assemble(filepath):
     previous = set(bpy.data.objects)
     active(rig)
     previous_bones = {b.name for b in rig.data.bones}
+    previous_actions = set(bpy.data.actions)
+    previous_controls = {p.name: p.matrix_basis.copy() for p in rig.pose.bones if p.name.startswith('CTRL-')}
+    previous_action = rig.animation_data.action
+    previous_frame = bpy.context.scene.frame_current
     try:
         result = bpy.ops.import_scene.gltf(filepath=str(filepath), import_pack_images=True,
                                            disable_bone_shape=True, bone_heuristic='BLENDER')
@@ -214,10 +301,14 @@ def assemble(filepath):
         objects = set(bpy.data.objects) - previous
         arms = [o for o in objects if o.type == 'ARMATURE']
         meshes = [o for o in objects if o.type == 'MESH']
+        body = next(a for a in arms if 'Skl_Root' in a.pose.bones)
+        pose = imported_pose(body)
         eye = next(m for m in meshes if m.name.startswith('Eye_Model__'))
         bpy.context.view_layer.update()
-        attach_rigs(rig, arms, meshes)
+        adapters = attach_rigs(rig, arms, meshes)
         wire_eyes(eye)
+        if pose:
+            apply_imported_pose(rig, body, adapters, pose)
         for o in objects:
             if o.type == 'EMPTY':
                 o.hide_set(True)
@@ -228,6 +319,11 @@ def assemble(filepath):
                 rig.data.edit_bones.remove(bone)
         bpy.ops.object.mode_set(mode='OBJECT')
         bpy.data.batch_remove(set(bpy.data.objects) - previous)
+        rig.animation_data.action = previous_action
+        for name, basis in previous_controls.items():
+            rig.pose.bones[name].matrix_basis = basis
+        bpy.data.batch_remove(set(bpy.data.actions) - previous_actions)
+        bpy.context.scene.frame_set(previous_frame)
         raise
     active(rig, 'POSE')
     rig['yy_ready'] = True

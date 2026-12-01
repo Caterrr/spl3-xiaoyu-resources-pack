@@ -1,4 +1,4 @@
-import {compatibleWeapon} from './pose-weapons.js?v=83118b594dc1';
+import {compatibleWeapon} from './pose-weapons.js?v=e90b1a37dd74';
 
 export function lookAction(state, poses) {
   const pose = poses.some(entry => entry.id === state.pose) ? state.pose : 'rest';

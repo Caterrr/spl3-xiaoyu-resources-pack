@@ -1,11 +1,11 @@
 import * as THREE from './vendor/three/build/three.module.min.js';
 import {GLTFExporter} from './vendor/three/examples/jsm/exporters/GLTFExporter.js';
 import {clone} from './vendor/three/examples/jsm/utils/SkeletonUtils.js';
-import {loadAsset,joinAsset,prepareTints,dispose,tint,setEye,SKIN_PRESETS,BASE_SKIN,normalizeSkinSelection,restoreSkinSave,prepareSkin,setSkinColor} from './customizer-core.js?v=0f3256bafcad';
+import {loadAsset,joinAsset,prepareTints,dispose,tint,setEye,SKIN_PRESETS,BASE_SKIN,normalizeSkinSelection,restoreSkinSave,prepareSkin,setSkinColor} from './customizer-core.js?v=65216f2e3012';
 import {loadHeadgearFit,applyHeadgearFit,mountLibraryHeadgear,hasAlternateHeadgear,standardHeadgearPlacement,alternateHeadgearStyle,headgearPlacementMatrix,applyHeadgearPlacement,createHeadgearAdjustment} from './customizer-spl3-headgear.js?v=798dd595e34b';
 import {readHeadgearAdjustment,saveHeadgearAdjustment} from './customizer-headgear-adjustment.js?v=b1d246f00738';
-import {restoreExportPose} from './customizer-spl3-poses.js?v=7800c405309e';
-export {previewPoses,loadPreviewPose,setPreviewPose} from './customizer-spl3-poses.js?v=7800c405309e';
+import {exportPoseAnimations} from './customizer-spl3-poses.js?v=2cc0602d0e25';
+export {previewPoses,loadPreviewPose,setPreviewPose} from './customizer-spl3-poses.js?v=2cc0602d0e25';
 import libraryHeadgear from './customizer-spl3-extra-headgear.js?v=09aa8609ea99';
 import {headgearInkMasks} from './customizer-spl3-headgear-ink.js?v=b9d1f92684ee';
 export {dispose,tint,setEye,SKIN_PRESETS,setSkinColor,restoreSkinSave};
@@ -168,12 +168,12 @@ export async function assemble(catalog,input){
     return {game:'spl3',character,rig,tints,skin,eyeImages,eyeCanvas,eyeMaterial:roles.eye.material,state:{...state},flags,adjustHeadgear};
   }catch(error){dispose(character);for(const asset of Object.values(assets))if(!asset.scene.parent)dispose(asset.scene);throw error;}
 }
-export async function exportCharacter(model){
+export async function exportCharacter(model,pose=null){
   if(model.game!=='spl3')throw Error('只能导出喷3角色');
   const scene=clone(model.character),materials=new Map();
-  restoreExportPose(model,scene);
+  const animations=exportPoseAnimations(model,scene,pose);
   scene.traverse(o=>{o.userData={};if(o.material){const copy=m=>{if(!materials.has(m)){const n=m.clone();n.userData={};materials.set(m,n);}return materials.get(m);};o.material=Array.isArray(o.material)?o.material.map(copy):copy(o.material);}});
   scene.userData={game:'Splatoon 3',customization:{...model.state}};
-  try{return await new GLTFExporter().parseAsync(scene,{binary:true,onlyVisible:true,maxTextureSize:4096});}
+  try{return await new GLTFExporter().parseAsync(scene,{binary:true,onlyVisible:true,maxTextureSize:4096,animations});}
   finally{for(const m of materials.values())m.dispose();scene.traverse(o=>o.skeleton?.dispose());}
 }

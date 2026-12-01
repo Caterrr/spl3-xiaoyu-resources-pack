@@ -2,8 +2,8 @@ import * as THREE from './vendor/three/build/three.module.min.js';
 import {GLTFLoader} from './vendor/three/examples/jsm/loaders/GLTFLoader.js';
 import {GLTFExporter} from './vendor/three/examples/jsm/exporters/GLTFExporter.js';
 import {clone} from './vendor/three/examples/jsm/utils/SkeletonUtils.js';
-import {restoreExportPose} from './customizer-spl3-poses.js?v=7800c405309e';
-export {previewPoses,loadPreviewPose,setPreviewPose} from './customizer-spl3-poses.js?v=7800c405309e';
+import {exportPoseAnimations} from './customizer-spl3-poses.js?v=2cc0602d0e25';
+export {previewPoses,loadPreviewPose,setPreviewPose} from './customizer-spl3-poses.js?v=2cc0602d0e25';
 
 import {skinFrames, skinMasks, scatteringRate} from './customizer-skin-data.js?v=2db9b079d4eb';
 
@@ -270,14 +270,14 @@ export async function assemble(catalog,state){
   }catch(e){dispose(character);if(!wear.scene.parent)dispose(wear.scene);if(!brow.scene.parent)dispose(brow.scene);if(hair&&!hair.scene.parent)dispose(hair.scene);throw e;}
 }
 export function setEye(model,index){const {canvas,ctx}=model.eyeCanvas;ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(model.eyeImages[index],0,0,canvas.width,canvas.height);model.eyeMaterial.map.needsUpdate=true;model.state.eye=index;}
-export async function exportCharacter(model){
+export async function exportCharacter(model,pose=null){
   const scene=clone(model.character),materials=new Map();
-  restoreExportPose(model,scene);
+  const animations=exportPoseAnimations(model,scene,pose);
   scene.traverse(o=>{
     o.userData={};
     if(o.material){const copy=m=>{if(!materials.has(m)){const n=m.clone();n.userData={};materials.set(m,n);}return materials.get(m);};o.material=Array.isArray(o.material)?o.material.map(copy):copy(o.material);}
   });
   scene.userData={game:'Splatoon Raiders',customization:{...model.state}};
-  try{return await new GLTFExporter().parseAsync(scene,{binary:true,onlyVisible:true,maxTextureSize:4096});}
+  try{return await new GLTFExporter().parseAsync(scene,{binary:true,onlyVisible:true,maxTextureSize:4096,animations});}
   finally{for(const m of materials.values())m.dispose();scene.traverse(o=>o.skeleton?.dispose());}
 }

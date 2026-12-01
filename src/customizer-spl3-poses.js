@@ -1,4 +1,4 @@
-import {Quaternion,Sphere} from './vendor/three/build/three.module.min.js';
+import {AnimationClip,Quaternion,QuaternionKeyframeTrack,Sphere,VectorKeyframeTrack} from './vendor/three/build/three.module.min.js';
 import {poses,poseFiles,batchSize} from './catalog/spl3/poses.js?v=e104d7d9c216';
 
 // The customizers share the same body-bone rest transforms.
@@ -34,7 +34,7 @@ function snapshot(bone){
   return {position:bone.position.clone(),rotation:bone.quaternion.clone(),scale:bone.scale.clone()};
 }
 // Compute skinned bounds once at the destination, keeping vertex work outside the animation loop.
-export function setPreviewPose(model,pose,animate=false){
+function applyPose(model,pose,animate=false){
   let bind=bindPoses.get(model);
   if(!bind){
     bind=bodyBones(model.character).map(bone=>({bone,...snapshot(bone)}));
@@ -56,6 +56,10 @@ export function setPreviewPose(model,pose,animate=false){
     }
     if(start)tracks.push({bone,start,end:snapshot(bone)});
   }
+  return tracks;
+}
+export function setPreviewPose(model,pose,animate=false){
+  const tracks=applyPose(model,pose,animate);
   model.character.updateMatrixWorld(true);
   model.character.traverse(o=>{if(o.isSkinnedMesh){o.computeBoundingBox();o.boundingBox.getBoundingSphere(o.boundingSphere??=new Sphere());}});
   if(!animate)return;
@@ -75,4 +79,19 @@ export function restoreExportPose(model,copy){
     bones[i].position.copy(position);bones[i].quaternion.copy(rotation);bones[i].scale.copy(scale);
   });
   copy.updateMatrixWorld(true);
+}
+
+
+// Carry one frame to the Blender loader with the model's original bind pose.
+export function exportPoseAnimations(model,character,pose){
+  restoreExportPose(model,character);
+  if(!pose)return [];
+  const copy={...model,character};
+  const tracks=applyPose(copy,pose,true).flatMap(({bone,start,end})=>[
+    new VectorKeyframeTrack(bone.uuid+'.position',[0,1],[...start.position,...end.position]),
+    new QuaternionKeyframeTrack(bone.uuid+'.quaternion',[0,1],[...start.rotation,...end.rotation]),
+    new VectorKeyframeTrack(bone.uuid+'.scale',[0,1],[...start.scale,...end.scale]),
+  ]);
+  restoreExportPose(copy,character);
+  return [new AnimationClip('YY Current Pose',-1,tracks)];
 }
