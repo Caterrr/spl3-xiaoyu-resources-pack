@@ -110,6 +110,7 @@ button.ink-user-button,.social-links>button.ink-user-button{display:inline-grid;
 }
 .look-card-stage:has(canvas[hidden]) { min-height:100px;height:100px;aspect-ratio:auto; }
 .look-card-stage canvas { display:block;width:100%;height:auto;border-radius:4% / 2.9%;box-shadow:0 7px 20px #0006; }
+.look-card-stage img {display:block;width:100%;height:auto;-webkit-touch-callout:default;}
 .look-card-qr {
   display:flex;align-items:center;justify-content:space-between;gap:12px;
   min-height:44px;margin:0 0 8px;font-size:15px;cursor:pointer;

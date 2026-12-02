@@ -1,7 +1,7 @@
 import weaponNamesZh from './weapon-display-names.js?v=64ab2533d74d';
 import {weaponNames, splatoonGear, raidersGear} from './customizer-names-en.js?v=7ea76c11ccc1';
-import japaneseStrings from './customizer-language-ja.js?v=ce85bb40a828';
-import koreanStrings from './customizer-language-ko.js?v=1c1231b3618d';
+import japaneseStrings from './customizer-language-ja.js?v=17d6bb5907ad';
+import koreanStrings from './customizer-language-ko.js?v=fd109e8dceaa';
 
 const strings = Object.fromEntries(`
 奇迹鱿鱿|Inkling Customizer
@@ -819,6 +819,7 @@ Big Run 预告|Big Run Teaser
 显示分享二维码|Show share QR code
 穿搭闪卡|Outfit foil card
 保存分享卡|Save share card
+长按图片，保存到相册。|Touch and hold the image, then choose Save to Photos.
 搭配链接|Outfit link
 搭配链接已复制。|Outfit link copied.
 请手动复制搭配链接。|Copy the outfit link manually.

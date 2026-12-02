@@ -3,6 +3,27 @@ import {sharedLookURL,cardLinkWithQR,qrLookURL} from './look-share-data.js?v=592
 let shareDialog;
 const preference='ink-share-card-show-qr';
 
+function showPhotoForSaving(png,signal) {
+  const preview=document.createElement('dialog');
+  preview.className='look-share-dialog';
+  preview.setAttribute('aria-labelledby','look-photo-instruction');
+  preview.innerHTML=`
+    <header><p id="look-photo-instruction">长按图片，保存到相册。</p>
+      <form method="dialog"><button class="look-share-close" aria-label="关闭" autofocus>×</button></form></header>
+    <div class="look-card-stage"><img alt="穿搭闪卡"></div>`;
+  const url=URL.createObjectURL(png);
+  preview.querySelector('img').src=url;
+  const close=()=>preview.close();
+  signal.addEventListener('abort',close,{once:true});
+  preview.addEventListener('close',()=>{
+    signal.removeEventListener('abort',close);
+    preview.remove();
+    URL.revokeObjectURL(url);
+  },{once:true});
+  document.body.append(preview);
+  preview.showModal();
+}
+
 function createDialog() {
   const dialog=document.createElement('dialog');
   dialog.className='look-share-dialog';
@@ -153,9 +174,25 @@ export async function openLookShare(look,image,{initialQR,onTry}={}) {
     try{
       const png=await model.png(options());
       if(!active())return;
+      const filename=(look.name||'搭配').replace(/[\\/:*?"<>|]/g,'-')+'-share.png';
+      const ios=/iPhone|iPad|iPod/.test(navigator.userAgent) ||
+        (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints>1);
+      if(ios){
+        const data={files:[new File([png],filename,{type:'image/png'})]};
+        try{
+          if(navigator.share && navigator.canShare?.(data)){
+            await navigator.share(data);
+            return;
+          }
+        }catch(error){
+          if(error.name==='AbortError'||!active())return;
+        }
+        showPhotoForSaving(png,signal);
+        return;
+      }
       const href=URL.createObjectURL(png),link=document.createElement('a');
       link.href=href;
-      link.download=(look.name||'搭配').replace(/[\\/:*?"<>|]/g,'-')+'-share.png';
+      link.download=filename;
       document.body.append(link);link.click();link.remove();
       setTimeout(()=>URL.revokeObjectURL(href),60000);
       status.textContent='分享卡已生成。';

@@ -1,7 +1,7 @@
 import {loadProfile} from './look-profiles.js?v=84d4d30766b4';
-import {mountHeadgearControls} from './customizer-headgear-controls.js?v=a37146042c73';
+import {mountHeadgearControls} from './customizer-headgear-controls.js?v=d53e7470be3d';
 import {setupAvatarBackground} from './avatar-background.js?v=a97a3ea5a0c3';
-import {interfaceText} from './customizer-language.js?v=89361b9b10f9';
+import {interfaceText} from './customizer-language.js?v=fe3ffd482d4a';
 import {compatibleWeapon, createWeaponMount, setupWeaponPicker} from './pose-weapons.js?v=e90b1a37dd74';
 import {loadingFailure} from './loading-failure.js?v=69a02a24ac31';
 import {setupExportDialog} from './customizer-png.js?v=39fec9bfe480';
@@ -10,7 +10,7 @@ import {savePhoto,session as activeAccount} from './account.js?v=ddaa33156f04';
 import * as THREE from './vendor/three/build/three.module.min.js';
 import {facialControls, portraitCameras, actionCamera, squarePng} from './customizer-portrait.js?v=844fbd7e3e2e';
 import {lookAction} from './look-state.js?v=c019e1ae2f6c';
-import {mountSavedLooks, readStored, writeStored} from './saved-looks.js?v=8bc45236454d';
+import {mountSavedLooks, readStored, writeStored} from './saved-looks.js?v=00b5d40d60b7';
 
 const $ = id => document.getElementById(id);
 const headgearControls=mountHeadgearControls($('outfits'),$('headgear-style'),value=>change({headgearAdjustment:value}));

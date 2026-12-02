@@ -823,6 +823,7 @@ The site author will review your request as soon as possible and, once verified,
 显示分享二维码|공유 QR 코드 표시
 穿搭闪卡|코디 홀로그램 카드
 保存分享卡|공유 카드 저장
+长按图片，保存到相册。|이미지를 길게 누른 다음 ‘사진에 저장’을 선택하세요.
 搭配链接|코디 링크
 搭配链接已复制。|코디 링크를 복사했습니다.
 请手动复制搭配链接。|코디 링크를 직접 복사해 주세요.
