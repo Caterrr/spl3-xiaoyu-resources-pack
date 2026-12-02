@@ -85,6 +85,7 @@ button.ink-user-button,.social-links>button.ink-user-button{display:inline-grid;
 .look-share-dialog::backdrop{background:#0009}
 .look-share-dialog h2{margin:0;font-size:20px}
 .look-share-dialog header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px}
+.look-share-dialog header form{margin-inline-start:auto}
 .look-share-options{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .look-share-dialog button,.ink-account-dialog .look-share-trigger{
   min-height:44px;padding:8px 12px;border:0;border-radius:8px;font:inherit;background:#303030;color:inherit;cursor:pointer;

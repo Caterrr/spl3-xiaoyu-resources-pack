@@ -127,7 +127,9 @@ export async function openLookShare(look,image,{initialQR,onTry}={}) {
   }
 
   try{ toggle.checked=initialQR ?? (localStorage.getItem(preference)!=='off'); }catch{toggle.checked=initialQR??true;}
-  dialog.querySelector('h2').textContent=onTry?'穿搭闪卡':'分享搭配';
+  const title=dialog.querySelector('h2');
+  title.hidden=Boolean(onTry);
+  title.textContent=onTry?'穿搭闪卡':'分享搭配';
   copy.textContent=onTry?'试穿这套':'复制搭配链接';
   toggle.disabled=copy.disabled=save.disabled=true;
   save.textContent='保存分享卡';status.textContent='正在生成分享卡…';
@@ -170,6 +172,7 @@ export async function openLookShare(look,image,{initialQR,onTry}={}) {
     if(loading)return;
     save.textContent='保存分享卡';
     if(!model){await loadCard();return;}
+    status.textContent='';
     save.disabled=true;
     try{
       const png=await model.png(options());
@@ -195,7 +198,6 @@ export async function openLookShare(look,image,{initialQR,onTry}={}) {
       link.download=filename;
       document.body.append(link);link.click();link.remove();
       setTimeout(()=>URL.revokeObjectURL(href),60000);
-      status.textContent='分享卡已生成。';
     }catch{
       if(active())status.textContent='分享卡生成失败，请重试。';
     }finally{if(active())save.disabled=false;}
