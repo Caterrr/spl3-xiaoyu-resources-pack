@@ -1,74 +1,19 @@
-import {sharedLookURL} from './look-share-data.js?v=6d01cca32a51';
+import {sharedLookURL,cardLinkWithQR} from './look-share-data.js?v=892484576e4f';
 
-let shareDialog,revision=0;
-
-export async function openLookShare(look, image) {
-  shareDialog ??= createDialog();
-  const {dialog,copy,card,status,fallback}=shareDialog;
-  if (dialog.open) return;
-  copy.disabled = card.disabled = true;
-  fallback.hidden = true;
-  fallback.value = '';
-  status.textContent = '';
-  const ticket=++revision;
-  const active=()=>dialog.open&&ticket===revision;
-  const urlTask = sharedLookURL(look);
-  dialog.showModal();
-  try {
-    const url = await urlTask;
-    if (!active()) return;
-    fallback.value = url;
-    copy.disabled = card.disabled = false;
-    copy.onclick = async () => {
-      status.textContent = '';
-      try {
-        await navigator.clipboard.writeText(url);
-        if(active())status.textContent = '搭配链接已复制。';
-      } catch {
-        if(!active())return;
-        fallback.hidden = false;
-        fallback.focus();
-        fallback.select();
-        status.textContent = '请手动复制搭配链接。';
-      }
-    };
-    card.onclick = async () => {
-      card.disabled = true;
-      status.textContent = '正在生成分享卡…';
-      try {
-        const [{makeShareCard},snapshot] = await Promise.all([
-          import('./look-share-card.js?v=8fca397ad387'),image()
-        ]);
-        if (!active()) return;
-        const png = await makeShareCard({look,url,image:snapshot});
-        if (!active()) return;
-        const href = URL.createObjectURL(png);
-        const download = document.createElement('a');
-        download.href = href;
-        download.download = (look.name || '搭配').replace(/[\\/:*?"<>|]/g,'-')+'-share.png';
-        document.body.append(download);
-        download.click();
-        download.remove();
-        setTimeout(()=>URL.revokeObjectURL(href),60000);
-        status.textContent = '分享卡已生成。';
-      } catch {
-        if(active())status.textContent = '分享卡生成失败，请重试。';
-      } finally {
-        if(active())card.disabled = false;
-      }
-    };
-  } catch {
-    if(active())status.textContent = '无法分享这套搭配。';
-  }
-}
+let shareDialog;
+const preference='ink-share-card-show-qr';
 
 function createDialog() {
-  const dialog = document.createElement('dialog');
-  dialog.className = 'look-share-dialog';
+  const dialog=document.createElement('dialog');
+  dialog.className='look-share-dialog';
   dialog.setAttribute('aria-labelledby','look-share-title');
-  dialog.innerHTML = `
+  dialog.innerHTML=`
     <header><h2 id="look-share-title">分享搭配</h2>
       <form method="dialog"><button class="look-share-close" aria-label="关闭" autofocus>×</button></form></header>
+    <div class="look-card-stage">
+      <canvas width="670" height="936" role="img" aria-label="穿搭闪卡" hidden></canvas>
+    </div>
+    <label class="look-card-qr"><span>显示分享二维码</span><input type="checkbox" role="switch" checked></label>
     <div class="look-share-options">
       <button type="button" data-copy>复制搭配链接</button>
       <button type="button" data-card>保存分享卡</button>
@@ -76,6 +21,117 @@ function createDialog() {
     <input type="url" readonly hidden aria-label="搭配链接">
     <p role="status"></p>`;
   document.body.append(dialog);
-  return {dialog,copy:dialog.querySelector('[data-copy]'),card:dialog.querySelector('[data-card]'),
-    status:dialog.querySelector('[role=status]'),fallback:dialog.querySelector('input')};
+  return dialog;
+}
+
+export async function openLookShare(look,image,{initialQR,onTry}={}) {
+  const dialog=shareDialog??=createDialog();
+  if(dialog.open) return;
+  const copy=dialog.querySelector('[data-copy]'),save=dialog.querySelector('[data-card]');
+  const status=dialog.querySelector('[role=status]'),fallback=dialog.querySelector('input[type=url]');
+  const toggle=dialog.querySelector('input[type=checkbox]');
+  const stage=dialog.querySelector('.look-card-stage'),canvas=stage.querySelector('canvas');
+  const session=new AbortController(),{signal}=session;
+  const active=()=>dialog.open&&!signal.aborted;
+  let model, url, frame=0, x=0, y=0;
+  let committedX=0,committedY=0,loading=false;
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  const listen=(target,event,fn)=>target.addEventListener(event,fn,{signal});
+  const options=()=>({showQR:toggle.checked,tiltX:committedX,tiltY:committedY});
+  function paint() {
+    frame=0;
+    if(!active()||!model)return;
+    committedX=reduced.matches?0:x; committedY=reduced.matches?0:y;
+    model.draw(canvas,options());
+    canvas.style.transform='rotateY('+committedX*9+'deg) rotateX('+(-committedY*6)+'deg)';
+  }
+  function schedule() { if (!frame) frame=requestAnimationFrame(paint); }
+  function resetAngle() { x=y=0;schedule(); }
+  function move(event) {
+    if(reduced.matches||!model)return;
+    const box=stage.getBoundingClientRect();
+    const clamp=v=>Math.max(-1,Math.min(1,v));
+    x=clamp(2*(event.clientX-box.left)/box.width-1);
+    y=clamp(2*(event.clientY-box.top)/box.height-1);
+    schedule();
+  }
+  async function loadCard(){
+    loading=true;save.disabled=true;
+    status.textContent='正在生成分享卡…';
+    try {
+      const [{createShareCard},portrait]=await Promise.all([import('./look-share-card.js?v=a693753036f3'),image()]);
+      if(!active())return;
+      const next=await createShareCard({image:portrait,url});
+      if(!active())return;
+      model=next;paint();
+      canvas.hidden=false;save.disabled=false;toggle.disabled=false;
+      status.textContent='';
+    }catch{
+      if(active()){
+        model=undefined;
+        status.textContent='分享卡生成失败，请重试。';
+        save.textContent='重试';
+        save.disabled=false;
+      }
+    }finally{loading=false;}
+  }
+
+  try{ toggle.checked=initialQR ?? (localStorage.getItem(preference)!=='off'); }catch{toggle.checked=initialQR??true;}
+  dialog.querySelector('h2').textContent=onTry?'穿搭闪卡':'分享搭配';
+  copy.textContent=onTry?'试穿这套':'复制搭配链接';
+  toggle.disabled=copy.disabled=save.disabled=true;
+  save.textContent='保存分享卡';status.textContent='正在生成分享卡…';
+  fallback.hidden=canvas.hidden=true;fallback.value='';canvas.style.transform='';
+  dialog.addEventListener('close',()=>{
+    session.abort();
+    cancelAnimationFrame(frame);
+    canvas.hidden=true;
+    model=undefined;
+  },{once:true});
+  listen(stage,'pointermove',move);listen(stage,'pointerdown',move);
+  listen(stage,'pointerleave',resetAngle);listen(stage,'pointercancel',resetAngle);
+  listen(stage,'pointerup',e=>{if(e.pointerType!=='mouse')resetAngle();});
+  listen(reduced,'change',resetAngle);
+  listen(toggle,'change',()=>{
+    if(!onTry)try{localStorage.setItem(preference,toggle.checked?'on':'off');}catch{}
+    fallback.value=cardLinkWithQR(url,toggle.checked);
+    status.textContent='';
+    paint();
+  });
+  listen(copy,'click',async()=>{
+    if(onTry){dialog.close();onTry();return;}
+    try{
+      await navigator.clipboard.writeText(fallback.value);
+      if(active())status.textContent='搭配链接已复制。';
+    }catch{
+      if(!active())return;
+      fallback.hidden=false;fallback.focus();fallback.select();
+      status.textContent='请手动复制搭配链接。';
+    }
+  });
+  listen(save,'click',async()=>{
+    if(loading)return;
+    save.textContent='保存分享卡';
+    if(!model){await loadCard();return;}
+    save.disabled=true;
+    try{
+      const png=await model.png(options());
+      if(!active())return;
+      const href=URL.createObjectURL(png),link=document.createElement('a');
+      link.href=href;
+      link.download=(look.name||'搭配').replace(/[\\/:*?"<>|]/g,'-')+'-share.png';
+      document.body.append(link);link.click();link.remove();
+      setTimeout(()=>URL.revokeObjectURL(href),60000);
+      status.textContent='分享卡已生成。';
+    }catch{
+      if(active())status.textContent='分享卡生成失败，请重试。';
+    }finally{if(active())save.disabled=false;}
+  });
+  dialog.showModal();
+  try{
+    url=await sharedLookURL(look);
+    if(!active())return;
+    fallback.value=cardLinkWithQR(url,toggle.checked);copy.disabled=false;
+    await loadCard();
+  }catch{if(active())status.textContent='无法分享这套搭配。';}
 }

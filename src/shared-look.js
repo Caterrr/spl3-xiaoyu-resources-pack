@@ -1,8 +1,10 @@
 import {changeLook,savedLooks} from './account.js?v=ddaa33156f04';
-import {decodeSharedLook,stageSharedLook} from './look-share-data.js?v=6d01cca32a51';
+import {decodeSharedLook,stageSharedLook} from './look-share-data.js?v=892484576e4f';
 import {loadProfile} from './look-profiles.js?v=84d4d30766b4';
-import {createLookPreview} from './look-preview.js?v=f79ac367e5b3';
-import {interfaceText} from './customizer-language.js?v=7e4a29892683';
+import {createLookPreview} from './look-preview.js?v=37dc153f558e';
+import {interfaceText} from './customizer-language.js?v=89361b9b10f9';
+
+import {openLookShare} from './look-share-ui.js?v=da1234c41e22';
 
 const stage = document.querySelector('.looks-stage');
 const status = document.querySelector('.shared-look-status');
@@ -31,7 +33,7 @@ async function openSharedLook() {
   const editor = new URL('./customizer.html',location.href);
   editor.searchParams.set('game',look.game);
   document.querySelector('.shared-look-home').href = editor.href;
-  game.hidden = stage.hidden = document.querySelector('.shared-look-actions').hidden = false;
+  document.querySelector('.shared-look-toolbar').hidden = stage.hidden = document.querySelector('.shared-look-actions').hidden = false;
   status.textContent = '';
 
   const record = {...look,name:look.name||interfaceText('搭配')};
@@ -58,7 +60,18 @@ async function openSharedLook() {
   };
 
   const preview = createLookPreview(stage,loadProfile,{interactive:true});
-  await preview.show(look);
+  let loaded=preview.show(look);
+  const mode=new URLSearchParams(location.hash.slice(1)).get('card');
+  const showCard=()=>openLookShare(look,async()=>{
+    loaded??=preview.show(look);
+    if(!await loaded){
+      loaded=null;
+      throw Error('Look preview unavailable');
+    }
+    return preview.capture();
+  },{initialQR:mode==='0'?false:mode==='1'?true:undefined,onTry:()=>tryOn.click()});
+  document.querySelector('.shared-look-open-card').onclick=showCard;
+  if(mode==='1'||mode==='0')showCard();
   window.addEventListener('pagehide',event=>{if(!event.persisted)preview.stop();},{once:true});
 }
 

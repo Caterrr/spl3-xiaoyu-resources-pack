@@ -77,9 +77,20 @@ export async function decodeSharedLook(token) {
 }
 
 export async function sharedLookURL(look) {
-  const url = new URL('./shared-look.html',import.meta.url);
-  url.hash = 'look=' + await encodeSharedLook(look);
+  const base = new URL(import.meta.url);
+  // Phones scanning a card from the local test site need a reachable try-on page.
+  const local = ['localhost','127.0.0.1','[::1]'].includes(base.hostname);
+  const url = new URL('./shared-look.html',local ? 'https://caterrr.github.io/spl3-xiaoyu-resources-pack/' : base);
+  url.hash = 'look=' + await encodeSharedLook(look) + '&card=1';
   return url.href;
+}
+
+export function cardLinkWithQR(url,enabled) {
+  const share=new URL(url);
+  const fragment=new URLSearchParams(share.hash.slice(1));
+  fragment.set('card',enabled?'1':'0');
+  share.hash=fragment.toString();
+  return share.href;
 }
 
 export function stageSharedLook(look) {

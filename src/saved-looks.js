@@ -1,7 +1,7 @@
 import {savedLooks,changeLook,syncLooks,syncHint} from './account.js?v=ddaa33156f04';
 import {saveLookState} from './look-state.js?v=c019e1ae2f6c';
-import {openLookShare} from './look-share-ui.js?v=7f2a6c92d3f1';
-import {createLookPreview} from './look-preview.js?v=f79ac367e5b3';
+import {openLookShare} from './look-share-ui.js?v=da1234c41e22';
+import {createLookPreview} from './look-preview.js?v=37dc153f558e';
 
 
 const games={spl3:'喷3',raiders:'涂击队'};
@@ -51,7 +51,7 @@ export function mountSavedLooks(trigger,{current,apply,game,previewAssets,applyL
   const caption=dialog.querySelector('figcaption span'), showCurrent=dialog.querySelector('.looks-current');
   const preview=createLookPreview(dialog.querySelector('.looks-stage'),previewAssets);
   const share=dialog.querySelector('.look-share-trigger');
-  let previewId=null,previewTask;
+  let previewId=null,previewTask,selectedLook;
   const button=(label,onClick)=>{
     const node=document.createElement('button');
     node.type='button';node.textContent=label;node.onclick=onClick;
@@ -60,14 +60,17 @@ export function mountSavedLooks(trigger,{current,apply,game,previewAssets,applyL
   const visibleLooks=()=>savedLooks().filter(row=>!game||row.game===game);
   function selectPreview(look){
     previewId=look?.id||null;
+    selectedLook=look && (previewId ? look : {
+      game:look.game,name:look.name||'',state:saveLookState(look.state,look.pose,look.weapon)
+    });
     caption.textContent=previewId?look.name:'当前搭配';
     caption.toggleAttribute('data-user-name',Boolean(previewId));
-    share.hidden=!previewId;
+    share.hidden=!selectedLook;
     showCurrent.hidden=!previewId||!current();
     for(const option of list.querySelectorAll('.looks-option')){
       option.setAttribute('aria-pressed',String(option.dataset.id===previewId));
     }
-    previewTask=preview.show(look);
+    previewTask=preview.show(selectedLook);
   }
   function draw(rows=visibleLooks()){
     if(previewId&&!rows.some(row=>row.id===previewId))selectPreview(current()||rows[0]);
@@ -104,12 +107,12 @@ export function mountSavedLooks(trigger,{current,apply,game,previewAssets,applyL
   });
   showCurrent.onclick=()=>selectPreview(current());
   share.onclick=()=>{
-    const look=visibleLooks().find(row=>row.id===previewId);
+    const look=selectedLook;
     if(!look)return;
     const pending=previewTask;
     openLookShare(look,async()=>{
       await pending;
-      if(previewId!==look.id)throw Error('Look preview changed');
+      if(selectedLook!==look)throw Error('Look preview changed');
       return preview.capture();
     });
   };

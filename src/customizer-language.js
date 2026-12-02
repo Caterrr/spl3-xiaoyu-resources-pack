@@ -1,7 +1,7 @@
 import weaponNamesZh from './weapon-display-names.js?v=64ab2533d74d';
 import {weaponNames, splatoonGear, raidersGear} from './customizer-names-en.js?v=7ea76c11ccc1';
-import japaneseStrings from './customizer-language-ja.js?v=5bef7ce39da3';
-import koreanStrings from './customizer-language-ko.js?v=eb81287db799';
+import japaneseStrings from './customizer-language-ja.js?v=ce85bb40a828';
+import koreanStrings from './customizer-language-ko.js?v=1c1231b3618d';
 
 const strings = Object.fromEntries(`
 奇迹鱿鱿|Inkling Customizer
@@ -815,6 +815,9 @@ Big Run 预告|Big Run Teaser
 奇迹鱿鱿-头像.png|Inkling-Customizer-Avatar.png
 分享搭配|Share Outfit
 复制搭配链接|Copy outfit link
+查看闪卡|View foil card
+显示分享二维码|Show share QR code
+穿搭闪卡|Outfit foil card
 保存分享卡|Save share card
 搭配链接|Outfit link
 搭配链接已复制。|Outfit link copied.

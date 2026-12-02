@@ -1,6 +1,6 @@
-import {openLookShare} from './look-share-ui.js?v=7f2a6c92d3f1';
+import {openLookShare} from './look-share-ui.js?v=da1234c41e22';
 import {savedLooks} from './account.js?v=ddaa33156f04';
-import {createLookPreview} from './look-preview.js?v=f79ac367e5b3';
+import {createLookPreview} from './look-preview.js?v=37dc153f558e';
 import {loadProfile} from './look-profiles.js?v=84d4d30766b4';
 
 const gameNames = {spl3:'喷3',raiders:'涂击队'};

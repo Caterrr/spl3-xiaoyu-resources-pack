@@ -819,6 +819,9 @@ with the relevant page links, asset details and information that allows the site
 The site author will review your request as soon as possible and, once verified, remove the relevant previews and downloads — no particular notice format is required, and you are welcome to contact the site author first to discuss your concerns|サイト作者が内容を速やかに確認し、権利を確認でき次第、該当するプレビューとダウンロードを削除します。所定の書式はありません。ご不明な点は事前にご相談ください。
 分享搭配|コーデを共有
 复制搭配链接|コーデのリンクをコピー
+查看闪卡|ホロカードを見る
+显示分享二维码|シェア用QRコードを表示
+穿搭闪卡|コーデのホロカード
 保存分享卡|シェアカードを保存
 搭配链接|コーデのリンク
 搭配链接已复制。|コーデのリンクをコピーしました。

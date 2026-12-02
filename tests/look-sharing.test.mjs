@@ -37,3 +37,14 @@ test('rejects invalid routes, unsupported encoding and oversized decoded snapsho
   await assert.rejects(decodeSharedLook('z1.'+oversized));
   await assert.rejects(encodeSharedLook({...look,game:'arbitrary'}));
 });
+
+test('new card links preserve the outfit while switching QR visibility',async()=>{
+  const {cardLinkWithQR}=await import('../src/look-share-data.js');
+  const full=await sharedLookURL(look);
+  for(const enabled of [false,true]){
+    const url=new URL(cardLinkWithQR(full,enabled));
+    const params=new URLSearchParams(url.hash.slice(1));
+    assert.equal(params.get('card'),enabled?'1':'0');
+    assert.deepEqual(await decodeSharedLook(params.get('look')),await decodeSharedLook(await encodeSharedLook(look)));
+  }
+});
