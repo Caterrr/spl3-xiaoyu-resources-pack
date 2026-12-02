@@ -92,7 +92,7 @@
 .saved-looks :focus-visible { outline: 2px solid #ff692d; outline-offset: 2px; }
 .saved-looks .looks-close { min-width: 44px; font-size: 22px; }
 .saved-looks .looks-remove { background: transparent; color: #bfbcba; }
-.saved-looks .looks-current { background: transparent; color: #bfbcba; padding-inline: 6px; }
+
 .saved-looks .looks-option {
   flex: 1;
   min-width: 0;
@@ -120,4 +120,28 @@
   .saved-looks { padding: 14px; }
 }
 
-.looks-preview-actions { flex: none; display: flex; align-items: center; gap: 4px; }
+
+
+.looks-modes {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-bottom:14px;padding:3px;background:#121212;border-radius:11px;}
+.looks-modes button {padding:4px;background:transparent;color:#c4c0bc;}
+.looks-modes button[aria-pressed=true] {background:#383735;color:#fff;font-weight:700;}
+.saved-looks .looks-source {margin-bottom:12px;}
+.saved-looks .looks-save {display:grid;gap:6px;}
+.looks-save label {font-size:14px;color:#ccc;}
+.looks-actions {display:flex;flex-wrap:wrap;align-items:center;gap:6px;}
+.looks-save .looks-actions {margin-top:4px;}
+.looks-library .looks-actions {margin-block:8px;}
+.saved-looks .looks-primary,.saved-looks [data-edit] {background:#ff692d;color:#15110e;font-weight:700;}
+.saved-looks .looks-option {display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;}
+.looks-option small {flex:none;color:#aaa;font-size:12px;}
+.looks-library ul {max-height:clamp(120px,26svh,240px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;}
+.looks-preview .look-share-trigger {flex-shrink:0;}
+.looks-layout:has(figure[hidden]) {grid-template-columns:1fr;}
+@media(max-width:560px){.looks-library input,.looks-source input{font-size:16px;}}
+
+.saved-looks .looks-source.has-preview button {background:#303030;color:inherit;}
+.customizer-page .heading-actions .looks-quick-save {background:#ff692d;color:#15110e;font-weight:700;}
+@media(max-width:560px) {
+  .saved-looks {max-height:calc(100dvh - 28px);}
+  .saved-looks .looks-stage {height:clamp(140px,25svh,204px);}
+}

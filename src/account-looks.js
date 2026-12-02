@@ -1,7 +1,9 @@
-import {openLookShare} from './look-share-ui.js?v=e78d8b99e841';
-import {savedLooks} from './account.js?v=ddaa33156f04';
+import {openLookShare} from './look-share-ui.js?v=9373f6b5288a';
+import {savedLooks} from './account.js?v=1e2a4621f8bd';
 import {createLookPreview} from './look-preview.js?v=37dc153f558e';
 import {loadProfile} from './look-profiles.js?v=84d4d30766b4';
+
+import {editorURL} from './look-library.js?v=13fa554cfbfd';
 
 const gameNames = {spl3:'喷3',raiders:'涂击队'};
 
@@ -25,6 +27,7 @@ export function mountAccountLooks(panel) {
 
   function select(row) {
     selection = row.id;
+    layout.querySelector('.ink-look-edit').href=editorURL(row);
     for (const button of list.querySelectorAll('button')) {
       button.setAttribute('aria-pressed',String(button.dataset.look===selection));
     }
@@ -64,7 +67,7 @@ export function mountAccountLooks(panel) {
         return item;
       });
       list.replaceChildren(...buttons);
-      if (!matching) select(rows[0]);
+      select(matching||rows[0]);
       if (refocus) {
         const target = [...list.querySelectorAll('button')].find(button => button.dataset.look===refocus)
           ?? list.querySelector('[aria-pressed=true]');

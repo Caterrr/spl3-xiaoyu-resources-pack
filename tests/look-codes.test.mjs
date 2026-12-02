@@ -44,6 +44,10 @@ test('lookups are read-only and concurrent registrations reuse one immutable car
   assert.match(code,/^[A-F0-9]{12}$/);
   assert.equal(sqlite.prepare('SELECT count(*) AS n FROM outfits').get().n,1);
   assert.deepEqual(await(await request(path)).json(),{code});
+  const resolved=await request('/api/outfits/'+code);
+  assert.deepEqual(await resolved.json(),{token});
+  assert.equal(resolved.headers.get('access-control-allow-origin'),'https://caterrr.github.io');
+  assert.equal((await request('/api/outfits/000000000000')).status,404);
   for(const qr of ['0','1']){
     const redirect=await request('/'+code+'?qr='+qr);
     assert.equal(redirect.status,302);

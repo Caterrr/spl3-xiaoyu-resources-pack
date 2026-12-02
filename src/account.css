@@ -136,3 +136,11 @@ button.ink-user-button,.social-links>button.ink-user-button{display:inline-grid;
   .look-share-dialog input[type=url],.look-share-dialog [role=status]{grid-column:2;}
   .look-share-dialog .look-card-stage{grid-row:1 / span 6;grid-column:1;width:min(100%,calc((100dvh - 76px)*.716));margin:0 auto;}
 }
+
+.ink-look-actions{display:flex;gap:8px;flex-wrap:wrap;}
+.ink-look-actions .ink-primary{font-size:14px;padding-inline:12px;}
+.look-share-options:has([data-import-look]:not([hidden])) [data-import-look]{grid-column:1 / -1;background:#ff692d;color:#15110e;font-weight:700;}
+.look-share-options:has([data-import-look]:not([hidden])) [data-card]{background:#303030;color:inherit;font-weight:500;}
+@media(max-width:639px) {
+  .look-share-dialog:has([data-import-look]:not([hidden])) .look-card-stage{width:min(100%,max(140px,calc((100dvh - 298px)*.716)));}
+}

@@ -1,16 +1,16 @@
 import {loadProfile} from './look-profiles.js?v=84d4d30766b4';
-import {mountHeadgearControls} from './customizer-headgear-controls.js?v=3eb3df8ac029';
+import {mountHeadgearControls} from './customizer-headgear-controls.js?v=d6815634212e';
 import {setupAvatarBackground} from './avatar-background.js?v=a97a3ea5a0c3';
-import {interfaceText} from './customizer-language.js?v=03ffa7156825';
+import {interfaceText} from './customizer-language.js?v=8a8ce47449e5';
 import {compatibleWeapon, createWeaponMount, setupWeaponPicker} from './pose-weapons.js?v=e90b1a37dd74';
 import {loadingFailure} from './loading-failure.js?v=69a02a24ac31';
 import {setupExportDialog} from './customizer-png.js?v=39fec9bfe480';
 import {setupPosePanel} from './customizer-pose-menu.js?v=3cb8be3b02f8';
-import {savePhoto,session as activeAccount} from './account.js?v=ddaa33156f04';
+import {savePhoto,session as activeAccount} from './account.js?v=1e2a4621f8bd';
 import * as THREE from './vendor/three/build/three.module.min.js';
 import {facialControls, portraitCameras, actionCamera, squarePng} from './customizer-portrait.js?v=844fbd7e3e2e';
 import {lookAction} from './look-state.js?v=c019e1ae2f6c';
-import {mountSavedLooks, readStored, writeStored} from './saved-looks.js?v=5fa719a73380';
+import {mountSavedLooks, readStored, writeStored} from './saved-looks.js?v=3c65a4ef038c';
 
 const $ = id => document.getElementById(id);
 const headgearControls=mountHeadgearControls($('outfits'),$('headgear-style'),value=>change({headgearAdjustment:value}));
@@ -89,6 +89,7 @@ function frameFromDraft(draft){
 function pressed(element,value){element.setAttribute('aria-pressed',String(value));}
 function buttons(selector,attr,value){for(const button of document.querySelectorAll(selector))pressed(button,button.dataset[attr]===value);}
 function actionState(){
+  window.dispatchEvent(new Event('ink-look-ready'));
   for(const id of ['use','open-export','download-png'])$(id).disabled=!ready||saving||background.pending;
   for(const id of ['download-png-transparent','dice'])$(id).disabled=!ready||saving;
   $('center').disabled=!ready||saving||mode!=='free';
@@ -451,7 +452,7 @@ function init(){
 mountSavedLooks($('open-looks'),{
   current:()=>ready&&!saving?{game,state,pose:mode==='free'?pose:'stand',weapon:weaponMount.equipped,name:(game==='spl3'?catalog.clothes:catalog.outfits).find(item=>item.id===state.outfit)?.name}:null,
   previewAssets:loadProfile,
-  applyLabel:'套用到头像',
+  applyLabel:'套用到头像',editInPlace:false,
   apply:look=>{
     const savedPose=look.state.pose||'stand';
     if(look.game!==game||!state){

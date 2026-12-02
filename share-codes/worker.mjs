@@ -69,6 +69,11 @@ export default {
         const row=await env.DB.prepare('SELECT code FROM outfits WHERE digest=?').bind(known[1]).first();
         return row?reply(row):new Response(null,{status:204,headers});
       }
+      const outfit=/^\/api\/outfits\/([A-F0-9]{12})$/.exec(pathname);
+      if(outfit){
+        const row=await env.DB.prepare('SELECT token FROM outfits WHERE code=?').bind(outfit[1]).first();
+        return row?reply(row):bad(404,'not_found');
+      }
       if(!codePattern.test(pathname))return bad(404,'not_found');
       const row=await env.DB.prepare('SELECT token FROM outfits WHERE code=?').bind(pathname.slice(1)).first();
       if(!row)return bad(404,'not_found');

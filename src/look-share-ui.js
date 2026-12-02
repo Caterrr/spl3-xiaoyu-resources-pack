@@ -39,8 +39,9 @@ function createDialog() {
       <button type="button" data-generate hidden>生成分享码</button>
       <input id="look-card-qr-switch" type="checkbox" role="switch" checked></div>
     <div class="look-share-options">
+      <button type="button" data-import-look hidden>导入到我的搭配</button>
       <button type="button" data-copy>复制搭配链接</button>
-      <button type="button" data-card>保存分享卡</button>
+      <button type="button" data-card>保存卡片图片</button>
     </div>
     <input type="url" readonly hidden aria-label="搭配链接">
     <p role="status"></p>`;
@@ -48,10 +49,11 @@ function createDialog() {
   return dialog;
 }
 
-export async function openLookShare(look,image,{initialQR,onTry}={}) {
+export async function openLookShare(look,image,{initialQR,onTry,onImport,isImported}={}) {
   const dialog=shareDialog??=createDialog();
   if(dialog.open) return;
   const copy=dialog.querySelector('[data-copy]'),save=dialog.querySelector('[data-card]');
+  const importButton=dialog.querySelector('[data-import-look]');
   const status=dialog.querySelector('[role=status]'),fallback=dialog.querySelector('input[type=url]');
   const toggle=dialog.querySelector('input[type=checkbox]');
   const generate=dialog.querySelector('[data-generate]');
@@ -154,9 +156,22 @@ export async function openLookShare(look,image,{initialQR,onTry}={}) {
   title.hidden=Boolean(onTry);
   title.textContent=onTry?'穿搭闪卡':'分享搭配';
   copy.textContent=onTry?'试穿这套':'复制搭配链接';
+  importButton.hidden=!onImport;
+  function refreshImport(){
+    if(!onImport)return;
+    importButton.disabled=isImported();
+    importButton.textContent=importButton.disabled?'已在我的搭配中':'导入到我的搭配';
+  }
+  refreshImport();
+  listen(window,'ink-looks',refreshImport);
+  listen(window,'ink-account',refreshImport);
+  listen(importButton,'click',()=>{
+    try{onImport();refreshImport();}
+    catch{status.textContent='搭配保存失败，请检查浏览器的存储设置。';}
+  });
   toggle.disabled=copy.disabled=save.disabled=true;
   generate.hidden=true;generate.disabled=true;
-  save.textContent='保存分享卡';status.textContent='正在生成分享卡…';
+  save.textContent='保存卡片图片';status.textContent='正在生成分享卡…';
   fallback.hidden=canvas.hidden=true;fallback.value='';canvas.style.transform='';
   dialog.addEventListener('close',()=>{
     session.abort();
@@ -206,7 +221,7 @@ export async function openLookShare(look,image,{initialQR,onTry}={}) {
   });
   listen(save,'click',async()=>{
     if(loading)return;
-    save.textContent='保存分享卡';
+    save.textContent='保存卡片图片';
     if(!model){await loadCard();return;}
     status.textContent='';
     generate.disabled=save.disabled=true;
