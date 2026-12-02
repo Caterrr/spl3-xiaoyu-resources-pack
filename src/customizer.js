@@ -6,9 +6,9 @@ import {capturePng, setupExportDialog} from './customizer-png.js?v=39fec9bfe480'
 import * as THREE from './vendor/three/build/three.module.min.js';
 import {OrbitControls} from './vendor/three/examples/jsm/controls/OrbitControls.js';
 import {setupPosePanel} from './customizer-pose-menu.js?v=3cb8be3b02f8';
-import {takeSharedLook} from './look-share-data.js?v=892484576e4f';
+import {takeSharedLook} from './look-share-data.js?v=592cf93fd61b';
 import {lookAction} from './look-state.js?v=c019e1ae2f6c';
-import {mountSavedLooks} from './saved-looks.js?v=7e7fc08d8e57';
+import {mountSavedLooks} from './saved-looks.js?v=b2cc995315db';
 const gameKey=new URLSearchParams(location.search).get('game')==='spl3'?'spl3':'raiders';
 const gameName=gameKey==='spl3'?'喷3':'涂击队';
 const profiles={raiders:{catalog:'./catalog/raiders/customizer.json?v=afa33936a92f',core:'./customizer-core.js?v=65216f2e3012'},spl3:{catalog:'./catalog/spl3/customizer.json?v=c662621acc70',core:'./customizer-spl3-core.js?v=87776a2e2be5'}};

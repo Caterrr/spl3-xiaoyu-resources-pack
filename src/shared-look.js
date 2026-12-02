@@ -1,10 +1,10 @@
 import {changeLook,savedLooks} from './account.js?v=ddaa33156f04';
-import {decodeSharedLook,stageSharedLook} from './look-share-data.js?v=892484576e4f';
+import {decodeSharedLook,stageSharedLook} from './look-share-data.js?v=592cf93fd61b';
 import {loadProfile} from './look-profiles.js?v=84d4d30766b4';
 import {createLookPreview} from './look-preview.js?v=37dc153f558e';
 import {interfaceText} from './customizer-language.js?v=89361b9b10f9';
 
-import {openLookShare} from './look-share-ui.js?v=da1234c41e22';
+import {openLookShare} from './look-share-ui.js?v=f5f3f9ed6597';
 
 const stage = document.querySelector('.looks-stage');
 const status = document.querySelector('.shared-look-status');

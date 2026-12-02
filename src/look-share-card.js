@@ -1,6 +1,8 @@
 import {qrcode} from './vendor/qrcode-generator/qrcode.mjs';
 
 const W = 670, H = 936, exportScale = 3;
+const slope = 32 * Math.PI / 180;
+const axisX = Math.cos(slope), axisY = Math.sin(slope);
 let templateTask;
 
 function surface(width, height) {
@@ -24,141 +26,218 @@ function template() {
   return templateTask;
 }
 
-// Trim the real transparent model capture, preserving the full pose, headgear and equipped weapon.
 async function cutout(blob) {
   const url = URL.createObjectURL(blob);
   let image;
   try { image = await loadImage(url); } finally { URL.revokeObjectURL(url); }
-  const {naturalWidth:w,naturalHeight:h} = image;
-  const layer = surface(w,h);
-  const ctx = layer.getContext('2d',{willReadFrequently:true});
-  ctx.drawImage(image,0,0);
-  const pixels = ctx.getImageData(0,0,w,h).data;
-  let left=w, top=h, right=-1, bottom=-1;
-  const rightEdge = new Int32Array(h).fill(-1);
-  for (let y=0; y<h; y++) {
-    for (let x=0; x<w; x++) {
-      if (pixels[(y*w+x)*4+3]<12) continue;
-      left=Math.min(left,x); right=Math.max(right,x);
-      top=Math.min(top,y); bottom=y; rightEdge[y]=x;
+  const layer = surface(image.naturalWidth, image.naturalHeight);
+  const ctx = layer.getContext('2d', {willReadFrequently:true});
+  ctx.drawImage(image, 0, 0);
+  const {width, height} = layer;
+  const pixels = ctx.getImageData(0, 0, width, height).data;
+  let left = width, top = height, right = -1, bottom = -1;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      if (pixels[(y * width + x) * 4 + 3] < 12) continue;
+      left = Math.min(left, x); right = Math.max(right, x);
+      top = Math.min(top, y); bottom = y;
     }
   }
-  if (right<left) throw Error('Empty character capture');
-  const width=right-left+1, height=bottom-top+1;
-  const lines=surface(width,height), lineCtx=lines.getContext('2d');
-  const mask=lineCtx.createImageData(width,height);
-  const luminance=i=>(pixels[i]*.21+pixels[i+1]*.72+pixels[i+2]*.07);
-  for (let y=0; y<height; y++) {
-    for (let x=0; x<width; x++) {
-      const i=4*((y+top)*w+x+left), p=4*(y*width+x);
-      const a=pixels[i+3];
-      if (!a) continue;
-      const x1=Math.max(0,x+left-2), x2=Math.min(w-1,x+left+2);
-      const y1=Math.max(0,y+top-2), y2=Math.min(h-1,y+top+2);
-      const neighbors=[4*((y+top)*w+x1),4*((y+top)*w+x2),4*(y1*w+x+left),4*(y2*w+x+left)];
-      let edge=0;
-      for (const j of neighbors) {
-        edge=Math.max(edge,(a-pixels[j+3])/255,(Math.abs(luminance(i)-luminance(j))-19)/105);
-      }
-      mask.data[p]=mask.data[p+1]=mask.data[p+2]=255;
-      mask.data[p+3]=a*(.075+.925*Math.min(1,Math.max(0,edge)));
-    }
-  }
-  lineCtx.putImageData(mask,0,0);
-  return {image,left,top,width,height,lines,rightEdge};
+  if (right < left) throw Error('Empty character capture');
+  return {image, left, top, width:right-left+1, height:bottom-top+1};
 }
 
-function qrSeal(url) {
-  const qr=qrcode(0,'M');
+function drawPortrait(ctx, s, x, y, width, height) {
+  ctx.drawImage(s.image, s.left, s.top, s.width, s.height, x, y, width, height);
+}
+
+// Bake a foil response from the actual portrait at card scale so the relief has the same
+// weight for a small thumbnail and a large model capture. The original stays full resolution.
+function prepareFoil(subject, width, height) {
+  const pad = 4;
+  const mask = surface(Math.ceil(width) + 2*pad, Math.ceil(height) + 2*pad);
+  const ctx = mask.getContext('2d', {willReadFrequently:true});
+  drawPortrait(ctx, subject, pad, pad, width, height);
+  const {width:w, height:h} = mask;
+  const source = ctx.getImageData(0, 0, w, h).data;
+  const intensity = new Uint8Array(w*h);
+  for (let p=0; p<intensity.length; p++) {
+    const i=p*4;
+    intensity[p] = (.22*source[i] + .69*source[i+1] + .09*source[i+2]) * source[i+3]/255;
+  }
+  const relief = ctx.createImageData(w,h);
+  const glints = new Map();
+  for (let y=pad; y<h-pad; y++) {
+    for (let x=pad; x<w-pad; x++) {
+      const p=y*w+x, i=p*4, alpha=source[i+3]/255;
+      if (!alpha) continue;
+      const l=intensity[p];
+      const dx=intensity[p+2]-intensity[p-2], dy=intensity[p+2*w]-intensity[p-2*w];
+      const bevel=Math.min(1, (Math.abs(dx)+Math.abs(dy))/110);
+      const rim=1-Math.min(source[(p-3)*4+3],source[(p+3)*4+3],
+        source[(p-3*w)*4+3],source[(p+3*w)*4+3])/255;
+      const gloss=Math.max(0,(l-60)/195);
+      // The broad tinted surface, bevels and silhouette all feed the same moving light.
+      const response=Math.min(1,.075 + .42*gloss*gloss + .95*bevel + .92*rim);
+      relief.data[i]=relief.data[i+1]=relief.data[i+2]=255;
+      relief.data[i+3]=255*alpha*response;
+      if (alpha < .94 || bevel < .5 || l < 130) continue;
+      const key=Math.floor(x/74)+':'+Math.floor(y/74);
+      const strength=l/255 + bevel*.47 + Math.max(0,(dx-dy)/510)*.2;
+      if (!glints.has(key) || glints.get(key).strength < strength) {
+        glints.set(key,{x:x-pad,y:y-pad,strength});
+      }
+    }
+  }
+  ctx.putImageData(relief,0,0);
+  const stars=[];
+  for (const point of [...glints.values()].sort((a,b)=>b.strength-a.strength)) {
+    if (stars.every(other=>Math.hypot(point.x-other.x,point.y-other.y)>71)) stars.push(point);
+    if (stars.length===12) break;
+  }
+  return {mask,pad,stars};
+}
+
+function createSeal(url, subject, pose) {
+  const qr=qrcode(0,'L');
   qr.addData(url,'Byte');
   qr.make();
-  const count=qr.getModuleCount();
-  // Snap every module to whole export pixels and leave a four-module quiet zone on every side.
-  const cell=Math.max(4,Math.floor(195*exportScale/(count+8)));
-  const side=(count+8)*cell;
-  const stamp=surface(side,side),ctx=stamp.getContext('2d');
-  ctx.fillStyle='#fffdf5'; ctx.fillRect(0,0,side,side);
-  ctx.fillStyle='#201a1c';
-  for(let row=0;row<count;row++) for(let col=0;col<count;col++) {
-    if(qr.isDark(row,col)) ctx.fillRect((col+4)*cell,(row+4)*cell,cell,cell);
+  const count=qr.getModuleCount(), modules=count+8;
+  // Four quiet modules, with at least three solid export pixels per module even for dense looks.
+  // Typical outfit codes get two whole pixels per module at the 670px reference
+  // size, three at 1005px, and six in the PNG. Avoid fractional-module blur.
+  const cell=modules<=61?2*exportScale:Math.max(3,Math.round(102*exportScale/modules));
+  const side=modules*cell, size=side/exportScale;
+  const stamp=surface(side,side), ctx=stamp.getContext('2d');
+  const paper=ctx.createLinearGradient(0,0,side,side);
+  paper.addColorStop(0,'#fff7d3');paper.addColorStop(.55,'#fff1ba');paper.addColorStop(1,'#ffdf91');
+  ctx.fillStyle=paper;ctx.fillRect(0,0,side,side);
+  ctx.fillStyle='#311b13';
+  for (let row=0; row<count; row++) for (let col=0; col<count; col++) {
+    if (qr.isDark(row,col)) ctx.fillRect((col+4)*cell,(row+4)*cell,cell,cell);
   }
-  return {stamp,size:side/exportScale};
-}
 
-function placement(subject, seal) {
-  let scale=Math.min(550/subject.width,718/subject.height);
-  const safeLeft=43;
-  for (;;) {
-    const width=subject.width*scale,height=subject.height*scale;
-    const y=435-height/2;
-    let x=(W-width)/2;
-    if (!seal) return {x,y,width,height};
-    const start=Math.max(0,Math.floor((102-y)/scale));
-    const end=Math.min(subject.height,Math.ceil((126+seal.size-y)/scale));
-    let right=-1;
-    for(let i=start;i<end;i++) right=Math.max(right,subject.rightEdge[i+subject.top]);
-    if(right>=subject.left) x=Math.min(x,622-seal.size-19-(right-subject.left)*scale);
-    if(x>=safeLeft || scale<.04) return {x:Math.max(safeLeft,x),y,width,height};
-    scale*=.95;
+  // Only the seal chooses a location. Score the open zones below the printed header,
+  // including room for the full range of portrait parallax.
+  const step=8, occupancy=surface(Math.ceil(W/step),Math.ceil(H/step));
+  const sample=occupancy.getContext('2d',{willReadFrequently:true});
+  drawPortrait(sample,subject,pose.x/step,pose.y/step,pose.width/step,pose.height/step);
+  const alpha=sample.getImageData(0,0,occupancy.width,occupancy.height).data;
+  let best=Infinity, position;
+  for (const y of [88,156,226,324]) for (const x of [W-36-size,36]) {
+    let score=0;
+    for (let j=Math.floor((y-7)/step); j<Math.ceil((y+size+7)/step); j++) {
+      for (let i=Math.floor((x-8)/step); i<Math.ceil((x+size+8)/step); i++) {
+        score+=alpha[4*(j*occupancy.width+i)+3];
+      }
+    }
+    if (score<best) { best=score; position={x,y}; }
   }
+  return {stamp,size,...position};
 }
 
-function rounded(ctx,x,y,w,h,r) {
-  ctx.beginPath(); ctx.roundRect(x,y,w,h,r);
-}
-
-function drawSeal(ctx,{stamp,size}) {
-  const x=622-size, y=116;
+function drawSeal(ctx,{stamp,size,x,y}) {
   ctx.save();
-  ctx.shadowColor='rgba(60,29,0,.38)';ctx.shadowBlur=5;ctx.shadowOffsetY=2;
-  const metal=ctx.createLinearGradient(x,y,x+size,y+size);
-  for(const [p,c] of [[0,'#885814'],[.24,'#fff3b0'],[.49,'#a56a23'],[.76,'#ffe6a0'],[1,'#91641f']]) metal.addColorStop(p,c);
-  ctx.fillStyle=metal;rounded(ctx,x-5,y-5,size+10,size+10,8);ctx.fill();
-  ctx.shadowColor='transparent';
-  ctx.fillStyle='#fffdf5';rounded(ctx,x-2,y-2,size+4,size+4,5);ctx.fill();
-  ctx.imageSmoothingEnabled=false;ctx.drawImage(stamp,x,y,size,size);
+  const foil=ctx.createLinearGradient(x,y,x+size,y+size);
+  for (const [stop,color] of [[0,'#77462e'],[.27,'#fff2ad'],[.51,'#ab722c'],[.78,'#ffe8ad'],[1,'#825141']]) foil.addColorStop(stop,color);
+  ctx.fillStyle=foil;
+  ctx.beginPath(); ctx.roundRect(x-2,y-2,size+4,size+4,3); ctx.fill();
+  ctx.imageSmoothingEnabled=false;
+  ctx.drawImage(stamp,x,y,size,size);
   ctx.restore();
+}
+
+function reflection(ctx, centerX, centerY, radius) {
+  const dx=axisX*radius, dy=axisY*radius;
+  const band=ctx.createLinearGradient(centerX-dx,centerY-dy,centerX+dx,centerY+dy);
+  for (const [at,color] of [[0,'#7734fa00'],[.16,'#7855ff69'],[.29,'#6467f6d9'],
+    [.38,'#ff5edcf5'],[.46,'#ffdc77'],[.505,'#ffffed'],[.55,'#fff3cf'],
+    [.64,'#a0efff'],[.73,'#b28affec'],[.84,'#ff91b76b'],[1,'#ffcc8100']]) band.addColorStop(at,color);
+  return band;
+}
+
+function diffractionSprite() {
+  const s=48, sprite=surface(2*s,2*s), ctx=sprite.getContext('2d');
+  ctx.translate(s,s);
+  const halo=ctx.createRadialGradient(0,0,0,0,0,s);
+  halo.addColorStop(0,'#fffbe5');halo.addColorStop(.1,'#fff2c8cc');
+  halo.addColorStop(.32,'#ff9fe24f');halo.addColorStop(1,'#be83ff00');
+  ctx.fillStyle=halo;ctx.fillRect(-s,-s,2*s,2*s);
+  ctx.rotate(-.22);
+  for (const length of [41,29]) {
+    const ray=ctx.createLinearGradient(-length,0,length,0);
+    ray.addColorStop(0,'#b5d5ff00');ray.addColorStop(.43,'#e7ddffba');
+    ray.addColorStop(.5,'#fffde8');ray.addColorStop(.57,'#fff5bec9');ray.addColorStop(1,'#ffb87b00');
+    ctx.fillStyle=ray;ctx.beginPath();ctx.moveTo(-length,0);ctx.lineTo(0,-2.3);
+    ctx.lineTo(length,0);ctx.lineTo(0,2.3);ctx.closePath();ctx.fill();ctx.rotate(Math.PI/2);
+  }
+  return sprite;
+}
+
+// Two separable blur passes on a reduced light buffer. This also works in browsers
+// without Canvas filter support. The unblurred emission remains sharp above the bloom.
+function bloom(source, small, intermediate) {
+  const w=small.width,h=small.height;
+  const ctx=small.getContext('2d'), tmp=intermediate.getContext('2d');
+  ctx.clearRect(0,0,w,h);ctx.drawImage(source,0,0,w,h);
+  const taps=[[0,.38],[1.55,.245],[-1.55,.245],[3.55,.065],[-3.55,.065]];
+  function blur(dst, image, horizontal) {
+    dst.clearRect(0,0,w,h);dst.save();dst.globalCompositeOperation='lighter';
+    for (const [offset,weight] of taps) {
+      dst.globalAlpha=weight;dst.drawImage(image,horizontal?offset:0,horizontal?0:offset);
+    }
+    dst.restore();
+  }
+  blur(tmp,small,true);blur(ctx,intermediate,false);
 }
 
 export async function createShareCard({image,url}) {
   const [[foil,print,rim],subject]=await Promise.all([template(),cutout(image)]);
+  const scale=Math.min(550/subject.width,718/subject.height);
+  const width=subject.width*scale,height=subject.height*scale;
+  const pose={x:(W-width)/2,y:435-height/2,width,height};
+  const relief=prepareFoil(subject,width,height), sprite=diffractionSprite();
+  const emission=surface(W,H),light=emission.getContext('2d');
+  const glow=surface(Math.ceil(W/4),Math.ceil(H/4)), scratch=surface(glow.width,glow.height);
   let seal;
-  const highlight=surface(W,H),light=highlight.getContext('2d');
   function draw(canvas,{showQR=true,tiltX=0,tiltY=0}={}) {
-    if (showQR && !seal) seal=qrSeal(url);
-    const p=placement(subject,showQR && seal);
     const ctx=canvas.getContext('2d');
-    ctx.save();
-    ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);
+    ctx.save();ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);
     ctx.clearRect(0,0,W,H);
-    rounded(ctx,0,0,W,H,27);ctx.clip();
+    ctx.beginPath();ctx.roundRect(0,0,W,H,27);ctx.clip();
     ctx.drawImage(foil,-18-tiltX*10,-19-tiltY*8,W+36,H+38);
-
-    const x=p.x+tiltX*5, y=p.y+tiltY*4;
-    ctx.drawImage(subject.image,subject.left,subject.top,subject.width,subject.height,x,y,p.width,p.height);
+    const x=pose.x+tiltX*5,y=pose.y+tiltY*4;
+    drawPortrait(ctx,subject,x,y,width,height);
+    const cx=W*(.40+tiltX*.70+tiltY*.24), cy=H*.45;
+    const radius=152;
+    const band=reflection(light,cx,cy,radius);
     light.clearRect(0,0,W,H);
-    light.drawImage(subject.lines,x,y,p.width,p.height);
-    light.globalCompositeOperation='source-in';
-    // One broad reflection, angled 32 degrees. Only the pointer/view angle drives its phase.
-    const angle=32*Math.PI/180, dx=Math.cos(angle)*96, dy=Math.sin(angle)*96;
-    const cx=W*(.52+tiltX*.74+tiltY*.19), cy=H*.47;
-    const band=light.createLinearGradient(cx-dx,cy-dy,cx+dx,cy+dy);
-    for(const [at,color] of [[0,'transparent'],[.16,'#ffe9a24a'],[.37,'#a795ffc4'],
-      [.45,'#ffe3c9'],[.50,'#fffbed'],[.56,'#ffd2ec'],[.7,'#b7baffae'],[.86,'#ffeb9a51'],[1,'transparent']]) band.addColorStop(at,color);
-    light.fillStyle=band;light.fillRect(0,0,W,H);light.globalCompositeOperation='source-over';
+    light.drawImage(relief.mask,x-relief.pad,y-relief.pad);
+    light.globalCompositeOperation='source-in';light.fillStyle=band;
+    light.fillRect(0,0,W,H);light.globalCompositeOperation='source-over';
+    // Diffraction follows individual glints on the subject as they enter the light.
+    for (const point of relief.stars) {
+      const sx=x+point.x, sy=y+point.y;
+      const distance=Math.abs((sx-cx)*axisX+(sy-cy)*axisY);
+      if (distance>=radius*.65) continue;
+      const power=(1-distance/(radius*.65))**2;
+      light.globalAlpha=power;
+      const size=22+42*power;
+      light.drawImage(sprite,sx-size/2,sy-size/2,size,size);
+    }
+    light.globalAlpha=1;
+    bloom(emission,glow,scratch);
     ctx.save();ctx.globalCompositeOperation='screen';
-    ctx.shadowColor='#fff1cc';ctx.shadowBlur=3;
-    ctx.drawImage(highlight,0,0);ctx.restore();
-    ctx.drawImage(print,0,0,W,H);
-    ctx.drawImage(rim,0,0,W,H);
-    // The die-cut rim carries its own reflection; text and QR remain dry ink.
-    light.clearRect(0,0,W,H);
-    light.drawImage(rim,0,0,W,H);
-    light.globalCompositeOperation='source-in';
-    light.fillStyle=band;light.fillRect(0,0,W,H);light.globalCompositeOperation='source-over';
+    ctx.globalAlpha=.93;ctx.drawImage(emission,0,0);
+    ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.72;ctx.drawImage(glow,0,0,W,H);
+    ctx.restore();
+    ctx.drawImage(print,0,0,W,H);ctx.drawImage(rim,0,0,W,H);
+    light.clearRect(0,0,W,H);light.drawImage(rim,0,0,W,H);
+    light.globalCompositeOperation='source-in';light.fillStyle=band;
+    light.fillRect(0,0,W,H);light.globalCompositeOperation='source-over';
     ctx.save();ctx.globalCompositeOperation='screen';ctx.globalAlpha=.48;
-    ctx.drawImage(highlight,0,0);ctx.restore();
-    if(showQR) drawSeal(ctx,seal);
+    ctx.drawImage(emission,0,0);ctx.restore();
+    if (showQR) { seal??=createSeal(url,subject,pose); drawSeal(ctx,seal); }
     ctx.restore();
   }
   return {

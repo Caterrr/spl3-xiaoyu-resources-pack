@@ -8,6 +8,30 @@ const fields = Object.entries({
 });
 const maxBytes = 1024;
 const transferKey = 'ink-shared-look-to-try';
+// JSON escapes raw control characters, so these byte codes are unambiguous.
+// Keep the c1 dictionary and field order stable for previously printed cards.
+const cardWords=['","','",','spl3:','Har_','Clt_','Btm_','Hed_','Shs_','SQD','OCT','000','001','squid','octopus','female','male','null','rest','none:headgear','none:shoes','win','TES','HAT','SDL','CAP','AMB','TET','SHI','SLO'];
+const cardFields=fields.map(([,field])=>field);
+
+function compactCardToken(look) {
+  const {name,game,state}=snapshot(look);
+  const keys=cardFields.filter(key=>Object.hasOwn(state,key));
+  const mask=cardFields.reduce((bits,key,i)=>Object.hasOwn(state,key)?bits|1<<i:bits,0);
+  let json=JSON.stringify([game==='spl3'?0:1,name,mask,...keys.map(key=>state[key])]);
+  if(new TextEncoder().encode(json).length>maxBytes)return null;
+  for(let i=0;i<cardWords.length;i++)json=json.replaceAll(cardWords[i],String.fromCharCode(i+1));
+  const bytes=new TextEncoder().encode(json);
+  return 'c1.'+btoa(String.fromCharCode(...bytes)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
+}
+
+export function qrLookURL(look,fullURL,origin=new URL(import.meta.url).origin) {
+  // A localhost preview can still hand a phone the live site's legacy link.
+  if(new URL(fullURL).origin!==origin)return fullURL;
+  const token=compactCardToken(look);
+  const short=new URL('./s.html',fullURL);
+  short.hash=token||'';
+  return token&&short.href.length<fullURL.length?short.href:fullURL;
+}
 
 function snapshot(look) {
   if (!look || !['spl3','raiders'].includes(look.game) || !look.state ||
@@ -44,8 +68,18 @@ export async function encodeSharedLook(look) {
 }
 
 export async function decodeSharedLook(token) {
-  if (typeof token!=='string' || token.length>1400 || !/^[rz]1\.[A-Za-z0-9_-]+$/.test(token)) throw Error('Invalid look link');
+  if (typeof token!=='string' || token.length>1400 || !/^[rcz]1\.[A-Za-z0-9_-]+$/.test(token)) throw Error('Invalid look link');
   const bytes = Uint8Array.from(atob(token.slice(3).replaceAll('-','+').replaceAll('_','/')),char=>char.charCodeAt(0));
+  if(token.startsWith('c1.')){
+    const text=new TextDecoder('utf-8',{fatal:true}).decode(bytes);
+    const json=text.replace(/[\x01-\x1d]/g,c=>cardWords[c.charCodeAt(0)-1]);
+    if(new TextEncoder().encode(json).length>maxBytes)throw Error('Look is too large');
+    const [game,name,mask,...values]=JSON.parse(json);
+    if((game!==0&&game!==1)||!Number.isInteger(mask)||mask<0||mask>65535)throw Error('Invalid card');
+    const keys=cardFields.filter((key,i)=>mask&(1<<i));
+    if(keys.length!==values.length)throw Error('Incomplete card');
+    return snapshot({game:game===0?'spl3':'raiders',name,state:Object.fromEntries(keys.map((key,i)=>[key,values[i]]))});
+  }
   let data = bytes;
   if (token.startsWith('z1.')) {
     const reader = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate')).getReader();

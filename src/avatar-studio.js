@@ -10,7 +10,7 @@ import {savePhoto,session as activeAccount} from './account.js?v=ddaa33156f04';
 import * as THREE from './vendor/three/build/three.module.min.js';
 import {facialControls, portraitCameras, actionCamera, squarePng} from './customizer-portrait.js?v=844fbd7e3e2e';
 import {lookAction} from './look-state.js?v=c019e1ae2f6c';
-import {mountSavedLooks, readStored, writeStored} from './saved-looks.js?v=7e7fc08d8e57';
+import {mountSavedLooks, readStored, writeStored} from './saved-looks.js?v=b2cc995315db';
 
 const $ = id => document.getElementById(id);
 const headgearControls=mountHeadgearControls($('outfits'),$('headgear-style'),value=>change({headgearAdjustment:value}));

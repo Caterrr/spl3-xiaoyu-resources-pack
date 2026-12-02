@@ -1,4 +1,4 @@
-import {sharedLookURL,cardLinkWithQR} from './look-share-data.js?v=892484576e4f';
+import {sharedLookURL,cardLinkWithQR,qrLookURL} from './look-share-data.js?v=592cf93fd61b';
 
 let shareDialog;
 const preference='ink-share-card-show-qr';
@@ -42,6 +42,11 @@ export async function openLookShare(look,image,{initialQR,onTry}={}) {
     frame=0;
     if(!active()||!model)return;
     committedX=reduced.matches?0:x; committedY=reduced.matches?0:y;
+    const pixels=Math.max(670,Math.min(1340,Math.round(stage.clientWidth*(window.devicePixelRatio||1))));
+    if (canvas.width!==pixels) {
+      canvas.width=pixels;
+      canvas.height=Math.round(pixels*936/670);
+    }
     model.draw(canvas,options());
     canvas.style.transform='rotateY('+committedX*9+'deg) rotateX('+(-committedY*6)+'deg)';
   }
@@ -59,9 +64,9 @@ export async function openLookShare(look,image,{initialQR,onTry}={}) {
     loading=true;save.disabled=true;
     status.textContent='正在生成分享卡…';
     try {
-      const [{createShareCard},portrait]=await Promise.all([import('./look-share-card.js?v=a693753036f3'),image()]);
+      const [{createShareCard},portrait]=await Promise.all([import('./look-share-card.js?v=4268a36f54d0'),image()]);
       if(!active())return;
-      const next=await createShareCard({image:portrait,url});
+      const next=await createShareCard({image:portrait,url:qrLookURL(look,url)});
       if(!active())return;
       model=next;paint();
       canvas.hidden=false;save.disabled=false;toggle.disabled=false;
