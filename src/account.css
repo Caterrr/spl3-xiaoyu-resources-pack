@@ -100,11 +100,13 @@ button.ink-user-button,.social-links>button.ink-user-button{display:inline-grid;
 
 .look-share-dialog {
   width:min(440px,calc(100% - 24px));max-height:calc(100dvh - 24px);overflow:auto;
+  overscroll-behavior:contain;
 }
+:root:has(.look-share-dialog[open]) {overflow:hidden;}
 .look-card-stage {
   width:min(100%,max(160px,calc((100dvh - 248px) * .716)));
   aspect-ratio:670/936;margin:0 auto 10px;display:grid;place-items:center;
-  perspective:950px;touch-action:pan-y pinch-zoom;
+  perspective:950px;touch-action:pinch-zoom;
 }
 .look-card-stage:has(canvas[hidden]) { min-height:100px;height:100px;aspect-ratio:auto; }
 .look-card-stage canvas { display:block;width:100%;height:auto;border-radius:4% / 2.9%;box-shadow:0 7px 20px #0006; }

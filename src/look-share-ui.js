@@ -34,6 +34,7 @@ export async function openLookShare(look,image,{initialQR,onTry}={}) {
   const session=new AbortController(),{signal}=session;
   const active=()=>dialog.open&&!signal.aborted;
   let model, url, frame=0, x=0, y=0;
+  let drag=null;
   let committedX=0,committedY=0,committedTime=0,loading=false;
   let idleTimer=0,lastPaint;
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
@@ -51,7 +52,7 @@ export async function openLookShare(look,image,{initialQR,onTry}={}) {
       canvas.height=Math.round(pixels*936/670);
     }
     model.draw(canvas,options());
-    canvas.style.transform='rotateY('+committedX*9+'deg) rotateX('+(-committedY*6)+'deg)';
+    canvas.style.transform='rotateY('+committedX*22+'deg) rotateX('+(-committedY*16)+'deg)';
     if (!reduced.matches) idleTimer=setTimeout(schedule,34);
   }
   function schedule() {
@@ -60,12 +61,28 @@ export async function openLookShare(look,image,{initialQR,onTry}={}) {
   }
   function resetAngle() { x=y=0;schedule(); }
   function move(event) {
-    if(reduced.matches||!model)return;
+    if(reduced.matches||!model||!event.isPrimary)return;
+    if(drag ? event.pointerId!==drag.id : event.pointerType==='touch')return;
     const box=stage.getBoundingClientRect();
     const clamp=v=>Math.max(-1,Math.min(1,v));
-    x=clamp(2*(event.clientX-box.left)/box.width-1);
-    y=clamp(2*(event.clientY-box.top)/box.height-1);
+    const originX=drag?.x??box.left+box.width/2;
+    const originY=drag?.y??box.top+box.height/2;
+    x=clamp(2*(event.clientX-originX)/box.width);
+    y=clamp(2*(event.clientY-originY)/box.height);
     schedule();
+  }
+  function startDrag(event) {
+    if(!event.isPrimary||reduced.matches||!model)return;
+    if(event.pointerType!=='mouse'){
+      drag={id:event.pointerId,x:event.clientX,y:event.clientY};
+      stage.setPointerCapture(event.pointerId);
+    }
+    move(event);
+  }
+  function endDrag(event) {
+    if(event.pointerId!==drag?.id)return;
+    drag=null;
+    resetAngle();
   }
   async function loadCard(){
     loading=true;save.disabled=true;
@@ -101,9 +118,10 @@ export async function openLookShare(look,image,{initialQR,onTry}={}) {
     canvas.hidden=true;
     model=undefined;
   },{once:true});
-  listen(stage,'pointermove',move);listen(stage,'pointerdown',move);
-  listen(stage,'pointerleave',resetAngle);listen(stage,'pointercancel',resetAngle);
-  listen(stage,'pointerup',e=>{if(e.pointerType!=='mouse')resetAngle();});
+  listen(stage,'pointerdown',startDrag);listen(stage,'pointermove',move);
+  listen(stage,'pointerleave',event=>{if(!drag && event.isPrimary)resetAngle();});
+  listen(stage,'pointerup',endDrag);listen(stage,'pointercancel',endDrag);
+  listen(stage,'lostpointercapture',endDrag);
   listen(reduced,'change',resetAngle);
   listen(document,'visibilitychange',()=>{
     lastPaint=undefined;
