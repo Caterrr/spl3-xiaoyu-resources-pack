@@ -1,3 +1,4 @@
+import {arrangeTwinTails} from './twin-tail-hair.js?v=ce6690abc5b9';
 import {DEFAULT_HAIR_GRADIENT, hairGradientMaps, normalizeHairGradient} from './hair-gradient.js?v=71d96082f86b';
 import * as THREE from './vendor/three/build/three.module.min.js';
 import {GLTFExporter} from './vendor/three/examples/jsm/exporters/GLTFExporter.js';
@@ -121,6 +122,7 @@ export async function assemble(catalog,input){
   const assets=Object.fromEntries(keys.map((key,i)=>[key,loaded[i].value]));
   const character=new THREE.Group();character.name='Splatoon3_Character';character.add(assets.body.scene);
   try{
+    arrangeTwinTails(assets.hair.scene, entries.hair.source, entries.headgear?.source, Boolean(style));
     const hairMaps=hairGradientMaps(assets.hair.scene);
     const rig=rigOf(assets.body.scene),roles={};assets.body.scene.traverse(o=>{if(o.userData.role)roles[o.userData.role]=o;});
     if(!roles.body||!roles.eye||!roles.face||!roles.faceNoEars)throw Error('角色部件不完整');
