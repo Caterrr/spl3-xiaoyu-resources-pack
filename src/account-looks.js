@@ -1,4 +1,4 @@
-import {openLookShare} from './look-share-ui.js?v=cc5c3cf7906f';
+import {openLookShare} from './look-share-ui.js?v=30b33cb5013b';
 import {savedLooks} from './account.js?v=ddaa33156f04';
 import {createLookPreview} from './look-preview.js?v=37dc153f558e';
 import {loadProfile} from './look-profiles.js?v=84d4d30766b4';

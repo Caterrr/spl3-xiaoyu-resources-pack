@@ -98,61 +98,35 @@ function prepareFoil(subject, width, height) {
   return {mask,pad,stars};
 }
 
-function createSeal(url, subject, pose) {
+function createSeal(url) {
   const qr=qrcode(0,'L');
   qr.addData(url,'Byte');
   qr.make();
   const count=qr.getModuleCount(), modules=count+8;
-  // Four quiet modules, with at least three solid export pixels per module even for dense looks.
-  // Typical outfit codes get two whole pixels per module at the 670px reference
-  // size, three at 1005px, and six in the PNG. Avoid fractional-module blur.
+  // Keep whole pixels per module in the export and reserve room near the card rim.
   const cell=Math.max(3,Math.min(2*exportScale,Math.floor(130*exportScale/modules)));
-  const side=modules*cell, size=side/exportScale;
+  const side=(count+2)*cell, size=side/exportScale;
   const stamp=surface(side,side), ctx=stamp.getContext('2d');
+  // Keep contrast inside the code. Only the three finder marks need a separator
+  // at the outside edge; the rest of the perimeter stays transparent.
+  ctx.fillStyle='rgba(38,22,16,.60)';
+  ctx.beginPath();
+  ctx.rect(cell,cell,count*cell,count*cell);
+  for (const [col,row] of [[0,0],[count-7,0],[0,count-7]]) {
+    ctx.rect(col*cell,row*cell,9*cell,9*cell);
+  }
+  ctx.fill();
   ctx.fillStyle='#fff';
-  for (let row=0; row<count; row++) for (let col=0; col<count; col++) {
-    if (qr.isDark(row,col)) ctx.fillRect((col+4)*cell,(row+4)*cell,cell,cell);
+  for (let row=0;row<count;row++) for (let col=0;col<count;col++) {
+    if (qr.isDark(row,col)) ctx.fillRect((col+1)*cell,(row+1)*cell,cell,cell);
   }
-
-  // Only the seal chooses a location. Score the open zones below the printed header,
-  // including room for the full range of portrait parallax.
-  const step=8, occupancy=surface(Math.ceil(W/step),Math.ceil(H/step));
-  const sample=occupancy.getContext('2d',{willReadFrequently:true});
-  drawPortrait(sample,subject,pose.x/step,pose.y/step,pose.width/step,pose.height/step);
-  const alpha=sample.getImageData(0,0,occupancy.width,occupancy.height).data;
-  let best=Infinity, position;
-  for (const y of [88,156,226,324]) for (const x of [W-36-size,36]) {
-    let score=0;
-    for (let j=Math.floor((y-7)/step); j<Math.ceil((y+size+7)/step); j++) {
-      for (let i=Math.floor((x-8)/step); i<Math.ceil((x+size+8)/step); i++) {
-        score+=alpha[4*(j*occupancy.width+i)+3];
-      }
-    }
-    if (score<best) { best=score; position={x,y}; }
-  }
-  return {stamp,size,...position};
+  return {stamp,size,x:W-34-size,y:82};
 }
 
 function drawSeal(ctx,{stamp,size,x,y}) {
   ctx.save();
   ctx.imageSmoothingEnabled=false;
   ctx.drawImage(stamp,x,y,size,size);
-  ctx.restore();
-}
-
-// Shape the underlying foil with a soft falloff. Only white modules are printed
-// on the transparent decal; the original foil pattern is visible through its gaps.
-function shadeFoil(ctx,{size,x,y}) {
-  ctx.save();
-  ctx.translate(x+size/2,y+size/2);
-  ctx.scale(size*1.55,size*1.7);
-  const shade=ctx.createRadialGradient(0,0,0,0,0,1);
-  shade.addColorStop(0,'rgba(38,22,16,.86)');
-  shade.addColorStop(.44,'rgba(38,22,16,.84)');
-  shade.addColorStop(.70,'rgba(38,22,16,.30)');
-  shade.addColorStop(1,'rgba(38,22,16,0)');
-  ctx.fillStyle=shade;
-  ctx.fillRect(-1,-1,2,2);
   ctx.restore();
 }
 
@@ -282,7 +256,7 @@ export async function createShareCard({image,url}) {
   const emission=surface(W,H),light=emission.getContext('2d');
   const glow=surface(Math.ceil(W/4),Math.ceil(H/4)), scratch=surface(glow.width,glow.height);
   const wideGlow=surface(Math.ceil(W/11),Math.ceil(H/11)), wideScratch=surface(wideGlow.width,wideGlow.height);
-  const seal=createSeal(url,subject,pose);
+  const seal=createSeal(url);
   let base, lastX, lastY;
   function drawBase(canvas,tiltX,tiltY) {
     const ctx=canvas.getContext('2d');
@@ -291,7 +265,6 @@ export async function createShareCard({image,url}) {
     ctx.beginPath();ctx.roundRect(0,0,W,H,27);ctx.clip();
     ctx.drawImage(foil,(W-backgroundWidth)/2-tiltX*44,(H-backgroundHeight)/2-tiltY*48,
       backgroundWidth,backgroundHeight);
-    shadeFoil(ctx,seal);
     const x=pose.x+tiltX*1.5,y=pose.y+tiltY;
     drawPortrait(ctx,subject,x,y,width,height);
     const cx=W*(.40+tiltX*.70+tiltY*.24), cy=H*.45;
@@ -343,9 +316,7 @@ export async function createShareCard({image,url}) {
     ctx.globalCompositeOperation='screen';
     for (const [i,point] of relief.stars.entries()) {
       const px=pose.x+tiltX*1.5+point.x, py=pose.y+tiltY+point.y;
-      // Keep the pinpricks within the illustration and away from the QR quiet zone.
-      if (py<80 || py>H*.84 || (px>seal.x-22 && px<seal.x+seal.size+22 &&
-        py>seal.y-22 && py<seal.y+seal.size+22)) continue;
+      if (py<80 || py>H*.84) continue;
       const phase=time*(1.7+.16*(i%4))+i*2.39996;
       const pulse=((1+Math.cos(phase))/2)**7;
       if (pulse<.035) continue;

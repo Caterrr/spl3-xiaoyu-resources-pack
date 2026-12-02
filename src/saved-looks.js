@@ -1,6 +1,6 @@
 import {savedLooks,changeLook,syncLooks,syncHint} from './account.js?v=ddaa33156f04';
 import {saveLookState} from './look-state.js?v=c019e1ae2f6c';
-import {openLookShare} from './look-share-ui.js?v=cc5c3cf7906f';
+import {openLookShare} from './look-share-ui.js?v=30b33cb5013b';
 import {createLookPreview} from './look-preview.js?v=37dc153f558e';
 
 
