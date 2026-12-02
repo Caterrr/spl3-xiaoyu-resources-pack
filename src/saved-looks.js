@@ -1,6 +1,6 @@
 import {savedLooks,changeLook,syncLooks,syncHint,session} from './account.js?v=1e2a4621f8bd';
 import {saveLookState} from './look-state.js?v=c019e1ae2f6c';
-import {openLookShare} from './look-share-ui.js?v=9373f6b5288a';
+import {openLookShare} from './look-share-ui.js?v=0b20c7ef322a';
 import {createLookPreview} from './look-preview.js?v=37dc153f558e';
 
 
@@ -17,7 +17,7 @@ export function writeStored(key,value){
   try{localStorage.setItem(key,JSON.stringify(value));return true;}catch{return false;}
 }
 
-export function mountSavedLooks(trigger,{current,apply,game,previewAssets,initialEdit,editInPlace=true,applyLabel='编辑搭配'}){
+export function mountSavedLooks(trigger,{current,apply,game,previewAssets,initialEdit,suggestedName,editInPlace=true,applyLabel='编辑搭配'}){
   const dialog=document.createElement('dialog');
   dialog.className='saved-looks';
   dialog.id='saved-looks';
@@ -73,6 +73,7 @@ export function mountSavedLooks(trigger,{current,apply,game,previewAssets,initia
   const editorName=trigger.closest('.customizer-heading')?.querySelector('[data-editor-name]');
   function setEditing(row){
     editing=row;
+    if(row)suggestedName='';
     quickSave.hidden=!row;
     if(editorName){
       editorName.toggleAttribute('data-user-name',Boolean(row));
@@ -94,7 +95,7 @@ export function mountSavedLooks(trigger,{current,apply,game,previewAssets,initia
   function draft(){
     const look=current();
     if(!look)return null;
-    return {game:look.game,name:editing?.name||look.name||'搭配',state:saveLookState(look.state,look.pose,look.weapon)};
+    return {game:look.game,name:editing?.name||suggestedName||look.name||'搭配',state:saveLookState(look.state,look.pose,look.weapon)};
   }
   function drawList(rows) {
     const focused=list.contains(document.activeElement)?document.activeElement.dataset.id:null;
@@ -248,7 +249,7 @@ export function mountSavedLooks(trigger,{current,apply,game,previewAssets,initia
       return preview.capture();
     });
   };
-  window.addEventListener('ink-new-look',()=>{setEditing(null);draftName='';});
+  window.addEventListener('ink-new-look',()=>{setEditing(null);suggestedName='';draftName='';});
   window.addEventListener('ink-looks',()=>{if(dialog.open)render();});
   window.addEventListener('ink-account',()=>{
     if(owner===accountId())return;

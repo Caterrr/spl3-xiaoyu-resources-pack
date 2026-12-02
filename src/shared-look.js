@@ -2,9 +2,9 @@ import {syncLooks} from './account.js?v=1e2a4621f8bd';
 import {decodeSharedLook,stageSharedLook} from './look-share-data.js?v=ecc1954043fe';
 import {loadProfile} from './look-profiles.js?v=84d4d30766b4';
 import {createLookPreview} from './look-preview.js?v=37dc153f558e';
-import {existingLook,saveNewLook} from './look-library.js?v=13fa554cfbfd';
+import {existingLook,saveNewLook,editorURL} from './look-library.js?v=13fa554cfbfd';
 
-import {openLookShare} from './look-share-ui.js?v=9373f6b5288a';
+import {openLookShare} from './look-share-ui.js?v=0b20c7ef322a';
 
 const stage = document.querySelector('.looks-stage');
 const status = document.querySelector('.shared-look-status');
@@ -37,6 +37,7 @@ async function openSharedLook() {
   function refreshImport(){
     save.disabled=Boolean(existingLook(record));
     save.textContent=save.disabled?'已在我的搭配中':'导入到我的搭配';
+    tryOn.textContent=save.disabled?'编辑搭配':'试穿这套';
   }
   function importOutfit(){
     saveNewLook(record);
@@ -48,6 +49,8 @@ async function openSharedLook() {
   syncLooks().catch(()=>{});
   tryOn.onclick = () => {
     try {
+      const stored=existingLook(record);
+      if(stored){location.assign(editorURL(stored));return;}
       stageSharedLook(look);
       location.assign(editor.href);
     } catch {

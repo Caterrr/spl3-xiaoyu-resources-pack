@@ -160,6 +160,7 @@ export async function openLookShare(look,image,{initialQR,onTry,onImport,isImpor
   function refreshImport(){
     if(!onImport)return;
     importButton.disabled=isImported();
+    copy.textContent=importButton.disabled?'编辑搭配':'试穿这套';
     importButton.textContent=importButton.disabled?'已在我的搭配中':'导入到我的搭配';
   }
   refreshImport();
