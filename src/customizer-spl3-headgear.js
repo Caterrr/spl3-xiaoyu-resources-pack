@@ -1,5 +1,5 @@
 import {Box3,Euler,MathUtils,Matrix4,Quaternion,Vector3} from './vendor/three/build/three.module.min.js';
-import alternatePlacements, {basePlacements} from './customizer-spl3-headgear-styles.js?v=2e7dd1b98640';
+import alternatePlacements, {basePlacements} from './customizer-spl3-headgear-styles.js?v=39fcb9331a56';
 
 // Fitting changes the accessory's placement only. The original hair always stays visible.
 export async function loadHeadgearFit(headgear, hair) {

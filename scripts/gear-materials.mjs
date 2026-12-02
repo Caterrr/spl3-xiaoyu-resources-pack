@@ -1,6 +1,7 @@
 import {readFileSync, readdirSync, writeFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {gunzipSync} from 'node:zlib';
+import {addOrderGear} from './order-gear.mjs';
 
 export function applyGearMaterials(dist) {
   const read = path => readFileSync(new URL(path, dist));
@@ -13,6 +14,7 @@ export function applyGearMaterials(dist) {
   for (const group of ['shoes', 'headgear', 'clothes']) {
     library[group] = JSON.parse(read(catalogPath(group)));
   }
+  addOrderGear(dist, library, customizer);
   const base = 'https://caterrr.github.io/spl3-xiaoyu-resources-pack/';
   for (const source of readdirSync(new URL('gear-materials/', dist))) {
     const group = {Shs:'shoes', Hed:'headgear', Clt:'clothes'}[source.slice(0,3)];

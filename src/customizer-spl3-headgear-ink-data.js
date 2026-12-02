@@ -1,5 +1,5 @@
 // Verified Splatoon 3 10.1.0 team color masks, pinned to the wearable GLB digest.
-export default {
+export default {"Hed_HAP004":{"asset":"ae27d574c1c8c932e03b6c401b511aa26855f5c5d12df21dc214a7f879e842ed","materials":{"0860_M_HAP004fur":"903a36f59fd14064a25e.png"}},
   "Hed_AMB001": {"asset":"c787994a42ae2465cbe77fff28ec9b378031838581b9c03cbb4acf80b8b2ba5a","materials":{"0723_M_Hed_AMB001":"f1819103f41dab7ec22e.png"}},
   "Hed_AMB007": {"asset":"72010483394a35d27a87b415b702e1759d0c11b69b6107ec55beec4641e02622","materials":{"0729_M_AMB007Headphone":"57c4f02e23851d1b8a48.png"}},
   "Hed_AMB009": {"asset":"4f6d83cd3bddcbe48c4fb249108d26d1ed86e0649b31814f9d8080bd94295a4a","materials":{"0731_M_AMB009":"f5522a8cbb33b0d10297.png"}},

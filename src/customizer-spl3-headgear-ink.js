@@ -1,4 +1,4 @@
-import inkMasks from './customizer-spl3-headgear-ink-data.js?v=75ecaae2010a';
+import inkMasks from './customizer-spl3-headgear-ink-data.js?v=d59b3bb07878';
 
 export function headgearInkMasks(scene, entry) {
   const masks = inkMasks[entry?.source];

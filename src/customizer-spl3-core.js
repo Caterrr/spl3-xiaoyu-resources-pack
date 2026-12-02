@@ -3,12 +3,12 @@ import * as THREE from './vendor/three/build/three.module.min.js';
 import {GLTFExporter} from './vendor/three/examples/jsm/exporters/GLTFExporter.js';
 import {clone} from './vendor/three/examples/jsm/utils/SkeletonUtils.js';
 import {loadAsset,joinAsset,prepareTints,dispose,tint,tintCharacter,setEye,SKIN_PRESETS,BASE_SKIN,normalizeHairTip,normalizeSkinSelection,restoreSkinSave,prepareSkin,setSkinColor} from './customizer-core.js?v=a71dcf08b5b7';
-import {loadHeadgearFit,applyHeadgearFit,mountLibraryHeadgear,hasAlternateHeadgear,standardHeadgearPlacement,alternateHeadgearStyle,headgearPlacementMatrix,applyHeadgearPlacement,createHeadgearAdjustment} from './customizer-spl3-headgear.js?v=798dd595e34b';
+import {loadHeadgearFit,applyHeadgearFit,mountLibraryHeadgear,hasAlternateHeadgear,standardHeadgearPlacement,alternateHeadgearStyle,headgearPlacementMatrix,applyHeadgearPlacement,createHeadgearAdjustment} from './customizer-spl3-headgear.js?v=1ad62f5d6f0b';
 import {readHeadgearAdjustment,saveHeadgearAdjustment} from './customizer-headgear-adjustment.js?v=b1d246f00738';
 import {exportPoseAnimations} from './customizer-spl3-poses.js?v=2cc0602d0e25';
 export {previewPoses,loadPreviewPose,setPreviewPose} from './customizer-spl3-poses.js?v=2cc0602d0e25';
 import libraryHeadgear from './customizer-spl3-extra-headgear.js?v=09aa8609ea99';
-import {headgearInkMasks} from './customizer-spl3-headgear-ink.js?v=b9d1f92684ee';
+import {headgearInkMasks} from './customizer-spl3-headgear-ink.js?v=8dc953c3cba6';
 export {dispose,tint,tintCharacter,setEye,SKIN_PRESETS,setSkinColor,restoreSkinSave};
 
 export const DEFAULTS=Object.freeze({species:'squid',gender:'female',hair:'spl3:Har_SQD001',brow:1,outfit:'spl3:Clt_TES000',bottom:'spl3:Btm_000',headgear:'spl3:none:headgear',headgearStyle:0,shoes:'spl3:Shs_SDL000',eye:0,color:'#ff5d1c',hairTipColor:'',...DEFAULT_HAIR_GRADIENT,skinColor:BASE_SKIN,skinPreset:null});
