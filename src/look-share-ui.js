@@ -64,7 +64,7 @@ export async function openLookShare(look,image,{initialQR,onTry}={}) {
     loading=true;save.disabled=true;
     status.textContent='正在生成分享卡…';
     try {
-      const [{createShareCard},portrait]=await Promise.all([import('./look-share-card.js?v=4268a36f54d0'),image()]);
+      const [{createShareCard},portrait]=await Promise.all([import('./look-share-card.js?v=5fb9abd02f9b'),image()]);
       if(!active())return;
       const next=await createShareCard({image:portrait,url:qrLookURL(look,url)});
       if(!active())return;

@@ -22,7 +22,7 @@ async function loadImage(url) {
 function template() {
   templateTask ??= Promise.all(['foil','print','rim'].map(name =>
     loadImage(new URL('./assets/look-card/' + name + '.webp',import.meta.url).href)
-  )).catch(error => { templateTask = undefined; throw error; });
+  )).then(([foil,print,rim])=>[foil,print,prepareRim(rim)]).catch(error => { templateTask = undefined; throw error; });
   return templateTask;
 }
 
@@ -138,13 +138,79 @@ function createSeal(url, subject, pose) {
 
 function drawSeal(ctx,{stamp,size,x,y}) {
   ctx.save();
-  const foil=ctx.createLinearGradient(x,y,x+size,y+size);
-  for (const [stop,color] of [[0,'#77462e'],[.27,'#fff2ad'],[.51,'#ab722c'],[.78,'#ffe8ad'],[1,'#825141']]) foil.addColorStop(stop,color);
-  ctx.fillStyle=foil;
-  ctx.beginPath(); ctx.roundRect(x-2,y-2,size+4,size+4,3); ctx.fill();
   ctx.imageSmoothingEnabled=false;
   ctx.drawImage(stamp,x,y,size,size);
   ctx.restore();
+}
+
+// Sample the photographed spectrum midway across the foil. Sliding this palette
+// leaves the die-cut corners, engraved lip and alpha mask fixed on the card.
+function prepareRim(image) {
+  const canvas=surface(W,H), ctx=canvas.getContext('2d',{willReadFrequently:true});
+  ctx.drawImage(image,0,0,W,H);
+  const original=ctx.getImageData(0,0,W,H), rgb=original.data;
+  const result=ctx.createImageData(W,H);
+  result.data.set(rgb);
+  const inset=12, w=W-1-2*inset, h=H-1-2*inset, period=2*(w+h);
+  const spectrum=new Uint8ClampedArray(period*3);
+  for (let u=0;u<period;u++) {
+    let x,y;
+    if (u<w) {x=inset+u;y=inset;}
+    else if (u<w+h) {x=inset+w;y=inset+u-w;}
+    else if (u<2*w+h) {x=inset+2*w+h-u;y=inset+h;}
+    else {x=inset;y=inset+period-u;}
+    const p=4*(y*W+x);
+    spectrum.set(rgb.subarray(p,p+3),u*3);
+  }
+  let pixels=0;
+  for (let a=3;a<rgb.length;a+=4) if (rgb[a]) pixels++;
+  const index=new Uint32Array(pixels), phase=new Uint16Array(pixels);
+  const shiftX=new Float32Array(pixels), shiftY=new Float32Array(pixels), gain=new Float32Array(pixels);
+  let k=0;
+  for (let y=0;y<H;y++) for (let x=0;x<W;x++) {
+    const p=4*(y*W+x);
+    if (!rgb[p+3]) continue;
+    const right=W-1-x,bottom=H-1-y,edge=Math.min(x,y,right,bottom);
+    let u;
+    if (edge===y) u=x-inset;
+    else if (edge===right) u=w+y-inset;
+    else if (edge===bottom) u=w+h+right-inset;
+    else u=period-y+inset;
+    // Match the small diagonal offset of a stripe across the width of the rim.
+    let best=0, error=Infinity;
+    for (let d=-32;d<=32;d+=2) {
+      const t=(u+d+period)%period, j=t*3;
+      const dr=rgb[p]-spectrum[j],dg=rgb[p+1]-spectrum[j+1],db=rgb[p+2]-spectrum[j+2];
+      const cost=dr*dr+dg*dg+db*db+.12*d*d;
+      if (cost<error) {best=t;error=cost;}
+    }
+    index[k]=p;phase[k]=best;
+    const j=best*3;
+    const luminance=.22*rgb[p]+.69*rgb[p+1]+.09*rgb[p+2];
+    const reference=.22*spectrum[j]+.69*spectrum[j+1]+.09*spectrum[j+2];
+    gain[k]=Math.min(1.2,(luminance+4)/(reference+4));
+    const nx=2*x/(W-1)-1, ny=2*y/(H-1)-1;
+    shiftX[k]=318+108*ny;shiftY[k]=206*nx-113*ny;
+    k++;
+  }
+  let lastX=NaN,lastY=NaN;
+  return function drawRim(target,tiltX,tiltY) {
+    if (!tiltX && !tiltY) {target.drawImage(image,0,0,W,H);return;}
+    if (tiltX!==lastX || tiltY!==lastY) {
+      for (let i=0;i<pixels;i++) {
+        const pos=(period+phase[i]+shiftX[i]*tiltX+shiftY[i]*tiltY)%period;
+        const lo=Math.floor(pos),hi=(lo+1)%period,mix=pos-lo;
+        const p=index[i], base=3*phase[i];
+        for (let c=0;c<3;c++) {
+          const a=spectrum[3*lo+c], b=spectrum[3*hi+c];
+          result.data[p+c]=rgb[p+c]+gain[i]*(a+(b-a)*mix-spectrum[base+c]);
+        }
+      }
+      ctx.putImageData(result,0,0);
+      lastX=tiltX;lastY=tiltY;
+    }
+    target.drawImage(canvas,0,0,W,H);
+  };
 }
 
 function reflection(ctx, centerX, centerY, radius) {
@@ -192,10 +258,13 @@ function bloom(source, small, intermediate) {
 }
 
 export async function createShareCard({image,url}) {
-  const [[foil,print,rim],subject]=await Promise.all([template(),cutout(image)]);
+  const [[foil,print,drawRim],subject]=await Promise.all([template(),cutout(image)]);
   const scale=Math.min(550/subject.width,718/subject.height);
   const width=subject.width*scale,height=subject.height*scale;
-  const pose={x:(W-width)/2,y:435-height/2,width,height};
+  // Wide poses leave more space below the feet. Settle them a little further down.
+  const lowerBy=24+.18*(718-height);
+  const pose={x:(W-width)/2,y:435-height/2+lowerBy,width,height};
+  const backgroundWidth=W*1.15,backgroundHeight=H*1.15;
   const relief=prepareFoil(subject,width,height), sprite=diffractionSprite();
   const emission=surface(W,H),light=emission.getContext('2d');
   const glow=surface(Math.ceil(W/4),Math.ceil(H/4)), scratch=surface(glow.width,glow.height);
@@ -205,8 +274,9 @@ export async function createShareCard({image,url}) {
     ctx.save();ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);
     ctx.clearRect(0,0,W,H);
     ctx.beginPath();ctx.roundRect(0,0,W,H,27);ctx.clip();
-    ctx.drawImage(foil,-18-tiltX*10,-19-tiltY*8,W+36,H+38);
-    const x=pose.x+tiltX*5,y=pose.y+tiltY*4;
+    ctx.drawImage(foil,(W-backgroundWidth)/2-tiltX*44,(H-backgroundHeight)/2-tiltY*48,
+      backgroundWidth,backgroundHeight);
+    const x=pose.x+tiltX*1.5,y=pose.y+tiltY;
     drawPortrait(ctx,subject,x,y,width,height);
     const cx=W*(.40+tiltX*.70+tiltY*.24), cy=H*.45;
     const radius=152;
@@ -231,12 +301,8 @@ export async function createShareCard({image,url}) {
     ctx.globalAlpha=.93;ctx.drawImage(emission,0,0);
     ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.72;ctx.drawImage(glow,0,0,W,H);
     ctx.restore();
-    ctx.drawImage(print,0,0,W,H);ctx.drawImage(rim,0,0,W,H);
-    light.clearRect(0,0,W,H);light.drawImage(rim,0,0,W,H);
-    light.globalCompositeOperation='source-in';light.fillStyle=band;
-    light.fillRect(0,0,W,H);light.globalCompositeOperation='source-over';
-    ctx.save();ctx.globalCompositeOperation='screen';ctx.globalAlpha=.48;
-    ctx.drawImage(emission,0,0);ctx.restore();
+    ctx.drawImage(print,0,0,W,H);
+    drawRim(ctx,tiltX,tiltY);
     if (showQR) { seal??=createSeal(url,subject,pose); drawSeal(ctx,seal); }
     ctx.restore();
   }
