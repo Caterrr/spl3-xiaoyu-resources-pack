@@ -4,7 +4,7 @@ import {loadProfile} from './look-profiles.js?v=84d4d30766b4';
 import {createLookPreview} from './look-preview.js?v=37dc153f558e';
 import {interfaceText} from './customizer-language.js?v=89361b9b10f9';
 
-import {openLookShare} from './look-share-ui.js?v=df91b34ef41f';
+import {openLookShare} from './look-share-ui.js?v=cc5c3cf7906f';
 
 const stage = document.querySelector('.looks-stage');
 const status = document.querySelector('.shared-look-status');

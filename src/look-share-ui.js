@@ -34,14 +34,17 @@ export async function openLookShare(look,image,{initialQR,onTry}={}) {
   const session=new AbortController(),{signal}=session;
   const active=()=>dialog.open&&!signal.aborted;
   let model, url, frame=0, x=0, y=0;
-  let committedX=0,committedY=0,loading=false;
+  let committedX=0,committedY=0,committedTime=0,loading=false;
+  let idleTimer=0,lastPaint;
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   const listen=(target,event,fn)=>target.addEventListener(event,fn,{signal});
-  const options=()=>({showQR:toggle.checked,tiltX:committedX,tiltY:committedY});
-  function paint() {
+  const options=()=>({showQR:toggle.checked,tiltX:committedX,tiltY:committedY,time:committedTime});
+  function paint(now) {
     frame=0;
-    if(!active()||!model)return;
+    if(!active()||!model||document.hidden)return;
     committedX=reduced.matches?0:x; committedY=reduced.matches?0:y;
+    committedTime=reduced.matches?0:committedTime+(lastPaint===undefined?0:(now-lastPaint)/1000);
+    lastPaint=now;
     const pixels=Math.max(670,Math.min(1340,Math.round(stage.clientWidth*(window.devicePixelRatio||1))));
     if (canvas.width!==pixels) {
       canvas.width=pixels;
@@ -49,8 +52,12 @@ export async function openLookShare(look,image,{initialQR,onTry}={}) {
     }
     model.draw(canvas,options());
     canvas.style.transform='rotateY('+committedX*9+'deg) rotateX('+(-committedY*6)+'deg)';
+    if (!reduced.matches) idleTimer=setTimeout(schedule,34);
   }
-  function schedule() { if (!frame) frame=requestAnimationFrame(paint); }
+  function schedule() {
+    clearTimeout(idleTimer);
+    if (!frame && !document.hidden) frame=requestAnimationFrame(paint);
+  }
   function resetAngle() { x=y=0;schedule(); }
   function move(event) {
     if(reduced.matches||!model)return;
@@ -64,11 +71,11 @@ export async function openLookShare(look,image,{initialQR,onTry}={}) {
     loading=true;save.disabled=true;
     status.textContent='正在生成分享卡…';
     try {
-      const [{createShareCard},portrait]=await Promise.all([import('./look-share-card.js?v=5fb9abd02f9b'),image()]);
+      const [{createShareCard},portrait]=await Promise.all([import('./look-share-card.js?v=4a8bd9d97b50'),image()]);
       if(!active())return;
       const next=await createShareCard({image:portrait,url:qrLookURL(look,url)});
       if(!active())return;
-      model=next;paint();
+      model=next;schedule();
       canvas.hidden=false;save.disabled=false;toggle.disabled=false;
       status.textContent='';
     }catch{
@@ -90,6 +97,7 @@ export async function openLookShare(look,image,{initialQR,onTry}={}) {
   dialog.addEventListener('close',()=>{
     session.abort();
     cancelAnimationFrame(frame);
+    clearTimeout(idleTimer);
     canvas.hidden=true;
     model=undefined;
   },{once:true});
@@ -97,11 +105,16 @@ export async function openLookShare(look,image,{initialQR,onTry}={}) {
   listen(stage,'pointerleave',resetAngle);listen(stage,'pointercancel',resetAngle);
   listen(stage,'pointerup',e=>{if(e.pointerType!=='mouse')resetAngle();});
   listen(reduced,'change',resetAngle);
+  listen(document,'visibilitychange',()=>{
+    lastPaint=undefined;
+    if (!document.hidden) {schedule();return;}
+    cancelAnimationFrame(frame);frame=0;clearTimeout(idleTimer);
+  });
   listen(toggle,'change',()=>{
     if(!onTry)try{localStorage.setItem(preference,toggle.checked?'on':'off');}catch{}
     fallback.value=cardLinkWithQR(url,toggle.checked);
     status.textContent='';
-    paint();
+    schedule();
   });
   listen(copy,'click',async()=>{
     if(onTry){dialog.close();onTry();return;}

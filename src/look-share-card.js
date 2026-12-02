@@ -81,7 +81,7 @@ function prepareFoil(subject, width, height) {
       const response=Math.min(1,.075 + .42*gloss*gloss + .95*bevel + .92*rim);
       relief.data[i]=relief.data[i+1]=relief.data[i+2]=255;
       relief.data[i+3]=255*alpha*response;
-      if (alpha < .94 || bevel < .5 || l < 130) continue;
+      if (alpha < .85 || (rim < .45 && (bevel < .5 || l < 130))) continue;
       const key=Math.floor(x/74)+':'+Math.floor(y/74);
       const strength=l/255 + bevel*.47 + Math.max(0,(dx-dy)/510)*.2;
       if (!glints.has(key) || glints.get(key).strength < strength) {
@@ -106,13 +106,10 @@ function createSeal(url, subject, pose) {
   // Four quiet modules, with at least three solid export pixels per module even for dense looks.
   // Typical outfit codes get two whole pixels per module at the 670px reference
   // size, three at 1005px, and six in the PNG. Avoid fractional-module blur.
-  const cell=modules<=61?2*exportScale:Math.max(3,Math.round(102*exportScale/modules));
+  const cell=Math.max(3,Math.min(2*exportScale,Math.floor(130*exportScale/modules)));
   const side=modules*cell, size=side/exportScale;
   const stamp=surface(side,side), ctx=stamp.getContext('2d');
-  const paper=ctx.createLinearGradient(0,0,side,side);
-  paper.addColorStop(0,'#fff7d3');paper.addColorStop(.55,'#fff1ba');paper.addColorStop(1,'#ffdf91');
-  ctx.fillStyle=paper;ctx.fillRect(0,0,side,side);
-  ctx.fillStyle='#311b13';
+  ctx.fillStyle='#fff';
   for (let row=0; row<count; row++) for (let col=0; col<count; col++) {
     if (qr.isDark(row,col)) ctx.fillRect((col+4)*cell,(row+4)*cell,cell,cell);
   }
@@ -140,6 +137,22 @@ function drawSeal(ctx,{stamp,size,x,y}) {
   ctx.save();
   ctx.imageSmoothingEnabled=false;
   ctx.drawImage(stamp,x,y,size,size);
+  ctx.restore();
+}
+
+// Shape the underlying foil with a soft falloff. Only white modules are printed
+// on the transparent decal; the original foil pattern is visible through its gaps.
+function shadeFoil(ctx,{size,x,y}) {
+  ctx.save();
+  ctx.translate(x+size/2,y+size/2);
+  ctx.scale(size*1.55,size*1.7);
+  const shade=ctx.createRadialGradient(0,0,0,0,0,1);
+  shade.addColorStop(0,'rgba(38,22,16,.86)');
+  shade.addColorStop(.44,'rgba(38,22,16,.84)');
+  shade.addColorStop(.70,'rgba(38,22,16,.30)');
+  shade.addColorStop(1,'rgba(38,22,16,0)');
+  ctx.fillStyle=shade;
+  ctx.fillRect(-1,-1,2,2);
   ctx.restore();
 }
 
@@ -268,14 +281,17 @@ export async function createShareCard({image,url}) {
   const relief=prepareFoil(subject,width,height), sprite=diffractionSprite();
   const emission=surface(W,H),light=emission.getContext('2d');
   const glow=surface(Math.ceil(W/4),Math.ceil(H/4)), scratch=surface(glow.width,glow.height);
-  let seal;
-  function draw(canvas,{showQR=true,tiltX=0,tiltY=0}={}) {
+  const wideGlow=surface(Math.ceil(W/11),Math.ceil(H/11)), wideScratch=surface(wideGlow.width,wideGlow.height);
+  const seal=createSeal(url,subject,pose);
+  let base, lastX, lastY;
+  function drawBase(canvas,tiltX,tiltY) {
     const ctx=canvas.getContext('2d');
     ctx.save();ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);
     ctx.clearRect(0,0,W,H);
     ctx.beginPath();ctx.roundRect(0,0,W,H,27);ctx.clip();
     ctx.drawImage(foil,(W-backgroundWidth)/2-tiltX*44,(H-backgroundHeight)/2-tiltY*48,
       backgroundWidth,backgroundHeight);
+    shadeFoil(ctx,seal);
     const x=pose.x+tiltX*1.5,y=pose.y+tiltY;
     drawPortrait(ctx,subject,x,y,width,height);
     const cx=W*(.40+tiltX*.70+tiltY*.24), cy=H*.45;
@@ -297,20 +313,59 @@ export async function createShareCard({image,url}) {
     }
     light.globalAlpha=1;
     bloom(emission,glow,scratch);
+    bloom(glow,wideGlow,wideScratch);
     ctx.save();ctx.globalCompositeOperation='screen';
+    ctx.globalAlpha=.55;ctx.drawImage(wideGlow,0,0,W,H);
     ctx.globalAlpha=.93;ctx.drawImage(emission,0,0);
     ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.72;ctx.drawImage(glow,0,0,W,H);
     ctx.restore();
     ctx.drawImage(print,0,0,W,H);
     drawRim(ctx,tiltX,tiltY);
-    if (showQR) { seal??=createSeal(url,subject,pose); drawSeal(ctx,seal); }
     ctx.restore();
+  }
+
+  function draw(canvas,{showQR=true,tiltX=0,tiltY=0,time=0}={},cacheBase=true) {
+    const ctx=canvas.getContext('2d');
+    if (cacheBase) {
+      const resized=!base || base.width!==canvas.width || base.height!==canvas.height;
+      if (resized) base=surface(canvas.width,canvas.height);
+      if (resized || tiltX!==lastX || tiltY!==lastY) {
+        drawBase(base,tiltX,tiltY);
+        lastX=tiltX;lastY=tiltY;
+      }
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      ctx.drawImage(base,0,0);
+    } else {
+      drawBase(canvas,tiltX,tiltY);
+    }
+    ctx.save();
+    ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);
+    ctx.globalCompositeOperation='screen';
+    for (const [i,point] of relief.stars.entries()) {
+      const px=pose.x+tiltX*1.5+point.x, py=pose.y+tiltY+point.y;
+      // Keep the pinpricks within the illustration and away from the QR quiet zone.
+      if (py<80 || py>H*.84 || (px>seal.x-22 && px<seal.x+seal.size+22 &&
+        py>seal.y-22 && py<seal.y+seal.size+22)) continue;
+      const phase=time*(1.7+.16*(i%4))+i*2.39996;
+      const pulse=((1+Math.cos(phase))/2)**7;
+      if (pulse<.035) continue;
+      const size=22+(i%3===0?55:40)*pulse;
+      ctx.globalAlpha=.88*pulse;
+      ctx.drawImage(sprite,px-size/2,py-size/2,size,size);
+    }
+    ctx.restore();
+    if (showQR) {
+      ctx.save();
+      ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);
+      drawSeal(ctx,seal);
+      ctx.restore();
+    }
   }
   return {
     draw,
     png(options) {
       const canvas=surface(W*exportScale,H*exportScale);
-      draw(canvas,options);
+      draw(canvas,options,false);
       return new Promise((resolve,reject)=>canvas.toBlob(blob =>
         blob ? resolve(blob) : reject(Error('PNG unavailable')),'image/png'));
     }
