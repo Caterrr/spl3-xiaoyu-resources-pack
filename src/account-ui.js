@@ -88,7 +88,7 @@ async function drawLooks(){
   if(!dialog.open||activeTab!==1||!session())return;
   try{
     if(!lookView){
-      const {mountAccountLooks}=await import('./account-looks.js?v=c00ac9914ef6');
+      const {mountAccountLooks}=await import('./account-looks.js?v=8da9a6bd6e85');
       if(!dialog.open||activeTab!==1||!session())return;
       lookView??=mountAccountLooks($('#ink-panel-looks'));
     }

@@ -100,11 +100,13 @@ function prepareFoil(subject, width, height) {
 
 function createSeal(url) {
   const qr=qrcode(0,'L');
-  qr.addData(url,'Byte');
+  const alphanumeric=/^[0-9A-Z $%*+./:-]+$/.test(url);
+  qr.addData(url,alphanumeric?'Alphanumeric':'Byte');
   qr.make();
   const count=qr.getModuleCount(), modules=count+8;
   // Keep whole pixels per module in the export and reserve room near the card rim.
-  const cell=Math.max(3,Math.min(2*exportScale,Math.floor(130*exportScale/modules)));
+  const cell=alphanumeric ? Math.floor(100*exportScale/(count+2))
+    : Math.max(3,Math.min(2*exportScale,Math.floor(130*exportScale/modules)));
   const side=(count+2)*cell, size=side/exportScale;
   const stamp=surface(side,side), ctx=stamp.getContext('2d');
   // Keep contrast inside the code. Only the three finder marks need a separator
@@ -256,7 +258,7 @@ export async function createShareCard({image,url}) {
   const emission=surface(W,H),light=emission.getContext('2d');
   const glow=surface(Math.ceil(W/4),Math.ceil(H/4)), scratch=surface(glow.width,glow.height);
   const wideGlow=surface(Math.ceil(W/11),Math.ceil(H/11)), wideScratch=surface(wideGlow.width,wideGlow.height);
-  const seal=createSeal(url);
+  let seal=createSeal(url);
   let base, lastX, lastY;
   function drawBase(canvas,tiltX,tiltY) {
     const ctx=canvas.getContext('2d');
@@ -334,6 +336,9 @@ export async function createShareCard({image,url}) {
   }
   return {
     draw,
+    setShareURL(next) {
+      if(next!==url){seal=createSeal(next);url=next;}
+    },
     png(options) {
       const canvas=surface(W*exportScale,H*exportScale);
       draw(canvas,options,false);

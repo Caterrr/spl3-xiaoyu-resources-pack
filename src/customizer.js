@@ -1,14 +1,14 @@
-import {mountHeadgearControls} from './customizer-headgear-controls.js?v=d53e7470be3d';
-import {catalogEnglish, interfaceText} from './customizer-language.js?v=fe3ffd482d4a';
+import {mountHeadgearControls} from './customizer-headgear-controls.js?v=3eb3df8ac029';
+import {catalogEnglish, interfaceText} from './customizer-language.js?v=03ffa7156825';
 import {compatibleWeapon, createWeaponMount, setupWeaponPicker} from './pose-weapons.js?v=e90b1a37dd74';
 import {loadingFailure} from './loading-failure.js?v=69a02a24ac31';
 import {capturePng, setupExportDialog} from './customizer-png.js?v=39fec9bfe480';
 import * as THREE from './vendor/three/build/three.module.min.js';
 import {OrbitControls} from './vendor/three/examples/jsm/controls/OrbitControls.js';
 import {setupPosePanel} from './customizer-pose-menu.js?v=3cb8be3b02f8';
-import {takeSharedLook} from './look-share-data.js?v=592cf93fd61b';
+import {takeSharedLook} from './look-share-data.js?v=ecc1954043fe';
 import {lookAction} from './look-state.js?v=c019e1ae2f6c';
-import {mountSavedLooks} from './saved-looks.js?v=25ad993ef0d6';
+import {mountSavedLooks} from './saved-looks.js?v=5fa719a73380';
 const gameKey=new URLSearchParams(location.search).get('game')==='spl3'?'spl3':'raiders';
 const gameName=gameKey==='spl3'?'喷3':'涂击队';
 const profiles={raiders:{catalog:'./catalog/raiders/customizer.json?v=afa33936a92f',core:'./customizer-core.js?v=65216f2e3012'},spl3:{catalog:'./catalog/spl3/customizer.json?v=c662621acc70',core:'./customizer-spl3-core.js?v=87776a2e2be5'}};

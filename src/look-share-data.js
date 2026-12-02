@@ -51,20 +51,38 @@ function snapshot(look) {
   return {game:look.game,name,state};
 }
 
-export async function encodeSharedLook(look) {
+function lookBytes(look) {
   const {game,name,state} = snapshot(look);
   const packed = Object.fromEntries(fields.flatMap(([key,field])=>
     Object.hasOwn(state,field) ? [[key,state[field]]] : []));
   // Positional field codes keep the same snapshot practical to scan in a QR code.
   const data = new TextEncoder().encode(JSON.stringify([game==='spl3' ? 0 : 1,name,packed]));
   if (data.byteLength>maxBytes) throw Error('Look is too large');
+  return data;
+}
+
+function base64url(bytes) {
+  return btoa(String.fromCharCode(...bytes)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
+}
+
+export function canonicalLookToken(look) {
+  return 'r1.'+base64url(lookBytes(look));
+}
+
+export async function lookDigest(token) {
+  const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token));
+  return Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('');
+}
+
+export async function encodeSharedLook(look) {
+  const data=lookBytes(look);
   let bytes = data, version = 'r1';
   if (typeof CompressionStream === 'function') {
     const compressed = await new Response(new Blob([data]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer();
     bytes = new Uint8Array(compressed);
     version = 'z1';
   }
-  return version + '.' + btoa(String.fromCharCode(...bytes)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
+  return version + '.' + base64url(bytes);
 }
 
 export async function decodeSharedLook(token) {
