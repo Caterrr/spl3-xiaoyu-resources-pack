@@ -1,4 +1,4 @@
-import {sharedLookURL} from './look-share-data.js?v=6d01cca32a51';
+import {sharedLookURL} from './look-share-data.js?v=ca5c2543f638';
 
 let shareDialog,revision=0;
 
@@ -37,7 +37,7 @@ export async function openLookShare(look, image) {
       status.textContent = '正在生成分享卡…';
       try {
         const [{makeShareCard},snapshot] = await Promise.all([
-          import('./look-share-card.js?v=8fca397ad387'),image()
+          import('./look-share-card.js?v=3337f365d961'),image()
         ]);
         if (!active()) return;
         const png = await makeShareCard({look,url,image:snapshot});

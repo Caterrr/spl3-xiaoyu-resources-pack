@@ -8,7 +8,7 @@ const look = {
   state:{
     species:'squid',gender:'female',hair:'spl3:Har_SQD001',outfit:'spl3:Clt_TES000',
     headgear:'spl3:Hed_CAP001',headgearStyle:1,headgearAdjustment:'sample|0,2,0,0,15,0,115',
-    color:'#56789a',skinPreset:null,eye:4,pose:'win15',weapon:'game/spl3/weapon-name',
+    color:'#56789a',hairTipColor:'#00df88',hairGradientStart:56,hairGradientLength:0,skinPreset:null,eye:4,pose:'win15',weapon:'game/spl3/weapon-name',
     password:'private-value',unrelated:{hidden:true}
   }
 };

@@ -1,7 +1,7 @@
 import {savedLooks,changeLook,syncLooks,syncHint} from './account.js?v=ddaa33156f04';
-import {saveLookState} from './look-state.js?v=c019e1ae2f6c';
-import {openLookShare} from './look-share-ui.js?v=7f2a6c92d3f1';
-import {createLookPreview} from './look-preview.js?v=f79ac367e5b3';
+import {saveLookState} from './look-state.js?v=8d1e143a7064';
+import {openLookShare} from './look-share-ui.js?v=43c044da2f99';
+import {createLookPreview} from './look-preview.js?v=8d47312e5786';
 
 
 const games={spl3:'喷3',raiders:'涂击队'};

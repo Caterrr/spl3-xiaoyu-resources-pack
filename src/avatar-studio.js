@@ -1,16 +1,17 @@
-import {loadProfile} from './look-profiles.js?v=84d4d30766b4';
-import {mountHeadgearControls} from './customizer-headgear-controls.js?v=c0e464f591b8';
+import {bindColorInput, inkChanged, mountHairGradient} from './hair-gradient-control.js?v=a8d13cb253d1';
+import {loadProfile} from './look-profiles.js?v=6a8b0661b4aa';
+import {mountHeadgearControls} from './customizer-headgear-controls.js?v=3c59524f2b3f';
 import {setupAvatarBackground} from './avatar-background.js?v=a97a3ea5a0c3';
-import {interfaceText} from './customizer-language.js?v=7e4a29892683';
-import {compatibleWeapon, createWeaponMount, setupWeaponPicker} from './pose-weapons.js?v=e90b1a37dd74';
+import {interfaceText} from './customizer-language.js?v=f79fe1da4311';
+import {compatibleWeapon, createWeaponMount, setupWeaponPicker} from './pose-weapons.js?v=66aaeffd07e1';
 import {loadingFailure} from './loading-failure.js?v=69a02a24ac31';
 import {setupExportDialog} from './customizer-png.js?v=39fec9bfe480';
 import {setupPosePanel} from './customizer-pose-menu.js?v=3cb8be3b02f8';
 import {savePhoto,session as activeAccount} from './account.js?v=ddaa33156f04';
 import * as THREE from './vendor/three/build/three.module.min.js';
 import {facialControls, portraitCameras, actionCamera, squarePng} from './customizer-portrait.js?v=844fbd7e3e2e';
-import {lookAction} from './look-state.js?v=c019e1ae2f6c';
-import {mountSavedLooks, readStored, writeStored} from './saved-looks.js?v=627245eb3dd7';
+import {lookAction} from './look-state.js?v=8d1e143a7064';
+import {mountSavedLooks, readStored, writeStored} from './saved-looks.js?v=30285fc70bc9';
 
 const $ = id => document.getElementById(id);
 const headgearControls=mountHeadgearControls($('outfits'),$('headgear-style'),value=>change({headgearAdjustment:value}));
@@ -187,7 +188,7 @@ async function applyPose(){
   } catch {if(ticket===poseTicket)status(loadingFailure('动作加载失败。'),applyPose);}
 }
 function colors(){
-  core.tint(model.tints,state.color);core.setEye(model,state.eye);
+  core.tintCharacter(model.tints,state);core.setEye(model,state.eye);
   core.setSkinColor(model.skin,state.skinColor,state.skinPreset);model.state={...state};
 }
 async function build(){
@@ -254,10 +255,21 @@ function showGallery(){
     },!!note);
   }
 }
+const syncHairGradient=mountHairGradient($('hair-gradient'),change);
+function showHairGradient(){
+  syncHairGradient(state,game==='spl3'||!catalog.outfits.find(item=>item.id===state.outfit)?.hideHair);
+}
+function syncActorColors(){
+  for(const [id, color] of [['ink',state.color],['skin',state.skinColor]]) {
+    const hex=$(id+'-hex');
+    $(id).value=hex.value=color;
+    hex.setCustomValidity('');
+  }
+}
 function showActor(){
   if(!state)return;
   for(const id of ['species','gender'])$(id).value=state[id];
-  $('ink').value=state.color;$('skin').value=state.skinColor;
+  syncActorColors();showHairGradient();
   chooseSwatch($('eyes'),catalog.eyes.map((x,i)=>({label:x.name,color:x.color,value:i})),state.eye,value=>change({eye:value}));
 }
 function change(patch,{replace=false}={}){
@@ -275,14 +287,14 @@ function change(patch,{replace=false}={}){
   if(Object.hasOwn(patch,'headgearAdjustment')&&game==='spl3')syncHeadgearAdjustment();
   if(built){
     if(prev.headgearAdjustment!==state.headgearAdjustment)model.adjustHeadgear?.(state.headgearAdjustment);
-    if(prev.color!==state.color)core.tint(model.tints,state.color);
+    if(inkChanged(prev,state))core.tintCharacter(model.tints,state);
     if(prev.eye!==state.eye)core.setEye(model,state.eye);
     if(prev.skinColor!==state.skinColor||prev.skinPreset!==state.skinPreset)core.setSkinColor(model.skin,state.skinColor,state.skinPreset);
     model.state={...state};present();
   }
   if(prev.eye!==state.eye)for(const b of $('eyes').children)pressed(b,Number(b.dataset.value)===state.eye);
-  if(prev.color!==state.color)$('ink').value=state.color;
-  if(prev.skinColor!==state.skinColor)$('skin').value=state.skinColor;
+  if(inkChanged(prev,state))showHairGradient();
+  if(prev.color!==state.color||prev.skinColor!==state.skinColor)syncActorColors();
 }
 async function loadGame(nextGame,{look,source,frame}={}){
   persistDraft();weaponMount.clear();
@@ -336,8 +348,10 @@ for(const b of document.querySelectorAll('[data-face]'))b.onclick=()=>{
 for(const b of document.querySelectorAll('[data-feature]'))b.onclick=()=>{feature=b.dataset.feature;showGallery();};
 $('game').onchange=()=>loadGame($('game').value);
 for(const id of ['species','gender'])$(id).onchange=()=>change({[id]:$(id).value});
-$('ink').oninput=()=>change({color:$('ink').value});
-$('skin').oninput=()=>change({skinColor:$('skin').value,skinPreset:null});
+bindColorInput($('ink'),$('ink-hex'),color=>{if (state && color !== state.color) change({color});});
+bindColorInput($('skin'),$('skin-hex'),color=>{
+  if (state && (color !== state.skinColor || state.skinPreset !== null)) change({skinColor:color,skinPreset:null});
+});
 $('gear').onchange=()=>{gear=$('gear').value;showGallery();};
 $('dice').onclick=()=>{
   if(!ready||saving||!core)return;

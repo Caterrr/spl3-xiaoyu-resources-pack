@@ -3,7 +3,7 @@ import {Group} from 'three';
 import {GLTFLoader} from './vendor/three/examples/jsm/loaders/GLTFLoader.js';
 import {loadModelFile} from './model-files.js?v=a8179dcb47a1';
 import {loadWeaponSurfaces, attachWeaponTints} from './weapon-ink/character.mjs?v=4fab2ea0634f';
-import {dispose, tint} from './customizer-core.js?v=65216f2e3012';
+import {dispose, tint} from './customizer-core.js?v=a71dcf08b5b7';
 import displayNames from './weapon-display-names.js?v=64ab2533d74d';
 
 const classes = {Blst:'Blaster', Brsh:'Brush', Chrg:'Charger', Mnvr:'Maneuver', Rllr:'Roller',

@@ -7,18 +7,19 @@
 <title>捏头像 · 奇迹鱿鱿</title>
 <link rel="icon" href="./assets/site-icon.ico">
 <link rel="stylesheet" href="./typography.css?v=a554d1e98007">
-<link rel="stylesheet" href="./avatar-studio.css?v=2916506161d8">
+<link rel="stylesheet" href="./avatar-studio.css?v=6fce6d72af1b">
 <link rel="stylesheet" href="./pose-grid.css?v=b0f374ec97a9">
 <link rel="stylesheet" href="./saved-looks.css?v=9eb7af3eea2d">
 <link rel="stylesheet" href="./customizer-credit.css?v=3aa8bdca283d">
 <script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.min.js"}}</script>
 <link rel="stylesheet" href="./account.css?v=1ed0623c94fa">
-<script type="module" src="./account-ui.js?v=e6860fc4fab4"></script>
+<script type="module" src="./account-ui.js?v=043ed73c7685"></script>
 <link rel="stylesheet" href="./loading-failure.css?v=888ebf88cde7">
 <link rel="stylesheet" href="./customizer-language.css?v=64b25133e55f">
-<script type="module" src="./customizer-language.js?v=7e4a29892683"></script>
+<script type="module" src="./customizer-language.js?v=f79fe1da4311"></script>
 <link rel="stylesheet" href="./preview-actions.css?v=915afd1ab075">
 <link rel="stylesheet" href="./customizer-png.css?v=8f0e02bafb61">
+<link rel="stylesheet" href="./hair-gradient.css?v=37b83aca3a38">
 <link rel="stylesheet" href="./customizer-headgear-controls.css?v=8daefacc6714">
 </head>
 <body>
@@ -65,7 +66,27 @@
           <label>种族<select id="species"><option value="squid">鱿鱼</option><option value="octopus">章鱼</option></select></label>
           <label>角色<select id="gender"><option value="female">女</option><option value="male">男</option></select></label>
         </div>
-        <div class="colors"><label>墨色<input type="color" id="ink"></label><label>肤色<input type="color" id="skin"></label></div>
+        <div class="actor-colors">
+          <fieldset><legend>墨色</legend><div class="color-inputs"><input type="color" id="ink" aria-label="墨色"><label for="ink-hex" class="hex-label">HEX</label><input type="text" id="ink-hex" maxlength="7" spellcheck="false" aria-label="头发十六进制颜色值"></div></fieldset>
+          <fieldset><legend>肤色</legend><div class="color-inputs"><input type="color" id="skin" aria-label="自定义肤色"><label for="skin-hex" class="hex-label">HEX</label><input type="text" id="skin-hex" maxlength="7" spellcheck="false" aria-label="肤色十六进制颜色值"></div></fieldset>
+        </div>
+        <div id="hair-gradient" class="hair-gradient" hidden>
+          <label class="hair-gradient-toggle"><span>发色渐变</span><input type="checkbox" role="switch" aria-controls="hair-tip hair-gradient-ranges"></label>
+          <fieldset id="hair-tip" hidden>
+            <legend>发尾颜色</legend>
+            <div class="color-inputs">
+              <input id="hair-tip-color" type="color" value="#7459ff" aria-label="发尾颜色">
+              <label for="hair-tip-hex" class="hex-label">HEX</label>
+              <input id="hair-tip-hex" type="text" value="#7459ff" maxlength="7" spellcheck="false" aria-label="发尾十六进制颜色值">
+            </div>
+          </fieldset>
+          <div id="hair-gradient-ranges" class="hair-gradient-ranges" hidden>
+            <label for="hair-gradient-start">渐变起点</label>
+            <input id="hair-gradient-start" type="range" min="0" max="100" step="1"><span aria-hidden="true"></span>
+            <label for="hair-gradient-length">过渡长度</label>
+            <input id="hair-gradient-length" type="range" min="0" max="100" step="1"><span aria-hidden="true"></span>
+          </div>
+        </div>
         <fieldset><legend>眼睛颜色</legend><div id="eyes" class="swatches"></div></fieldset>
         <div class="chips" aria-label="五官选项"><button data-feature="hair" aria-pressed="true">发型</button><button data-feature="brow" aria-pressed="false">眉形</button></div>
         <div class="choices" id="features" aria-label="外观选项"></div>
@@ -179,6 +200,6 @@
   document.body.append(credit);
 })();
 </script>
-<script type="module" src="./avatar-studio.js?v=4892ab584b3b"></script>
+<script type="module" src="./avatar-studio.js?v=44f6d47b0017"></script>
 </body>
 </html>

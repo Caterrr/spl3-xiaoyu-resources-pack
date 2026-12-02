@@ -33,7 +33,7 @@ h1 span{font-weight:450;color:var(--muted);font-size:.65em}
 .sections button[aria-pressed=true]:after{content:"";position:absolute;bottom:-1px;left:20%;right:20%;height:3px;border-radius:3px;background:var(--accent)}
 .panel{padding:24px 0 8px;display:grid;gap:22px}
 fieldset{padding:0;margin:0;min-width:0;border:0}
-legend,.stack,.identity label,.colors label,.custom-color{font-size:14px;font-weight:650}
+legend,.stack,.identity label,.custom-color{font-size:14px;font-weight:650}
 legend{margin:0 0 10px;padding:0}
 .segments,.chips,.swatches,.pose-row{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
 .segments{flex-wrap:nowrap;padding:4px;background:#222;border-radius:14px;gap:2px}
@@ -47,10 +47,10 @@ select{min-width:0;width:100%;min-height:44px;padding:8px;background:#222;border
 .range-list label{display:grid;grid-template-columns:2.6em 1fr 3.6em;gap:9px;align-items:center;font-size:14px}
 .range-list input{min-width:0;width:100%;accent-color:var(--accent)}
 output{color:var(--muted);text-align:right;font-variant-numeric:tabular-nums}
-.identity,.colors{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.identity{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .identity label,.stack{display:grid;gap:7px}
-.colors{grid-template-columns:repeat(2,minmax(0,1fr))}
-.colors label,.custom-color{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border:1px solid var(--edge);border-radius:9px}
+.actor-colors{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,195px),1fr));gap:16px}
+.custom-color{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border:1px solid var(--edge);border-radius:9px}
 input[type=color]{width:39px;height:30px;background:transparent;padding:0;border:0;cursor:pointer}
 .swatches button{height:34px;width:34px;border:3px solid #141414;border-radius:50%;background:var(--swatch);box-shadow:0 0 0 1px #4a4848}
 .swatches button[aria-pressed=true]{box-shadow:0 0 0 2px var(--accent)}

@@ -1,5 +1,5 @@
 import {qrcode} from './vendor/qrcode-generator/qrcode.mjs';
-import {interfaceText} from './customizer-language.js?v=7e4a29892683';
+import {interfaceText} from './customizer-language.js?v=f79fe1da4311';
 
 export async function makeShareCard({look,url,image}) {
   const canvas = document.createElement('canvas');

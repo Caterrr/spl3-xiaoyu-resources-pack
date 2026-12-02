@@ -1,16 +1,17 @@
-import {mountHeadgearControls} from '../customizer-headgear-controls.js?v=c0e464f591b8';
-import {catalogEnglish, interfaceText} from '../customizer-language.js?v=7e4a29892683';
-import {compatibleWeapon, createWeaponMount, setupWeaponPicker} from '../pose-weapons.js?v=e90b1a37dd74';
+import {bindColorInput, inkChanged, mountHairGradient} from '../hair-gradient-control.js?v=a8d13cb253d1';
+import {mountHeadgearControls} from '../customizer-headgear-controls.js?v=3c59524f2b3f';
+import {catalogEnglish, interfaceText} from '../customizer-language.js?v=f79fe1da4311';
+import {compatibleWeapon, createWeaponMount, setupWeaponPicker} from '../pose-weapons.js?v=66aaeffd07e1';
 import {loadingFailure} from '../loading-failure.js?v=69a02a24ac31';
 import {capturePng, setupExportDialog} from '../customizer-png.js?v=39fec9bfe480';
 import * as THREE from '../vendor/three/build/three.module.min.js';
 import {OrbitControls} from '../vendor/three/examples/jsm/controls/OrbitControls.js';
 import {setupPosePanel} from '../customizer-pose-menu.js?v=3cb8be3b02f8';
-import {lookAction} from '../look-state.js?v=c019e1ae2f6c';
-import {mountSavedLooks} from '../saved-looks.js?v=627245eb3dd7';
+import {lookAction} from '../look-state.js?v=8d1e143a7064';
+import {mountSavedLooks} from '../saved-looks.js?v=30285fc70bc9';
 const gameKey=new URLSearchParams(location.search).get('game')==='spl3'?'spl3':'raiders';
 const gameName=gameKey==='spl3'?'喷3':'涂击队';
-import {profiles} from './customizer-profiles.js?v=7a09fc984557';
+import {profiles} from './customizer-profiles.js?v=f2e53482d934';
 import {handoff,handoffURL} from './studio-store.js';
 const transfer=handoff();
 const studioEdit=typeof transfer?.edit==='string' && typeof transfer.project==='string' ? transfer : null;
@@ -21,7 +22,7 @@ if(studioEdit){
   cancel.hidden=false;
   cancel.href=handoffURL('./index.html',{project:studioEdit.project,game:studioEdit.entryGame||gameKey});
 }
-let DEFAULTS,setSkinColor,restoreSkinSave,normalize,assemble,dispose,tint,setEye,exportCharacter,supports,headgearAvailable,wearFlags;
+let DEFAULTS,setSkinColor,restoreSkinSave,normalize,assemble,dispose,tintCharacter,setEye,exportCharacter,supports,headgearAvailable,wearFlags;
 
 const $=s=>document.querySelector(s),stage=$('#character-stage'),status=$('#stage-message'),overlay=$('#stage-status'),retry=$('#retry-character'),download=$('#download-character'),previewFeedback=$('#preview-feedback'),downloadStatus=$('#download-status');
 let catalog,state,model,renderer,controls,camera,scene,requestId=0,exporting=false,loading=true,hasError=false;
@@ -188,7 +189,9 @@ async function choosePose(id,reveal=false,look=null){
   }
 }
 function selectedButtons(container,id){for(const b of container.querySelectorAll('button[data-id]'))b.setAttribute('aria-pressed',String(b.dataset.id===String(id)));}
+const syncHairGradient=mountHairGradient($('#hair-gradient'),change);
 function syncColors(){
+  syncHairGradient(state,gameKey==='spl3'||!catalog.outfits.find(item=>item.id===state.outfit)?.hideHair);
   for (const [prefix, color] of [['hair',state.color], ['skin',state.skinColor]]) {
     const hex = $('#' + prefix + '-hex');
     $('#' + prefix + '-color').value = hex.value = color;
@@ -254,7 +257,7 @@ async function rebuild(resetView=false){
     if(ticket!==requestId){dispose(next.character);return;}
     next.adjustHeadgear?.(state.headgearAdjustment);
     // Colour changes during a model load apply to the newest selected values.
-    tint(next.tints,state.color);setEye(next,state.eye);setSkinColor(next.skin,state.skinColor,state.skinPreset);next.state={...state};
+    tintCharacter(next.tints,state);setEye(next,state.eye);setSkinColor(next.skin,state.skinColor,state.skinPreset);next.state={...state};
     if(setPreviewPose && previewPose!=='rest')setPreviewPose(next,poseData);
     const previous=model;model=next;scene.add(model.character);if(previous){scene.remove(previous.character);dispose(previous.character);}
     showStatus('');loading=false;hasError=false;updateDownload();fitCamera(resetView||!previous);
@@ -274,7 +277,7 @@ function change(patch){
   if(Object.hasOwn(patch,'headgearAdjustment')&&gameKey==='spl3')syncHeadgearAdjustment();
   if(model&&!loading&&!hasError){
     if(previous.headgearAdjustment!==state.headgearAdjustment)model.adjustHeadgear?.(state.headgearAdjustment);
-    if(previous.color!==state.color)tint(model.tints,state.color);
+    if(inkChanged(previous,state))tintCharacter(model.tints,state);
     if(previous.eye!==state.eye)setEye(model,state.eye);
     if(previous.skinColor!==state.skinColor||previous.skinPreset!==state.skinPreset)setSkinColor(model.skin,state.skinColor,state.skinPreset);
     model.state={...state};render();
@@ -290,7 +293,7 @@ async function init(){
     document.documentElement.dataset.game=gameKey;document.title='奇迹鱿鱿 · '+gameName;
     const core=await import(profiles[gameKey].core);
     readAdjustmentKey=core.headgearAdjustmentKey;
-    ({DEFAULTS,setSkinColor,restoreSkinSave,normalize,assemble,dispose,tint,setEye,exportCharacter,supports,headgearAvailable,wearFlags,setPreviewPose,loadPreviewPose}=core);
+    ({DEFAULTS,setSkinColor,restoreSkinSave,normalize,assemble,dispose,tintCharacter,setEye,exportCharacter,supports,headgearAvailable,wearFlags,setPreviewPose,loadPreviewPose}=core);
     if(setPreviewPose){
       const poses=core.previewPoses;
       poseMenu=setupPosePanel($('#panel-pose'),poses,choosePose);
@@ -336,7 +339,7 @@ async function init(){
       apply:look=>{
         const {pose,weapon}=lookAction(look.state,core.previewPoses);
         const appearance=restoreSkinSave(look.state)||look.state;
-        return choosePose(pose,true,{weapon,state:{headgearAdjustment:'',...appearance}});
+        return choosePose(pose,true,{weapon,state:{headgearAdjustment:'',hairTipColor:'',hairGradientStart:DEFAULTS.hairGradientStart,hairGradientLength:DEFAULTS.hairGradientLength,...appearance}});
       }
     });
     swatches($('#hair-swatches'),['#ff5d1c','#f5cc26','#a5d83d','#25b89a','#3587ed','#6147d4','#b546da','#ef68ae','#eeeeee','#222222'].map(x=>({id:x,color:x,name:x})),color=>change({color}));
@@ -344,22 +347,8 @@ async function init(){
     for(const input of document.querySelectorAll('.identity-options input'))input.addEventListener('change',()=>{if(input.checked)change({[input.name]:input.value});});
     for (const [prefix, key] of [['hair','color'], ['skin','skinColor']]) {
       const picker = $('#' + prefix + '-color'), hex = $('#' + prefix + '-hex');
-      picker.addEventListener('input', () => change({[key]:picker.value}));
-      function applyHex() {
-        const color = hex.value.trim().toLowerCase();
-        if (!/^#[0-9a-f]{6}$/.test(color)) return false;
+      bindColorInput(picker, hex, color => {
         if (color !== state[key] || (key === 'skinColor' && state.skinPreset !== null)) change({[key]:color});
-        return true;
-      }
-      hex.addEventListener('input', () => {
-        hex.setCustomValidity('');
-        applyHex();
-      });
-      hex.addEventListener('change', () => {
-        if (!applyHex()) {
-          hex.setCustomValidity(interfaceText('请输入 # 加六位颜色值，例如 ') + picker.value);
-          hex.reportValidity();
-        }
       });
     }
     const tabs=[...$('.editor-tabs').querySelectorAll('[role=tab]:not([hidden])')];

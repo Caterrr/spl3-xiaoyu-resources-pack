@@ -1,7 +1,7 @@
 import weaponNamesZh from './weapon-display-names.js?v=64ab2533d74d';
 import {weaponNames, splatoonGear, raidersGear} from './customizer-names-en.js?v=7ea76c11ccc1';
-import japaneseStrings from './customizer-language-ja.js?v=5bef7ce39da3';
-import koreanStrings from './customizer-language-ko.js?v=eb81287db799';
+import japaneseStrings from './customizer-language-ja.js?v=cf5312e9ab4b';
+import koreanStrings from './customizer-language-ko.js?v=d1a0b52aa073';
 
 const strings = Object.fromEntries(`
 奇迹鱿鱿|Inkling Customizer
@@ -78,6 +78,11 @@ PNG 透明底|Transparent PNG
 肤色|Skin Tone
 自定义肤色|Custom skin tone
 肤色十六进制颜色值|Skin tone hex code
+发色渐变|Hair gradient
+渐变起点|Gradient start
+过渡长度|Transition length
+发尾十六进制颜色值|Hair tip hex code
+发尾颜色|Tip color
 头发颜色|Hair Color
 头发预设颜色|Hair color presets
 选择头发颜色|Choose hair color

@@ -1,3 +1,4 @@
+import {DEFAULT_HAIR_GRADIENT, hairGradientMaps, hairGradientWeights, normalizeHairGradient} from './hair-gradient.js?v=71d96082f86b';
 import * as THREE from './vendor/three/build/three.module.min.js';
 import {GLTFLoader} from './vendor/three/examples/jsm/loaders/GLTFLoader.js';
 import {GLTFExporter} from './vendor/three/examples/jsm/exporters/GLTFExporter.js';
@@ -24,6 +25,10 @@ export const SKIN_PRESETS = Object.freeze(skinFrames.map(frame => {
   return '#' + baseChannels.map((value, c) =>
     srgb(toLinear(value) * scale[c]).toString(16).padStart(2, '0')).join('');
 }));
+
+export function normalizeHairTip(color) {
+  return typeof color === 'string' && /^#[0-9a-f]{6}$/i.test(color) ? color.toLowerCase() : '';
+}
 
 export function normalizeSkinSelection(input) {
   const preset = input?.skinPreset;
@@ -112,7 +117,7 @@ export function setSkinColor(surfaces, color = BASE_SKIN, preset = null) {
   }
 }
 
-export const DEFAULTS = Object.freeze({species:'squid',gender:'female',hair:'Har_SQD001_F',brow:1,outfit:'Clt_AGL001',eye:0,color:'#ff5d1c',skinColor:BASE_SKIN,skinPreset:null});
+export const DEFAULTS = Object.freeze({species:'squid',gender:'female',hair:'Har_SQD001_F',brow:1,outfit:'Clt_AGL001',eye:0,color:'#ff5d1c',hairTipColor:'',...DEFAULT_HAIR_GRADIENT,skinColor:BASE_SKIN,skinPreset:null});
 export function normalize(input, catalog) {
   const s={...DEFAULTS,...input};
   if(!['squid','octopus'].includes(s.species))s.species=DEFAULTS.species;
@@ -123,7 +128,7 @@ export function normalize(input, catalog) {
   s.eye=Number.isInteger(Number(s.eye))?Math.max(0,Math.min(20,Number(s.eye))):0;
   s.brow=Number.isInteger(Number(s.brow))?Math.max(0,Math.min(3,Number(s.brow))):DEFAULTS.brow;
   if(!/^#[\da-f]{6}$/i.test(s.color))s.color=DEFAULTS.color;
-  return {species:s.species,gender:s.gender,hair:s.hair,brow:s.brow,outfit:s.outfit,eye:s.eye,color:s.color.toLowerCase(),...normalizeSkinSelection(input)};
+  return {species:s.species,gender:s.gender,hair:s.hair,brow:s.brow,outfit:s.outfit,eye:s.eye,color:s.color.toLowerCase(),hairTipColor:normalizeHairTip(s.hairTipColor),...normalizeHairGradient(s),...normalizeSkinSelection(input)};
 }
 export function avatarId(s){return 'Player0'+(Number(s.species==='octopus')*2+Number(s.gender==='male'));}
 export function browId(s){return `Eyb_${s.species==='octopus'?'OCT':'SQD'}00${s.brow}_${s.gender==='male'?'M':'F'}`;}
@@ -205,7 +210,7 @@ async function prepareInkMask(material, mask) {
   replaceMap(material, result.canvas);
   return {material, base, inkWeights, ...result, usesOriginalAlbedo:mask.usesOriginalAlbedo};
 }
-export async function prepareTints(root, inkMasks){
+export async function prepareTints(root, inkMasks, hairMaps){
   const mats=new Set();root.traverse(o=>{for(const m of o.material?(Array.isArray(o.material)?o.material:[o.material]):[])if(m.userData.tintBlack||inkMasks?.has(m))mats.add(m);});
   return Promise.all([...mats].map(async material=>{
     const mask=inkMasks?.get(material);
@@ -213,7 +218,7 @@ export async function prepareTints(root, inkMasks){
     const [a,b]=await Promise.all([image(material.userData.tintBlack),image(material.userData.tintWhite)]);
     const black=canvasImage(a),white=canvasImage(b),result=canvasImage(a);
     replaceMap(material,result.canvas);
-    return {material,black:black.pixels.data,white:white.pixels.data,...result};
+    return {material,makeHairDepths:hairMaps?.get(material),black:black.pixels.data,white:white.pixels.data,...result};
   }));
 }
 // Library headgear albedo was exported with this team color in its masked areas.
@@ -230,15 +235,48 @@ function tintMasked(tint, rgb) {
     }
   }
 }
-export function tint(tints,color){
+let gradientSRGB;
+
+function tintGradient(surface, root, tip, start, length) {
+  const {pixels, black, white, canvas} = surface;
+  if (surface.gradientStart !== start || surface.gradientLength !== length) {
+    surface.hairDepths ??= surface.makeHairDepths(canvas.width, canvas.height);
+    surface.hairWeights = hairGradientWeights(surface.hairDepths, start, length, surface.hairWeights);
+    surface.gradientStart = start;
+    surface.gradientLength = length;
+  }
+  gradientSRGB ??= Uint8Array.from({length:65536}, (_,i)=>srgb(i/65535));
+  const ramp = root.map((start, c) => Float32Array.from({length:256}, (_,i) => start + (tip[c]-start)*i/255));
+  for (let p=0, i=0; p<surface.hairWeights.length; p++, i+=4) {
+    const weight = surface.hairWeights[p];
+    for (let c=0; c<3; c++) {
+      const base = linear[black[i+c]];
+      const light = base + (linear[white[i+c]]-base)*ramp[c][weight];
+      pixels.data[i+c] = gradientSRGB[Math.round(light*65535)];
+    }
+  }
+}
+
+export function tintCharacter(tints, state) {
+  tint(tints, state.color, state.hairTipColor, state);
+}
+
+export function tint(tints,color,hairTipColor='',range=DEFAULT_HAIR_GRADIENT){
   const rgb=[1,3,5].map(i=>linear[parseInt(color.slice(i,i+2),16)]);
+  const tip=hairTipColor && hairTipColor!==color ? [1,3,5].map(i=>linear[parseInt(hairTipColor.slice(i,i+2),16)]) : null;
+  const {hairGradientStart:start, hairGradientLength:length} = tip ? normalizeHairGradient(range) : DEFAULT_HAIR_GRADIENT;
   for(const t of tints){
-    if(t.inkWeights) tintMasked(t,rgb);
+    const tipKey=t.makeHairDepths && tip ? hairTipColor : '';
+    const sameRange = !tipKey || (t.gradientStart===start && t.gradientLength===length);
+    if(t.lastColor===color && t.lastTip===tipKey && sameRange)continue;
+    if(tipKey)tintGradient(t,rgb,tip,start,length);
+    else if(t.inkWeights) tintMasked(t,rgb);
     else {
       const d=t.pixels.data;
       for(let i=0;i<d.length;i+=4)for(let c=0;c<3;c++)d[i+c]=srgb(linear[t.black[i+c]]+(linear[t.white[i+c]]-linear[t.black[i+c]])*rgb[c]);
     }
     t.ctx.putImageData(t.pixels,0,0);t.material.map.needsUpdate=true;
+    t.lastColor=color;t.lastTip=tipKey;
   }
 }
 async function maskBody(mesh,url){
@@ -259,12 +297,13 @@ export async function assemble(catalog,state){
     const rig=rigOf(body.scene),roles={};body.scene.traverse(o=>{if(o.userData.role)roles[o.userData.role]=o;});
     if(!roles.body||!roles.eye||!roles.face||!roles.faceNoEars)throw Error('角色部件不完整');
     roles.face.visible=!outfit.hideEars;roles.faceNoEars.visible=!!outfit.hideEars;
+    const hairMaps=hairGradientMaps(hair?.scene);
     joinAsset(character,wear.scene,rig);joinAsset(character,brow.scene,rig);if(hair)joinAsset(character,hair.scene,rig);
     await maskBody(roles.body,wear.scene.userData.bodyMasks[id]);
     const eyeImages=await Promise.all(body.scene.userData.eyes.map(image));
     const eyeCanvas=canvasImage(eyeImages[state.eye]);replaceMap(roles.eye.material,eyeCanvas.canvas);
     const skin=await prepareSkin(body.scene,state,'raiders');setSkinColor(skin,state.skinColor,state.skinPreset);
-    const tints=await prepareTints(character);tint(tints,state.color);
+    const tints=await prepareTints(character,null,hairMaps);tintCharacter(tints,state);
     character.updateMatrixWorld(true);
     return {game:'raiders',character,rig,tints,skin,eyeImages,eyeCanvas,eyeMaterial:roles.eye.material,state:{...state}};
   }catch(e){dispose(character);if(!wear.scene.parent)dispose(wear.scene);if(!brow.scene.parent)dispose(brow.scene);if(hair&&!hair.scene.parent)dispose(hair.scene);throw e;}

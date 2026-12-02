@@ -99,14 +99,10 @@ html[data-game=spl3] [data-edition=spl3],html[data-game=raiders] [data-edition=r
 .swatch {position:relative;width:42px;height:44px;padding:0;border:0;border-radius:50%;background:transparent}
 .swatch::before {content:"";position:absolute;inset:6px 5px;border:2px solid #171717;border-radius:50%;background:var(--swatch);box-shadow:0 0 0 1px #585858}
 .swatch[aria-pressed=true]::before {box-shadow:0 0 0 2px var(--editor-active)}
-.color-inputs {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .swatches + .color-inputs {margin-top:9px}
-.color-inputs input,.pose-category {
+.pose-category {
   min-height:44px;min-width:0;border:1px solid #545454;border-radius:9px;background:var(--editor-surface);color:inherit;
 }
-.color-inputs input[type=color] {width:48px;height:44px;padding:4px;cursor:pointer}
-.hex-label {font-size:13px;color:var(--editor-muted);margin-left:4px}
-.color-inputs input[type=text] {width:105px;padding:7px 10px}
 .field-label {display:block;margin-bottom:8px}
 .pose-category {width:100%;padding:8px 10px;color-scheme:dark}
 @media(hover:hover) {

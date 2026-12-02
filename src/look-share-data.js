@@ -1,10 +1,10 @@
-const stringFields = ['species','gender','hair','outfit','bottom','headgear','shoes','color','skinColor','headgearAdjustment','pose','weapon'];
-const numberFields = ['brow','eye','headgearStyle','skinPreset'];
+const stringFields = ['species','gender','hair','outfit','bottom','headgear','shoes','color','hairTipColor','skinColor','headgearAdjustment','pose','weapon'];
+const numberFields = ['brow','eye','headgearStyle','skinPreset','hairGradientStart','hairGradientLength'];
 // Wire codes are permanent once a share link is created.
 const fields = Object.entries({
   0:'species',1:'gender',2:'hair',3:'outfit',4:'bottom',5:'headgear',6:'shoes',
   7:'color',8:'skinColor',9:'headgearAdjustment',a:'pose',b:'weapon',
-  c:'brow',d:'eye',e:'headgearStyle',f:'skinPreset'
+  c:'brow',d:'eye',e:'headgearStyle',f:'skinPreset',g:'hairTipColor',h:'hairGradientStart',i:'hairGradientLength'
 });
 const maxBytes = 1024;
 const transferKey = 'ink-shared-look-to-try';
@@ -17,6 +17,7 @@ function snapshot(look) {
   const state = {};
   for (const key of stringFields) {
     const value = look.state[key];
+    if (key === 'hairTipColor' && !/^#[0-9a-f]{6}$/i.test(value ?? '')) continue;
     if (typeof value === 'string' && value.length <= (key==='headgearAdjustment' ? 160 : 96)) state[key] = value;
   }
   for (const key of numberFields) {
