@@ -15,7 +15,7 @@
 <link rel="stylesheet" href="./about-background.css?v=72eaf3a31892">
 
 
-<link rel="stylesheet" href="./model-menu.css?v=a1ff50292965">
+<link rel="stylesheet" href="./model-menu.css?v=8fe4b4096eec">
 <link rel="preload" href="./vendor/fonts/Satoshi-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="./vendor/fonts/Chrontor-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="./typography.css?v=a554d1e98007">
@@ -28,7 +28,7 @@
 <script type="module" src="./account-ui.js?v=1fe76bd697f5"></script>
 <link rel="stylesheet" href="./loading-failure.css?v=888ebf88cde7">
 <link rel="stylesheet" href="./customizer-language.css?v=64b25133e55f">
-<script type="module" src="./customizer-language.js?v=3afdebd922bc"></script>
+<script type="module" src="./customizer-language.js?v=cfb1b6c5ee18"></script>
 </head>
 <body class="about-illustrated">
 <header class="site-header">
@@ -83,8 +83,15 @@
 <li style="--menu-order:6"><a href="./library.html?game=phantom&amp;section=decor" data-game="phantom" data-section="decor">装饰</a></li>
 </ul>
 </li>
-<li><a href="./about.html">关于</a></li>
-<li><a href="./guestbook.html" aria-current="page"><span class="menu-spectrum">留言板</span></a></li>
+<li class="game-menu feature-menu" data-open="false">
+<button class="game-menu-trigger" type="button" aria-expanded="false" aria-controls="feature-subnavigation"><span class="menu-spectrum">神奇功能</span><span class="game-menu-caret" aria-hidden="true"></span></button>
+<ul class="game-subnavigation" id="feature-subnavigation" aria-label="神奇功能" inert>
+<li style="--menu-order:0"><a href="./customizer.html?game=spl3" data-editor-game="spl3"><span class="menu-spectrum">奇迹鱿鱿（喷3）</span></a></li>
+<li style="--menu-order:1"><a href="./customizer.html" data-editor-game="raiders"><span class="menu-spectrum">奇迹鱿鱿（涂击队）</span></a></li>
+<li style="--menu-order:2"><a href="./guestbook.html" aria-current="page"><span class="menu-spectrum">留言板</span></a></li>
+<li style="--menu-order:3"><a href="./about.html"><span class="menu-spectrum">关于</span></a></li>
+</ul>
+</li>
 </ul>
 </nav>
 <nav class="social-links" aria-label="个人链接">
@@ -132,5 +139,5 @@
 <a id="social-qr-frame" class="social-qr-frame" target="_blank" rel="noopener noreferrer" hidden><img id="social-qr-image" class="social-qr-image" alt=""></a>
 <p id="social-pending" class="social-pending" role="status">加载中</p>
 </dialog>
-<script src="./model-menu.js?v=e80d4685c6f1" defer></script><script type="module" src="./social.js?v=7c1153169a03"></script><script type="module" src="./guestbook/board.js?v=c6f4d31d4122"></script>
+<script src="./model-menu.js?v=7531b7e70b97" defer></script><script type="module" src="./social.js?v=7c1153169a03"></script><script type="module" src="./guestbook/board.js?v=c6f4d31d4122"></script>
 </body></html>

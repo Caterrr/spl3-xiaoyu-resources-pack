@@ -41,6 +41,13 @@
     const gameKey = customizerPage ? (params.get('game') === 'spl3' ? 'spl3' : 'raiders') : params.get('game') || 'spl3';
     const section = customizerPage ? 'customizer' : params.get('section') || 'weapons';
     for (const control of controls) {
+      if (control.menu.classList.contains('feature-menu')) {
+        for (const link of control.items.filter(item => item.hasAttribute('data-editor-game'))) {
+          if (customizerPage && link.dataset.editorGame === gameKey) link.setAttribute('aria-current', 'page');
+          else link.removeAttribute('aria-current');
+        }
+        control.menu.dataset.active = String(control.items.some(link => link.getAttribute('aria-current') === 'page'));
+      }
       if (!control.menu.hasAttribute('data-game')) continue;
       const active = libraryPage && control.menu.dataset.game === gameKey;
       control.menu.dataset.active = String(active);

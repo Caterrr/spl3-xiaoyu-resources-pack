@@ -1,4 +1,4 @@
-import {interfaceText} from './customizer-language.js?v=3afdebd922bc';
+import {interfaceText} from './customizer-language.js?v=cfb1b6c5ee18';
 
 export function bindColorInput(picker, hex, select) {
   picker.addEventListener('input', () => select(picker.value));
