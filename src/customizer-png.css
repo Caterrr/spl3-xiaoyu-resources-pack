@@ -22,15 +22,15 @@
   cursor:pointer;
 }
 .export-dialog button:disabled {opacity:.45;cursor:default}
-.export-dialog button:focus-visible {outline:2px solid #ff8651;outline-offset:2px}
+.export-dialog button:focus-visible {outline:2px solid var(--site-accent,#ff8651);outline-offset:2px}
 .export-dialog .export-close {width:44px;border:0;background:transparent;color:#ccc;font-size:22px}
 .export-formats {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
 .export-formats button {grid-column:span 2;padding:7px 4px}
-.export-formats .primary-export {grid-column:span 3;border-color:transparent;background:#ff6a2e;color:#201008;font-weight:650}
+.export-formats .primary-export {grid-column:span 3;border-color:transparent;background:var(--site-accent,#ff6a2e);color:#201008;font-weight:650}
 .export-formats button span {display:block;font-size:12px}
 .export-dialog #download-status {margin:12px 0 0;color:#c5c3c1;font-size:14px}
 .export-dialog #download-status:empty {display:none}
 @media(hover:hover) {
   .export-formats button:hover:enabled {border-color:#ccc}
-  .export-formats .primary-export:hover:enabled {background:#ff8552}
+  .export-formats .primary-export:hover:enabled {background:var(--site-accent-hover,#ff8552)}
 }

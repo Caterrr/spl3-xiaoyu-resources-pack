@@ -87,9 +87,9 @@
 }
 .saved-looks button:hover:enabled { background: #444; }
 .saved-looks button:disabled { opacity: .45; cursor: default; }
-.saved-looks button[type="submit"] { background: #ff692d; color: #15110e; font-weight: 700; }
-.saved-looks button[type="submit"]:hover:enabled { background: #ff8856; }
-.saved-looks :focus-visible { outline: 2px solid #ff692d; outline-offset: 2px; }
+.saved-looks button[type="submit"] { background: var(--site-accent,#ff692d); color: #15110e; font-weight: 700; }
+.saved-looks button[type="submit"]:hover:enabled { background: var(--site-accent-hover,#ff8856); }
+.saved-looks :focus-visible { outline: 2px solid var(--site-accent,#ff692d); outline-offset: 2px; }
 .saved-looks .looks-close { min-width: 44px; font-size: 22px; }
 .saved-looks .looks-remove { background: transparent; color: #bfbcba; }
 
@@ -100,7 +100,7 @@
   overflow-wrap: anywhere;
   background: transparent;
 }
-.saved-looks .looks-option[aria-pressed="true"] { background: #30231d; color: #ff9369; }
+.saved-looks .looks-option[aria-pressed="true"] { background: var(--site-selection,#30231d); color: var(--site-accent,#ff9369); }
 .saved-looks ul { list-style: none; padding: 0; margin: 0; }
 .saved-looks li { min-height: 52px; padding-block: 4px; border-bottom: 1px solid #353535; }
 .saved-looks [hidden] { display: none; }
@@ -131,7 +131,7 @@
 .looks-actions {display:flex;flex-wrap:wrap;align-items:center;gap:6px;}
 .looks-save .looks-actions {margin-top:4px;}
 .looks-library .looks-actions {margin-block:8px;}
-.saved-looks .looks-primary {background:#ff692d;color:#15110e;font-weight:700;}
+.saved-looks .looks-primary {background:var(--site-accent,#ff692d);color:#15110e;font-weight:700;}
 .saved-looks .looks-option {display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;}
 .looks-option small {flex:none;color:#aaa;font-size:12px;}
 .looks-library ul {max-height:clamp(120px,26svh,240px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;}
@@ -140,7 +140,7 @@
 @media(max-width:560px){.looks-library input,.looks-source input{font-size:16px;}}
 
 .saved-looks .looks-source.has-preview button {background:#303030;color:inherit;}
-.customizer-page .heading-actions .looks-quick-save {background:#ff692d;color:#15110e;font-weight:700;}
+.customizer-page .heading-actions .looks-quick-save {background:var(--site-accent,#ff692d);color:#15110e;font-weight:700;}
 @media(max-width:560px) {
   .saved-looks {max-height:calc(100dvh - 28px);}
   .saved-looks .looks-stage {height:clamp(140px,25svh,204px);}

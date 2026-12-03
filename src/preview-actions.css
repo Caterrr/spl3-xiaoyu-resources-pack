@@ -25,7 +25,7 @@
   touch-action:manipulation;
 }
 .frame-actions .frame-button:disabled {opacity:.48;cursor:default}
-.frame-actions .frame-button:focus-visible {outline:2px solid #ff8651;outline-offset:2px}
+.frame-actions .frame-button:focus-visible {outline:2px solid var(--site-accent,#ff8651);outline-offset:2px}
 @media(hover:hover) {
   .frame-actions .frame-button:hover:enabled {background:#373739;border-color:#aaa}
 }

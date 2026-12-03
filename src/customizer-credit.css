@@ -71,7 +71,7 @@
 }
 @media (hover: hover) {
   .credit-secondary:enabled:hover .credit-button-face { background: #414141 }
-  .credit-actions .credit-primary:hover { background: #ff814d }
+  .credit-actions .credit-primary:hover { background: var(--site-accent-hover,#ff814d) }
 }
 @media (forced-colors: active) {
   #credit-dialog { outline: 1px solid CanvasText }

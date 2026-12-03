@@ -17,14 +17,15 @@
 .game-menu[data-open=true] .game-menu-caret{color:var(--accent);transform:translateY(1px) rotate(225deg)}
 .game-menu::before{content:"";position:absolute;top:100%;left:-20px;width:240px;height:16px;pointer-events:none}
 .game-menu[data-open=true]::before{pointer-events:auto}
-.game-subnavigation{position:absolute;top:calc(100% + 12px);left:-20px;width:240px;max-height:min(540px,calc(100dvh - 130px));margin:0;padding:18px 20px 22px;list-style:none;border:0;background:rgba(8,8,8,.58);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:none;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#555 transparent;opacity:0;visibility:hidden;pointer-events:none;transform:translateY(-8px);transition:opacity 220ms ease,transform 440ms var(--ease),visibility 0s 440ms}
+.game-subnavigation{position:absolute;top:calc(100% + 12px);left:-20px;width:240px;max-height:min(540px,calc(100dvh - 130px));margin:0;padding:18px 20px 22px;list-style:none;border:0;background:rgba(8,8,8,.58);background:color-mix(in srgb,var(--site-panel,#080808) 58%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:none;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#555 transparent;opacity:0;visibility:hidden;pointer-events:none;transform:translateY(-8px);transition:opacity 220ms ease,transform 440ms var(--ease),visibility 0s 440ms}
 .game-menu[data-open=true] .game-subnavigation{opacity:1;visibility:visible;pointer-events:auto;transform:translateY(0);transition-delay:0s}
 .game-subnavigation li{margin:0;padding:0;opacity:0;transform:translateY(-5px);transition:opacity 160ms ease,transform 220ms var(--ease)}
 .game-menu[data-open=true] .game-subnavigation li{opacity:1;transform:translateY(0);transition-duration:300ms,440ms;transition-delay:calc(var(--menu-order,0)*22ms)}
-.site-header .game-subnavigation :is(a,.contact-option){position:relative;display:block;width:max-content;max-width:100%;min-height:46px;padding:10px 0;color:#bbb;background:none;font-size:var(--menu-font-size);font-weight:400;line-height:1.4;transition:color 260ms var(--ease),transform 440ms var(--ease)}
+.site-header .game-subnavigation :is(a,.contact-option,.theme-menu-option){position:relative;display:block;width:max-content;max-width:100%;min-height:46px;padding:10px 0;color:#bbb;background:none;font-size:var(--menu-font-size);font-weight:400;line-height:1.4;transition:color 260ms var(--ease),transform 440ms var(--ease)}
+.site-header .game-subnavigation .theme-menu-option{border:0;cursor:pointer;text-align:left;font-family:inherit}
 .site-header .game-subnavigation a::after{bottom:6px;height:1px}
-.site-header .game-subnavigation a[aria-current=page],.site-header .game-subnavigation :is(a,.contact-option):is(:hover,:focus-visible){color:#fff;background:none}
-.site-header .game-subnavigation :is(a,.contact-option):is(:hover,:focus-visible){transform:translateX(4px)}
+.site-header .game-subnavigation a[aria-current=page],.site-header .game-subnavigation :is(a,.contact-option,.theme-menu-option):is(:hover,:focus-visible){color:#fff;background:none}
+.site-header .game-subnavigation :is(a,.contact-option,.theme-menu-option):is(:hover,:focus-visible){transform:translateX(4px)}
 .site-header .game-subnavigation a[aria-current=page]::after,.site-header .game-subnavigation a:hover::after,.site-header .game-subnavigation a:focus-visible::after{transform:scaleX(1)}
 .site-header .contact-menu{position:relative;--menu-font-size:17px;font-family:var(--font-navigation,inherit)}
 .site-header .contact-menu-trigger{width:44px;padding-inline:10px;justify-content:center}
@@ -84,4 +85,4 @@
  .site-header .game-subnavigation a{min-height:44px;padding-block:10px}
 }
 @media(max-width:359px){.site-header .game-navigation{gap:16px}.site-header .header-layout{gap:8px}.site-header .social-links>a,.site-header .social-links>button{width:28px}.game-menu-caret{margin-left:6px}}
-@media(prefers-reduced-motion:reduce){.game-menu-trigger,.game-menu-trigger::after,.game-menu-caret,.game-subnavigation,.game-subnavigation li,.site-header .game-subnavigation :is(a,.contact-option){transition:none}.game-subnavigation,.game-subnavigation li,.site-header .game-subnavigation :is(a,.contact-option){transform:none!important}}
+@media(prefers-reduced-motion:reduce){.game-menu-trigger,.game-menu-trigger::after,.game-menu-caret,.game-subnavigation,.game-subnavigation li,.site-header .game-subnavigation :is(a,.contact-option,.theme-menu-option){transition:none}.game-subnavigation,.game-subnavigation li,.site-header .game-subnavigation :is(a,.contact-option,.theme-menu-option){transform:none!important}}

@@ -1,15 +1,15 @@
 .customizer-page #content {
-  --editor-bg: #0c0c0c;
-  --editor-surface: #212121;
+  --editor-bg: var(--site-bg,#0c0c0c);
+  --editor-surface: var(--site-panel,#212121);
   --editor-edge: #414141;
   --editor-muted: #b4b2b0;
-  --editor-active: #ff6a2e;
+  --editor-active: var(--site-accent,#ff6a2e);
   width: 100%;
   max-width: 1280px;
   padding-block: 12px max(40px, env(safe-area-inset-bottom));
   color: #f5f4f2;
 }
-.customizer-page {background: #0c0c0c}
+.customizer-page {background:var(--site-bg,#0c0c0c)}
 .customizer-layout [hidden], .heading-actions [hidden] {display:none!important}
 .customizer-page #content :is(button, select, input) {font:inherit}
 .customizer-page #content button {cursor:pointer}
@@ -66,7 +66,7 @@ html[data-game=spl3] [data-edition=spl3],html[data-game=raiders] [data-edition=r
 .identity-options label {position:relative;cursor:pointer}
 .identity-options input {position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
 .identity-options label span {display:grid;place-items:center;min-height:42px;border:1px solid var(--editor-edge);border-radius:8px;font-size:14px}
-.identity-options input:checked + span {border-color:var(--editor-active);color:var(--editor-active);background:#30211a}
+.identity-options input:checked + span {border-color:var(--editor-active);color:var(--editor-active);background:var(--site-selection,#30211a)}
 .identity-options input:focus-visible + span {outline:2px solid var(--editor-active);outline-offset:1px}
 .tab-toolbar {position:sticky;z-index:2;top:0;background:var(--editor-bg)}
 .editor-tabs {display:flex;gap:4px;border-bottom:1px solid var(--editor-edge)}
@@ -110,7 +110,7 @@ html[data-game=spl3] [data-edition=spl3],html[data-game=raiders] [data-edition=r
   .heading-actions :is(button,a):hover:not(:disabled) {background:#303030}
   .choice-button:not([aria-pressed=true]):not(:disabled):hover {border-color:#777}
   .editor-tabs button:hover {color:#fff;background:#242424}
-  #open-portrait:not(:disabled):hover {background:#ff8856}
+  #open-portrait:not(:disabled):hover {background:var(--site-accent-hover,#ff8856)}
 }
 @media(prefers-reduced-motion:no-preference) {
   .customizer-layout button,.heading-actions :is(a,button),.choice-button img {transition:color .16s,background-color .16s,border-color .16s,transform .18s}

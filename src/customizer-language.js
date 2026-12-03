@@ -1,7 +1,7 @@
 import weaponNamesZh from './weapon-display-names.js?v=64ab2533d74d';
 import {weaponNames, splatoonGear, raidersGear} from './customizer-names-en.js?v=7ea76c11ccc1';
-import japaneseStrings from './customizer-language-ja.js?v=20b1a351034a';
-import koreanStrings from './customizer-language-ko.js?v=a475f65c2d13';
+import japaneseStrings from './customizer-language-ja.js?v=3ea4e4de5984';
+import koreanStrings from './customizer-language-ko.js?v=395d3eb26327';
 
 const strings = Object.fromEntries(`
 奇迹鱿鱿|Inkling Customizer
@@ -9,6 +9,15 @@ const strings = Object.fromEntries(`
 涂击队|Raiders
 秩序|Side Order
 小鱼渲染大赛|Xiaoyu Render Contest
+主题颜色|Theme colors
+主题预设|Theme presets
+默认橙|Default orange
+深海蓝|Ocean blue
+霓虹粉|Neon pink
+薄荷绿|Mint green
+暮色紫|Twilight purple
+自选颜色|Custom color
+十六进制色号|Hex color code
 神奇功能|Special Features
 奇迹鱿鱿（喷3）|Inkling Customizer (Splatoon 3)
 奇迹鱿鱿（涂击队）|Inkling Customizer (Raiders)

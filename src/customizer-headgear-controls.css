@@ -23,7 +23,7 @@
   cursor:pointer;
 }
 .headgear-edit svg {width:19px;height:19px;flex:none}
-@media (hover:hover) {.headgear-toolbar .headgear-edit:hover {background:#ff8856}}
+@media (hover:hover) {.headgear-toolbar .headgear-edit:hover {background:var(--site-accent-hover,#ff8856)}}
 .headgear-adjustment .headgear-adjustment-reset {
   min-height:44px;
   padding:7px 12px;
@@ -62,7 +62,7 @@
   color:#f5f4f2;
 }
 .headgear-adjustment-row label {font-size:.875rem}
-.headgear-adjustment-row input[type=range] {width:100%;min-height:44px;margin:0;accent-color:#ff6a2e}
+.headgear-adjustment-row input[type=range] {width:100%;min-height:44px;margin:0;accent-color:var(--editor-active,#ff6a2e)}
 .headgear-adjustment-value {
   display:flex;
   align-items:center;

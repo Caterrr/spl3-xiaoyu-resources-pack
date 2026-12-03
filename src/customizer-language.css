@@ -2,7 +2,7 @@
   width: 44px;
   flex: none;
 }
-.language-switch:focus-visible {outline: 2px solid #ff793d; outline-offset: 2px}
+.language-switch:focus-visible {outline: 2px solid var(--site-accent,#ff793d); outline-offset: 2px}
 .language-switch svg {transform-origin: center}
 :lang(en) .weapon-grid span {hyphens: auto}
 html:is([lang="en"],[lang="ko"]) .pose-caption {white-space: normal; line-height: 1.18; text-align: center}
