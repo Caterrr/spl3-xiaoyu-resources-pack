@@ -1,6 +1,6 @@
 import {qrcode} from './vendor/qrcode-generator/qrcode.mjs';
 
-import {loadCardFonts,drawCardLettering} from './look-card-lettering.js?v=b28c307a83a7';
+import {loadCardFonts,drawCardLettering} from './look-card-lettering.js?v=20aa5c357c9e';
 
 const W = 670, H = 936, exportScale = 3;
 const slope = 32 * Math.PI / 180;
@@ -9,10 +9,7 @@ const templates = new Map();
 const finishes = {
   arceus: {height:718, center:459, travel:1, shine:1, band:152, rimGlint:[18,323]},
   glaceon: {height:690, center:454, travel:.85, shine:.84, band:118, rimGlint:[W-18,540]},
-  mew: {height:609, center:459, travel:.78, shine:.88, band:168, rimGlint:[6,609]},
-  gholdengo: {height:646, center:462, travel:.91, shine:.87, band:131, rimGlint:[13,420]},
-  sylveon: {height:650, center:449, travel:.81, shine:.79, band:144, rimGlint:[W-5,550]},
-  chiyu: {height:608, center:470, travel:.70, shine:.77, band:109, rimGlint:[W-12,650]}
+  mew: {height:609, center:459, travel:.78, shine:.88, band:168, rimGlint:[6,609]}
 };
 
 function surface(width, height) {
@@ -228,14 +225,10 @@ function prepareRimFlow(image,style) {
   const mask=surface(W,H);
   mask.getContext('2d').drawImage(image,0,0,W,H);
   const wheel=surface(256,256), paint=wheel.getContext('2d');
-  const finishes={
-    glaceon:['#53ceffce','#bd99ff94','#dcffffe8',.33],
-    mew:['#79ceffda','#f36addc9','#ffe0ffe8',-.39],
-    gholdengo:['#ffce4de3','#ff8ec2ba','#fff3b3f2',.38],
-    sylveon:['#6cddffe0','#ff86cfd9','#fff1ffe8',-.34],
-    chiyu:['#f0914ad1','#cb6686b5','#ffdc79eb',.26]
-  };
-  const [cool,warm,peak,speed]=finishes[style];
+  const icy=style==='glaceon';
+  const [cool,warm,peak]=icy
+    ? ['#53ceffce','#bd99ff94','#dcffffe8']
+    : ['#79ceffda','#f36addc9','#ffe0ffe8'];
   const spectrum=paint.createConicGradient(-Math.PI/2,128,128);
   for (const [at,color] of [
     [0,'transparent'],[.075,'transparent'],[.14,cool],[.17,peak],[.205,warm],[.29,'transparent'],
@@ -247,7 +240,7 @@ function prepareRimFlow(image,style) {
   const layer=surface(W,H), light=layer.getContext('2d');
   const radius=Math.ceil(Math.hypot(W,H)/2);
   return (target,tiltX,tiltY,time)=>{
-    const angle=time*speed+tiltX*1.1+tiltY*.65;
+    const angle=time*(icy ? .33 : -.39)+tiltX*1.1+tiltY*.65;
     light.clearRect(0,0,W,H);
     light.save();
     light.translate(W/2,H/2);light.rotate(angle);
@@ -322,7 +315,7 @@ export async function createShareCard({image,url,style="arceus",species="squid"}
   const emission=surface(W,H),light=emission.getContext('2d');
   const glow=surface(Math.ceil(W/4),Math.ceil(H/4)), scratch=surface(glow.width,glow.height);
   const wideGlow=surface(Math.ceil(W/11),Math.ceil(H/11)), wideScratch=surface(wideGlow.width,wideGlow.height);
-  const sealTop=(style==='mew'||style==='sylveon')?108:96;
+  const sealTop=style==='mew'?108:96;
   let seal=createSeal(url,sealTop);
   let base, lastX, lastY;
   function drawPortraitFoil(ctx,x,y,tiltX,tiltY,strength) {

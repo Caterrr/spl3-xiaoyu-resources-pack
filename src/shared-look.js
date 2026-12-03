@@ -5,9 +5,9 @@ import {createLookPreview} from './look-preview.js?v=daf820f2f139';
 import {existingLook,saveNewLook,editorURL} from './look-library.js?v=55ceb3e154b1';
 
 import {tokenForLookCode} from './look-code.js?v=08a17fdafa0c';
-import {openLookShare} from './look-share-ui.js?v=8ab0a52f4c0a';
+import {openLookShare} from './look-share-ui.js?v=ca6e27330520';
 
-import {styleFromCode} from './look-card-styles.js?v=c2d99cc5dd58';
+import {styleFromCode} from './look-card-styles.js?v=a247a080cf26';
 
 const stage = document.querySelector('.looks-stage');
 const status = document.querySelector('.shared-look-status');
