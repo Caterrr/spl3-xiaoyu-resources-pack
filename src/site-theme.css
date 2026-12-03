@@ -21,22 +21,21 @@
   min-width:44px;min-height:44px;padding:0;
   border:0;border-radius:50%;background:#fff1;
 }
-.theme-presets {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.theme-actions {display:flex;align-items:center;gap:5px}
+.site-theme-dialog .theme-reset {
+  min-height:44px;padding:0 8px;border:0;background:none;color:#cbc7c4;font-size:.85rem;
+}
+.theme-presets {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));justify-items:center;gap:6px}
 .theme-presets button {
-  position:relative;display:grid;align-content:start;justify-items:center;gap:7px;
-  padding:10px 4px 8px;min-height:70px;
-  border:1px solid #ffffff2c;border-radius:10px;background:#fff1;
-  font-size:.875rem;line-height:1.25;text-align:center;
+  display:grid;place-items:center;width:44px;height:44px;padding:0;
+  border:0;border-radius:50%;background:transparent;
 }
 .theme-presets button::before {
-  content:"";width:26px;height:26px;border-radius:50%;
+  content:"";width:30px;height:30px;border-radius:50%;
   background:var(--swatch);border:1px solid #fff5;
 }
-.theme-presets button[aria-pressed=true] {border-color:var(--swatch)}
-.theme-presets button[aria-pressed=true]::after {
-  content:"";position:absolute;top:17px;left:50%;width:6px;height:10px;
-  border:solid #191919;border-width:0 2px 2px 0;transform:translateX(-50%) rotate(45deg);
-}
+.theme-presets button[aria-pressed=true]::before {outline:2px solid #fff;outline-offset:3px}
+.theme-presets button:focus-visible {outline:2px solid #fff;outline-offset:0}
 .theme-custom {
   display:grid;grid-template-columns:1fr 46px minmax(96px,auto);align-items:center;gap:9px;
   margin-top:18px;padding-top:16px;border-top:1px solid #fff3;
@@ -45,4 +44,4 @@
 .theme-custom input[type=color] {width:46px;padding:4px;cursor:pointer}
 .theme-custom .theme-code {width:100px;padding:0 8px;font-family:ui-monospace,monospace;text-align:center}
 
-@media(max-width:365px) { .theme-presets {grid-template-columns:repeat(3,minmax(0,1fr))} }
+@media(max-width:405px) { .theme-presets {grid-template-columns:repeat(4,minmax(0,1fr))} }

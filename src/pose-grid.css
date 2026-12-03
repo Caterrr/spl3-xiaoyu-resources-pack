@@ -47,7 +47,7 @@
   font-weight:500;
   line-height:1.35;
 }
-.pose-list button[aria-pressed=true] {border-color:var(--pose-accent);color:var(--pose-accent)}
+.pose-list button[aria-pressed=true] {border-color:var(--pose-accent);color:var(--site-accent-text,var(--pose-accent))}
 .pose-list button:focus-visible {outline:2px solid var(--pose-accent);outline-offset:1px}
 @media (hover:hover) {
   .pose-list button:hover:not([aria-pressed=true]) {border-color:#777}
@@ -74,7 +74,7 @@
 .weapon-remove:disabled {opacity:.4;cursor:default}
 .weapon-sources {gap:4px;padding:3px;background:#202020;border-radius:10px}
 .weapon-sources button {flex:1;background:transparent}
-.weapon-sources button[aria-pressed=true] {color:#121212;background:var(--editor-active,var(--accent,#ff773c))}
+.weapon-sources button[aria-pressed=true] {color:var(--site-accent-ink,#121212);background:var(--editor-active,var(--accent,#ff773c))}
 .weapon-grid {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(94px,100%),1fr));gap:8px;align-content:start;overflow:auto;max-height:min(49svh,420px);padding:4px;margin-top:10px;scrollbar-width:thin}
 .weapon-grid button[data-weapon] {position:relative;display:grid;grid-template-rows:auto 1fr;place-items:center;align-content:start;min-width:0;padding:4px 3px 7px;border:2px solid transparent;border-radius:9px;background:#262626;color:inherit;cursor:pointer}
 .weapon-grid img {display:block;width:100%;height:auto;aspect-ratio:1.25;object-fit:contain;background:#181818;border-radius:6px}

@@ -17,7 +17,7 @@
   border:0;
   border-radius:999px;
   background:var(--editor-active,#ff6a2e);
-  color:#15110e;
+  color:var(--site-accent-ink,#15110e);
   font-weight:650;
   line-height:1.25;
   cursor:pointer;

@@ -6,7 +6,7 @@
 .about-section::after{content:"";position:absolute;left:0;bottom:0;width:100%;height:1px;background:linear-gradient(90deg,var(--accent),var(--site-accent-fade,#ff5d1c30) 65%,transparent);transform:scaleX(0);transform-origin:left;transition:transform 650ms var(--ease)}
 .about-section h2{flex:0 0 255px;min-width:0;margin:0;font-size:27px;font-weight:400;line-height:1.4}
 .about-trigger{appearance:none;display:flex;align-items:baseline;gap:22px;width:100%;border:0;padding:8px 0;margin:0;background:none;color:#eee;text-align:left;font:inherit;cursor:pointer}
-.about-number{color:var(--accent);font-size:14px;min-width:20px;letter-spacing:.03em;transition:color 350ms var(--ease),transform 550ms var(--ease)}
+.about-number{color:var(--site-accent-text,var(--accent));font-size:14px;min-width:20px;letter-spacing:.03em;transition:color 350ms var(--ease),transform 550ms var(--ease)}
 .about-label{display:inline-block;transition:color 300ms var(--ease),transform 550ms var(--ease)}
 .about-answer{position:absolute;left:300px;right:0;top:50%;transform:translateY(-50%);min-width:0;opacity:0;visibility:hidden;pointer-events:none;transition:opacity 250ms ease,visibility 0s 350ms}
 .about-answer-inner{min-height:0}
@@ -14,18 +14,18 @@
 .about-answer p+p{margin-top:4px;transition-delay:50ms}
 .about-points{margin:0;padding-left:24px;list-style-position:outside;color:#bcbcbc;font-size:16px;line-height:1.25}
 .about-points li{padding-left:8px;opacity:0;transform:translate(14px,5px);filter:blur(2px);transition:opacity 300ms ease,transform 550ms var(--ease),filter 400ms ease;transition-delay:calc(65ms + var(--point-order)*60ms)}
-.about-points li::marker{content:counter(list-item) "  ";color:var(--accent);font-size:14px}
+.about-points li::marker{content:counter(list-item) "  ";color:var(--site-accent-text,var(--accent));font-size:14px}
 .about-section[data-open=true] .about-points li{opacity:1;transform:translate(0,0);filter:blur(0)}
 .about-section[data-open=true]{z-index:1}
 .about-section[data-open=true]::before{opacity:1}
 .about-section[data-open=true]::after{transform:scaleX(1)}
-.about-section[data-open=true] .about-number{color:var(--accent);transform:translateX(4px)}
+.about-section[data-open=true] .about-number{color:var(--site-accent-text,var(--accent));transform:translateX(4px)}
 .about-section[data-open=true] .about-label{color:#fff;transform:translateX(8px)}
 .about-section[data-open=true] .about-answer{opacity:1;visibility:visible;pointer-events:auto;transition-delay:0s}
 .about-section[data-open=true] .about-answer p{opacity:1;transform:translate(0,0);filter:blur(0);transition-delay:65ms}
 .about-section[data-open=true] .about-answer p+p{transition-delay:135ms}
 .about-section a,.text-link{appearance:none;display:inline;padding:0 0 2px;margin:0;border:0;border-bottom:1px solid var(--accent);background:none;color:#fff;font:inherit;cursor:pointer;transition:color 200ms var(--ease)}
-.about-section a:hover,.text-link:hover{color:var(--accent)}
+.about-section a:hover,.text-link:hover{color:var(--site-accent-text,var(--accent))}
 .about-section--long{align-items:flex-start}
 .about-section--long .about-answer{position:static;transform:none;flex:1;display:grid;grid-template-rows:0fr;transition:grid-template-rows 550ms var(--ease),opacity 300ms ease,visibility 0s 550ms}
 .about-section--long .about-answer-inner{overflow:hidden}

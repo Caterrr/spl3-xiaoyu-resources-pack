@@ -10,7 +10,7 @@
 .contest input,.contest textarea,.contest select {box-sizing:border-box;width:100%;font:inherit;font-size:1rem;color:inherit;border:1px solid #565656;background:#202020;border-radius:9px;padding:11px 13px}.contest textarea{resize:vertical}
 .contest input[type=file] {border-style:dashed;padding:17px 12px}
 .contest input::file-selector-button,.contest button {font:inherit;font-weight:650;border:none;background:#343434;color:white;border-radius:99px;padding:9px 16px;min-height:44px;cursor:pointer}
-.contest input::file-selector-button {margin-right:8px}.contest button.primary{color:#14100c;background:var(--site-accent,#ff733a)}.contest button:disabled {opacity:.5;cursor:default}
+.contest input::file-selector-button {margin-right:8px}.contest button.primary{color:var(--site-accent-ink,#14100c);background:var(--site-accent,#ff733a)}.contest button:disabled {opacity:.5;cursor:default}
 .contest :is(input,button,textarea,select):focus-visible{outline:2px solid var(--site-accent,#ff955c);outline-offset:3px}
 .contest #character-stage {position:relative;height:clamp(290px,38vw,420px);background:#1b1b1b;border-radius:14px;overflow:hidden;margin:0 0 14px}.contest #character-stage canvas{display:block;width:100%;height:100%}
 .contest #character-stage p {position:absolute;inset:42% 10px auto;text-align:center;color:#ccc}.contest #selected {padding-inline-start:1.4em;color:#d0ccc8;overflow-wrap:anywhere}

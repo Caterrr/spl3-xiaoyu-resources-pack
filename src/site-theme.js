@@ -1,12 +1,8 @@
 (() => {
   const storageKey = 'ink-site-theme-v1';
-  const presets = [
-    {id: 'default', label: '默认橙', color: '#ff5d1c'},
-    {id: 'blue', label: '深海蓝', color: '#6bc3ff'},
-    {id: 'pink', label: '霓虹粉', color: '#ff88c2'},
-    {id: 'mint', label: '薄荷绿', color: '#64ddb6'},
-    {id: 'violet', label: '暮色紫', color: '#b7a0ff'}
-  ];
+  const presets = ['#ca2c8b', '#555097', '#c7ff35', '#7d3bec', '#ed35f9', '#81feff', '#f6008a'];
+  const originalColor = '#ff5d1c';
+  const previousPresets = {blue: '#6bc3ff', pink: '#ff88c2', mint: '#64ddb6', violet: '#b7a0ff'};
   const root = document.documentElement;
   const hex = /^#[0-9a-f]{6}$/i;
   let dialog, opener, picker, code, swatches;
@@ -48,30 +44,33 @@
   }
 
   function apply(value, persist = false) {
-    selection = value;
-    const preset = presets.find(choice => choice.id === value);
-    const custom = !preset && hex.test(value);
-    const color = custom ? value.toLowerCase() : (preset ?? presets[0]).color;
+    const previous = Object.hasOwn(previousPresets, value) ? previousPresets[value] : value;
+    selection = hex.test(previous) ? previous.toLowerCase() : 'default';
+    const color = selection === 'default' ? originalColor : selection;
 
-    if (custom || (preset && preset.id !== 'default')) {
-      const accent = readableAccent(toRGB(color));
-      root.style.setProperty('--site-accent', toHex(accent));
-      root.style.setProperty('--site-accent-fade', toHex(accent) + '30');
-      root.style.setProperty('--site-accent-hover', toHex(mix(accent, [255, 255, 255], .16)));
-    } else {
-      for (const name of ['accent', 'accent-fade', 'accent-hover']) {
+    if (selection === 'default') {
+      for (const name of ['accent', 'accent-fade', 'accent-hover', 'accent-ink', 'accent-text']) {
         root.style.removeProperty('--site-' + name);
       }
+    } else {
+      const rgb = toRGB(color);
+      const lightInk = luminance(rgb) < .179;
+      const hoverEdge = lightInk ? [0, 0, 0] : [255, 255, 255];
+      root.style.setProperty('--site-accent', color);
+      root.style.setProperty('--site-accent-fade', color + '30');
+      root.style.setProperty('--site-accent-hover', toHex(mix(rgb, hoverEdge, .16)));
+      root.style.setProperty('--site-accent-ink', lightInk ? '#fff' : '#000');
+      root.style.setProperty('--site-accent-text', toHex(readableAccent(rgb)));
     }
 
     if (persist) {
-      try { localStorage.setItem(storageKey, custom ? color : (preset ?? presets[0]).id); }
+      try { localStorage.setItem(storageKey, selection); }
       catch {}
     }
     if (!dialog) return;
-    swatches.forEach((button, i) => {
-      button.setAttribute('aria-pressed', String(!custom && (preset ?? presets[0]) === presets[i]));
-    });
+    for (const button of swatches) {
+      button.setAttribute('aria-pressed', String(button.dataset.preset === selection));
+    }
     picker.value = color;
     code.value = color.toUpperCase();
     code.setCustomValidity('');
@@ -94,10 +93,13 @@
     dialog.innerHTML = `
       <header>
         <h2 id="site-theme-title">主题颜色</h2>
-        <form method="dialog"><button class="theme-close" aria-label="关闭">×</button></form>
+        <div class="theme-actions">
+          <button type="button" class="theme-reset">恢复默认</button>
+          <form method="dialog"><button class="theme-close" aria-label="关闭">×</button></form>
+        </div>
       </header>
       <div class="theme-presets" role="group" aria-label="主题预设">
-        ${presets.map(({id, label, color}) => `<button type="button" data-preset="${id}" style="--swatch:${color}"><span>${label}</span></button>`).join('')}
+        ${presets.map(color => `<button type="button" data-preset="${color}" style="--swatch:${color}" aria-label="${color.toUpperCase()}"></button>`).join('')}
       </div>
       <div class="theme-custom">
         <label for="site-theme-color">自选颜色</label>
@@ -108,6 +110,7 @@
     picker = dialog.querySelector('[type=color]');
     code = dialog.querySelector('.theme-code');
     for (const button of swatches) button.addEventListener('click', () => apply(button.dataset.preset, true));
+    dialog.querySelector('.theme-reset').addEventListener('click', () => apply('default', true));
     picker.addEventListener('input', () => apply(picker.value, true));
     picker.addEventListener('change', () => apply(picker.value, true));
     code.addEventListener('input', () => {

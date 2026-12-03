@@ -1,7 +1,7 @@
 import weaponNamesZh from './weapon-display-names.js?v=64ab2533d74d';
 import {weaponNames, splatoonGear, raidersGear} from './customizer-names-en.js?v=7ea76c11ccc1';
-import japaneseStrings from './customizer-language-ja.js?v=4946c9d73b37';
-import koreanStrings from './customizer-language-ko.js?v=7220ee3b6884';
+import japaneseStrings from './customizer-language-ja.js?v=efa8767f1f69';
+import koreanStrings from './customizer-language-ko.js?v=6af2014d6cf2';
 
 const strings = Object.fromEntries(`
 奇迹鱿鱿|Inkling Customizer
@@ -12,11 +12,7 @@ const strings = Object.fromEntries(`
 小鱼渲染大赛（维护中）|Xiaoyu Render Contest (Maintenance)
 主题颜色|Theme colors
 主题预设|Theme presets
-默认橙|Default orange
-深海蓝|Ocean blue
-霓虹粉|Neon pink
-薄荷绿|Mint green
-暮色紫|Twilight purple
+恢复默认|Reset to default
 自选颜色|Custom color
 十六进制色号|Hex color code
 神奇功能|Special Features

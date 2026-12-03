@@ -12,7 +12,7 @@
 #randomize-character:not([hidden]){display:grid;place-items:center;align-self:stretch;min-width:38px;padding:6px 9px}
 #randomize-character:disabled{opacity:.45;cursor:default}
 .stage-status{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);padding:12px 18px;max-width:90%;background:#111e;text-align:center;font-size:14px;line-height:1.6}
-.stage-status p{margin:0}.stage-status button{margin-top:10px;background:none;border:1px solid var(--accent);color:var(--accent);padding:6px 16px;font:inherit;cursor:pointer}
+.stage-status p{margin:0}.stage-status button{margin-top:10px;background:none;border:1px solid var(--accent);color:var(--site-accent-text,var(--accent));padding:6px 16px;font:inherit;cursor:pointer}
 .customizer-controls{display:flex;flex-direction:column;min-width:0;min-height:0}
 .editor-toolbar {
   display: flex;
@@ -38,7 +38,7 @@
 .identity-options label {position:relative;cursor:pointer}
 .identity-options input {position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
 .identity-options label span {display:grid;place-items:center;min-height:42px;border:1px solid var(--editor-edge);border-radius:8px;font-size:14px}
-.identity-options input:checked + span {border-color:var(--editor-active);color:var(--editor-active);background:#30211a}
+.identity-options input:checked + span {border-color:var(--editor-active);color:var(--site-accent-text,var(--editor-active));background:#30211a}
 .identity-options input:focus-visible + span {outline:2px solid var(--editor-active);outline-offset:1px}
 
 .editor-tabs{display:flex;align-items:center;min-width:0;overflow-x:auto;scrollbar-width:none;gap:12px}
@@ -118,7 +118,7 @@
 .editor-actions h2{margin:0 0 8px;font-size:14px}
 .export-buttons{display:flex;flex-wrap:wrap;gap:6px}
 .export-buttons .download-character{justify-content:center;gap:6px;border-radius:999px;font-size:14px}
-.export-buttons .primary-export{background:var(--accent);border-color:var(--accent);color:#19120e;font-weight:650}
+.export-buttons .primary-export{background:var(--accent);border-color:var(--accent);color:var(--site-accent-ink,#19120e);font-weight:650}
 #download-blend span{font-size:12px}
 #panel-pose:not([hidden]){display:flex;flex-direction:column;overflow:hidden;font-size:14px}
 .editor-tabs button{white-space:nowrap}
@@ -130,12 +130,12 @@
 @media(hover:hover){.pose-list button:hover{color:#fff;background:#292929;padding-left:13px}}
 @media(prefers-reduced-motion:reduce){.pose-list button{transition:none}}
 
-.pose-list button[data-more]{color:var(--accent)}
+.pose-list button[data-more]{color:var(--site-accent-text,var(--accent))}
 
 @media(prefers-reduced-motion:no-preference){#panel-pose:not([hidden]){animation:pose-panel-in 260ms var(--ease) both}}
 @keyframes pose-panel-in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
 
-.stage-tools #open-studio{margin-left:auto;color:var(--accent);border:1px solid #666;border-radius:4px}
+.stage-tools #open-studio{margin-left:auto;color:var(--site-accent-text,var(--accent));border:1px solid #666;border-radius:4px}
 .stage-tools #randomize-character{margin-left:0}
 #cancel-studio-edit{pointer-events:auto;align-self:center;padding:5px 8px;color:#ddd;font-size:12px}
 

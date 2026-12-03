@@ -35,7 +35,7 @@ html[data-game=spl3] [data-edition=spl3],html[data-game=raiders] [data-edition=r
 .stage-status button {border:1px solid var(--editor-edge);background:var(--editor-surface)}
 .customizer-page #content .heading-actions :is(a,button) {font-size:14px}
 #open-portrait svg {display:block;width:19px;height:19px}
-#open-portrait {background:var(--editor-active);color:#15110e;font-weight:650}
+#open-portrait {background:var(--editor-active);color:var(--site-accent-ink,#15110e);font-weight:650}
 .customizer-layout {display:grid;grid-template-columns:minmax(0,1.57fr) minmax(0,1fr);align-items:start;gap:clamp(20px,3vw,40px)}
 .preview-column,.customizer-controls {min-width:0}
 .preview-column {position:sticky;top:10px}
@@ -66,7 +66,7 @@ html[data-game=spl3] [data-edition=spl3],html[data-game=raiders] [data-edition=r
 .identity-options label {position:relative;cursor:pointer}
 .identity-options input {position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
 .identity-options label span {display:grid;place-items:center;min-height:42px;border:1px solid var(--editor-edge);border-radius:8px;font-size:14px}
-.identity-options input:checked + span {border-color:var(--editor-active);color:var(--editor-active);background:#30211a}
+.identity-options input:checked + span {border-color:var(--editor-active);color:var(--site-accent-text,var(--editor-active));background:#30211a}
 .identity-options input:focus-visible + span {outline:2px solid var(--editor-active);outline-offset:1px}
 .tab-toolbar {position:sticky;z-index:2;top:0;background:var(--editor-bg)}
 .editor-tabs {display:flex;gap:4px;border-bottom:1px solid var(--editor-edge)}

@@ -40,7 +40,7 @@ legend{margin:0 0 10px;padding:0}
 .segments button{flex:1;min-height:40px;border-radius:10px;color:#c3c2c1}
 .segments button[aria-pressed=true]{background:var(--fg);color:#161514;font-weight:700}
 .chips button,.outline{border:1px solid var(--edge);border-radius:99px;font-size:14px;min-height:40px;padding:0 15px}
-.chips button[aria-pressed=true]{border-color:var(--accent);color:var(--accent);background:#2a1c16}
+.chips button[aria-pressed=true]{border-color:var(--accent);color:var(--site-accent-text,var(--accent));background:#2a1c16}
 #free-tools,.range-list{display:grid;gap:15px}
 #free-tools{border-top:1px solid var(--edge);padding-top:18px}
 select{min-width:0;width:100%;min-height:44px;padding:8px;background:#222;border:1px solid var(--edge);border-radius:9px}
@@ -99,7 +99,7 @@ input[type=color]{width:39px;height:30px;background:transparent;padding:0;border
 }
 
 .studio-files {display:flex;align-items:center;gap:6px}
-.studio-files .primary {background:var(--accent);color:#15110e;font-weight:700}
+.studio-files .primary {background:var(--accent);color:var(--site-accent-ink,#15110e);font-weight:700}
 .studio-files .primary:hover:enabled {background:var(--site-accent-hover,#ff8856)}
 @media(max-width:620px){
   .studio .studio-bar:has(.ink-profile-actions) {
