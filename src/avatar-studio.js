@@ -6,7 +6,7 @@ import {interfaceText} from './customizer-language.js?v=cfb1b6c5ee18';
 import {compatibleWeapon, createWeaponMount, setupWeaponPicker} from './pose-weapons.js?v=66aaeffd07e1';
 import {loadingFailure} from './loading-failure.js?v=69a02a24ac31';
 import {setupExportDialog} from './customizer-png.js?v=39fec9bfe480';
-import {setupPosePanel} from './customizer-pose-menu.js?v=3cb8be3b02f8';
+import {setupPosePanel} from './customizer-pose-menu.js?v=ff57c3cbed75';
 import {savePhoto,session as activeAccount} from './account.js?v=1e2a4621f8bd';
 import * as THREE from './vendor/three/build/three.module.min.js';
 import {facialControls, portraitCameras, actionCamera, squarePng} from './customizer-portrait.js?v=844fbd7e3e2e';

@@ -4,7 +4,10 @@ const favorites = ['rest', 'stand', 'crouch', 'Emote_WaveHands_EdWait', 'Emote_B
   'Emote_SittingCrossedLegs_EdWait', 'Wait_Plaza_LeanWall00', 'win15'];
 
 export function setupPosePanel(panel, poses, onChoose, {includeRest = true} = {}) {
-  const list = panel.querySelector('.pose-list');
+  const viewport = panel.querySelector('.pose-list');
+  const list = document.createElement('div');
+  list.className = 'pose-grid';
+  viewport.replaceChildren(list);
   const category = panel.querySelector('.pose-category');
   const records = new Map(poses.map(pose => [pose.id, pose]));
   if (includeRest) records.set('rest', {id: 'rest', label: '初始姿势', group: ''});
@@ -32,15 +35,15 @@ export function setupPosePanel(panel, poses, onChoose, {includeRest = true} = {}
       fragment.append(button);
     }
     list.replaceChildren(fragment);
-    list.scrollTop = 0;
+    viewport.scrollTop = 0;
   }
 
   function showSelected() {
     const button = list.querySelector('[aria-pressed="true"]');
     if (!button?.getClientRects().length) return;
-    const row = button.getBoundingClientRect(), box = list.getBoundingClientRect();
-    if (row.top < box.top) list.scrollTop += row.top - box.top;
-    else if (row.bottom > box.bottom) list.scrollTop += row.bottom - box.bottom;
+    const row = button.getBoundingClientRect(), box = viewport.getBoundingClientRect();
+    if (row.top < box.top) viewport.scrollTop += row.top - box.top;
+    else if (row.bottom > box.bottom) viewport.scrollTop += row.bottom - box.bottom;
   }
 
   function select(id, reveal = false) {

@@ -1,15 +1,18 @@
 .pose-list {
   --pose-accent:var(--editor-active,var(--accent,#ff6a2e));
-  display:grid;
-  grid-template-columns:repeat(auto-fill,minmax(min(86px,100%),1fr));
-  grid-auto-rows:max-content;
-  gap:8px;
-  align-content:start;
   max-height:52svh;
   overflow-y:auto;
   margin-top:12px;
   padding:4px;
   scrollbar-width:thin;
+}
+/* Only the viewport shrinks when the editor runs out of vertical space. */
+.pose-grid {
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(min(86px,100%),1fr));
+  grid-auto-rows:max-content;
+  gap:8px;
+  align-content:start;
 }
 .pose-list button {
   display:flex;
@@ -28,9 +31,8 @@
 }
 .pose-list .pose-art {
   flex:none;
-  width:calc(100% - 1.35em);
-  height:auto;
-  aspect-ratio:1;
+  width:72px;
+  height:72px;
   background-repeat:no-repeat;
   background-size:600% 400%;
 }
@@ -38,9 +40,9 @@
   flex:none;
   display:block;
   max-width:100%;
-  overflow:hidden;
-  white-space:nowrap;
-  text-overflow:ellipsis;
+  white-space:normal;
+  overflow-wrap:anywhere;
+  text-align:center;
   font-size:12px;
   font-weight:500;
   line-height:1.35;

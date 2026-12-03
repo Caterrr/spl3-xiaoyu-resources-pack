@@ -6,7 +6,7 @@ import {loadingFailure} from '../loading-failure.js?v=69a02a24ac31';
 import {capturePng, setupExportDialog} from '../customizer-png.js?v=39fec9bfe480';
 import * as THREE from '../vendor/three/build/three.module.min.js';
 import {OrbitControls} from '../vendor/three/examples/jsm/controls/OrbitControls.js';
-import {setupPosePanel} from '../customizer-pose-menu.js?v=3cb8be3b02f8';
+import {setupPosePanel} from '../customizer-pose-menu.js?v=ff57c3cbed75';
 import {lookAction} from '../look-state.js?v=8d1e143a7064';
 import {mountSavedLooks} from '../saved-looks.js?v=b7dd5c367135';
 const gameKey=new URLSearchParams(location.search).get('game')==='spl3'?'spl3':'raiders';
