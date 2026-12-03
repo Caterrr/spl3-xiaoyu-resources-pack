@@ -1,5 +1,5 @@
 import {sharedLookURL,cardLinkWithQR,qrLookURL} from './look-share-data.js?v=89630afd86fc';
-import {lookCode} from './look-code.js?v=e5226a107f99';
+import {lookCode} from './look-code.js?v=08a17fdafa0c';
 
 let shareDialog;
 const preference='ink-share-card-show-qr';
@@ -35,6 +35,10 @@ function createDialog() {
     <div class="look-card-stage">
       <canvas width="670" height="936" role="img" aria-label="穿搭闪卡" hidden></canvas>
     </div>
+    <label class="look-card-style">卡面<select aria-label="卡面">
+      <option value="arceus">阿尔宙斯</option><option value="glaceon">冰伊布</option>
+      <option value="sylveon">仙子伊布</option><option value="mew">梦幻 VMAX</option>
+    </select></label>
     <div class="look-card-qr"><label for="look-card-qr-switch">显示分享二维码</label>
       <button type="button" data-generate hidden>生成分享码</button>
       <input id="look-card-qr-switch" type="checkbox" role="switch" checked></div>
@@ -49,7 +53,7 @@ function createDialog() {
   return dialog;
 }
 
-export async function openLookShare(look,image,{initialQR,onTry,onImport,isImported}={}) {
+export async function openLookShare(look,image,{initialQR,initialStyle,onTry,onImport,isImported}={}) {
   const dialog=shareDialog??=createDialog();
   if(dialog.open) return;
   const copy=dialog.querySelector('[data-copy]'),save=dialog.querySelector('[data-card]');
@@ -61,7 +65,10 @@ export async function openLookShare(look,image,{initialQR,onTry,onImport,isImpor
   const session=new AbortController(),{signal}=session;
   const active=()=>dialog.open&&!signal.aborted;
   let model, url, frame=0, x=0, y=0;
-  let shortURL;
+  let shortURL, portraitTask, revision=0;
+  const picker=dialog.querySelector('.look-card-style select');
+  const styles={arceus:'',glaceon:'G',sylveon:'S',mew:'M'};
+  picker.value=Object.hasOwn(styles,initialStyle)?initialStyle:'arceus';
   let drag=null;
   let committedX=0,committedY=0,committedTime=0,loading=false;
   let idleTimer=0,lastPaint;
@@ -112,13 +119,29 @@ export async function openLookShare(look,image,{initialQR,onTry,onImport,isImpor
     drag=null;
     resetAngle();
   }
+  function links() {
+    const style=styles[picker.value];
+    if(shortURL){
+      if(!style)return {qr:shortURL.toUpperCase(),copy:shortURL+(toggle.checked?'':'?qr=0')};
+      const themed=new URL('./s.html',url);
+      themed.hash=style+new URL(shortURL).pathname.slice(1);
+      const qr=themed.href;
+      if(!toggle.checked)themed.searchParams.set('qr','0');
+      return {qr,copy:themed.href};
+    }
+    const copy=new URL(cardLinkWithQR(url,toggle.checked));
+    const qr=new URL(qrLookURL(look,url));
+    if(style){copy.searchParams.set('skin',style);qr.searchParams.set('skin',style);}
+    return {copy:copy.href,qr:qr.href};
+  }
   function updateLink() {
-    fallback.value=shortURL ? shortURL+(toggle.checked?'':'?qr=0') : cardLinkWithQR(url,toggle.checked);
+    const next=links();
+    fallback.value=next.copy;
+    model?.setShareURL(next.qr);
   }
   function applyCode(value) {
     shortURL=value;
     generate.hidden=true;
-    model?.setShareURL(value.toUpperCase());
     updateLink();
     schedule();
   }
@@ -130,25 +153,27 @@ export async function openLookShare(look,image,{initialQR,onTry,onImport,isImpor
     else generate.hidden=false;
   }
   async function loadCard(){
-    loading=true;save.disabled=true;
+    const request=++revision;
+    loading=true;save.disabled=true;copy.disabled=true;
     status.textContent='正在生成分享卡…';
     try {
-      const [{createShareCard},portrait]=await Promise.all([import('./look-share-card.js?v=1d834c890706'),image()]);
+      const [{createShareCard},portrait]=await Promise.all([import('./look-share-card.js?v=a1e51d9b32dd'),portraitTask??=Promise.resolve().then(image).catch(error=>{portraitTask=null;throw error;})]);
       if(!active())return;
-      const next=await createShareCard({image:portrait,url:qrLookURL(look,url)});
+      const next=await createShareCard({image:portrait,url:links().qr,style:picker.value});
       if(!active())return;
-      if(shortURL)next.setShareURL(shortURL.toUpperCase());
+      if(request!==revision)return;
+      next.setShareURL(links().qr);
       model=next;schedule();
       canvas.hidden=false;save.disabled=toggle.disabled=generate.disabled=false;
       status.textContent='';
     }catch{
-      if(active()){
-        model=undefined;
+      if(active() && request===revision){
+        canvas.hidden=true;model=undefined;
         status.textContent='分享卡生成失败，请重试。';
         save.textContent='重试';
         save.disabled=false;
       }
-    }finally{loading=false;}
+    }finally{if(active()&&request===revision){loading=false;copy.disabled=false;}}
   }
 
   try{ toggle.checked=initialQR ?? (localStorage.getItem(preference)!=='off'); }catch{toggle.checked=initialQR??true;}
@@ -191,6 +216,7 @@ export async function openLookShare(look,image,{initialQR,onTry,onImport,isImpor
     if (!document.hidden) {schedule();return;}
     cancelAnimationFrame(frame);frame=0;clearTimeout(idleTimer);
   });
+  listen(picker,'change',()=>{if(url){updateLink();loadCard();}});
   listen(toggle,'change',()=>{
     if(!onTry)try{localStorage.setItem(preference,toggle.checked?'on':'off');}catch{}
     updateLink();

@@ -8,7 +8,7 @@ import * as THREE from '../vendor/three/build/three.module.min.js';
 import {OrbitControls} from '../vendor/three/examples/jsm/controls/OrbitControls.js';
 import {setupPosePanel} from '../customizer-pose-menu.js?v=3cb8be3b02f8';
 import {lookAction} from '../look-state.js?v=8d1e143a7064';
-import {mountSavedLooks} from '../saved-looks.js?v=85af7db9ec79';
+import {mountSavedLooks} from '../saved-looks.js?v=4ee9fcd56be3';
 const gameKey=new URLSearchParams(location.search).get('game')==='spl3'?'spl3':'raiders';
 const gameName=gameKey==='spl3'?'喷3':'涂击队';
 import {profiles} from './customizer-profiles.js?v=83e8b54049f9';

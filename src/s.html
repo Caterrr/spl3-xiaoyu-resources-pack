@@ -5,7 +5,12 @@
 <title>穿搭闪卡 · 奇迹鱿鱿</title>
 <script>
   const destination=new URL('./shared-look.html',location.href);
-  destination.hash=new URLSearchParams({look:location.hash.slice(1),card:'1'}).toString();
+  destination.search=location.search;
+  const value=location.hash.slice(1);
+  const match=/^([GSM])([A-F0-9]{12})$/.exec(value);
+  const card=destination.searchParams.get('qr')==='0'?'0':'1';
+  if(match)destination.searchParams.set('skin',match[1]);
+  destination.hash=new URLSearchParams(match?{code:match[2],card}:{look:value,card}).toString();
   location.replace(destination.href);
 </script>
 </html>

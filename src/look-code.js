@@ -3,6 +3,13 @@ import {canonicalLookToken,lookDigest} from './look-share-data.js?v=89630afd86fc
 const service='https://ikaqr.pages.dev';
 const known=new Map();
 
+export async function tokenForLookCode(code) {
+  if(!/^[A-F0-9]{12}$/.test(code))throw Error('Invalid share code');
+  const response=await fetch(service+'/api/outfits/'+code,{credentials:'omit',referrerPolicy:'no-referrer'});
+  if(!response.ok)throw Error('Code lookup failed');
+  return (await response.json()).token;
+}
+
 export async function lookCode(look,{create=false}={}) {
   const token=canonicalLookToken(look);
   if(known.has(token))return known.get(token);

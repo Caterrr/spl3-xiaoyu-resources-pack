@@ -4,7 +4,8 @@ import {loadProfile} from './look-profiles.js?v=67129ef5b250';
 import {createLookPreview} from './look-preview.js?v=daf820f2f139';
 import {existingLook,saveNewLook,editorURL} from './look-library.js?v=99169748ade6';
 
-import {openLookShare} from './look-share-ui.js?v=a09341cf1ece';
+import {tokenForLookCode} from './look-code.js?v=08a17fdafa0c';
+import {openLookShare} from './look-share-ui.js?v=3deadfd79698';
 
 const stage = document.querySelector('.looks-stage');
 const status = document.querySelector('.shared-look-status');
@@ -13,7 +14,9 @@ const save = document.querySelector('.shared-look-save');
 async function openSharedLook() {
   let look;
   try {
-    look = await decodeSharedLook(new URLSearchParams(location.hash.slice(1)).get('look'));
+    const params=new URLSearchParams(location.hash.slice(1));
+    const token=params.has('code')?await tokenForLookCode(params.get('code')):params.get('look');
+    look=await decodeSharedLook(token);
   } catch {
     status.textContent = '这个搭配链接无效。';
     return;
@@ -75,7 +78,7 @@ async function openSharedLook() {
       throw Error('Look preview unavailable');
     }
     return preview.capture();
-  },{initialQR:mode==='0'?false:mode==='1'?true:undefined,onTry:()=>tryOn.click(),onImport:importOutfit,isImported:()=>Boolean(existingLook(record))});
+  },{initialStyle:({G:'glaceon',S:'sylveon',M:'mew'})[new URL(location.href).searchParams.get('skin')],initialQR:mode==='0'?false:mode==='1'?true:undefined,onTry:()=>tryOn.click(),onImport:importOutfit,isImported:()=>Boolean(existingLook(record))});
   document.querySelector('.shared-look-open-card').onclick=showCard;
   if(mode==='1'||mode==='0')showCard();
   window.addEventListener('pagehide',event=>{if(!event.persisted)preview.stop();},{once:true});

@@ -144,3 +144,6 @@ button.ink-user-button,.social-links>button.ink-user-button{display:inline-grid;
 @media(max-width:639px) {
   .look-share-dialog:has([data-import-look]:not([hidden])) .look-card-stage{width:min(100%,max(140px,calc((100dvh - 298px)*.716)));}
 }
+
+.look-card-style{display:flex;grid-column:2;align-items:center;justify-content:space-between;gap:12px;margin:4px 0;font-size:14px;}
+.look-card-style select{min-height:36px;border:1px solid #555;border-radius:8px;background:#282828;color:inherit;padding:4px 9px;font:inherit;}

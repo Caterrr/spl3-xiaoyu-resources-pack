@@ -3,7 +3,13 @@ import {qrcode} from './vendor/qrcode-generator/qrcode.mjs';
 const W = 670, H = 936, exportScale = 3;
 const slope = 32 * Math.PI / 180;
 const axisX = Math.cos(slope), axisY = Math.sin(slope);
-let templateTask;
+const templates = new Map();
+const finishes = {
+  arceus: {height:718, center:459, travel:1, shine:1, band:152},
+  glaceon: {height:690, center:454, travel:.85, shine:.84, band:118},
+  sylveon: {height:349, center:276, travel:.42, shine:.62, band:178},
+  mew: {height:609, center:459, travel:.78, shine:.88, band:168}
+};
 
 function surface(width, height) {
   const canvas = document.createElement('canvas');
@@ -19,11 +25,16 @@ async function loadImage(url) {
   return image;
 }
 
-function template() {
-  templateTask ??= Promise.all(['foil','print','rim'].map(name =>
-    loadImage(new URL('./assets/look-card/' + name + '.webp',import.meta.url).href)
-  )).then(([foil,print,rim])=>[foil,print,prepareRim(rim)]).catch(error => { templateTask = undefined; throw error; });
-  return templateTask;
+function template(style) {
+  if (!templates.has(style)) {
+    const dir = style === 'arceus' ? '' : style + '/';
+    const task = Promise.all(['foil','print','rim'].map(name =>
+      loadImage(new URL('./assets/look-card/' + dir + name + '.webp', import.meta.url).href)
+    )).then(([foil,print,rim]) => [foil, print, prepareRim(rim)]);
+    templates.set(style, task);
+    task.catch(() => templates.delete(style));
+  }
+  return templates.get(style);
 }
 
 async function cutout(blob) {
@@ -98,7 +109,7 @@ function prepareFoil(subject, width, height) {
   return {mask,pad,stars};
 }
 
-function createSeal(url) {
+function createSeal(url,top) {
   const qr=qrcode(0,'L');
   const alphanumeric=/^[0-9A-Z $%*+./:-]+$/.test(url);
   qr.addData(url,alphanumeric?'Alphanumeric':'Byte');
@@ -122,7 +133,7 @@ function createSeal(url) {
   for (let row=0;row<count;row++) for (let col=0;col<count;col++) {
     if (qr.isDark(row,col)) ctx.fillRect((col+1)*cell,(row+1)*cell,cell,cell);
   }
-  return {stamp,size,x:W-34-size,y:82};
+  return {stamp,size,x:W-34-size,y:top};
 }
 
 function drawSeal(ctx,{stamp,size,x,y}) {
@@ -246,31 +257,35 @@ function bloom(source, small, intermediate) {
   blur(tmp,small,true);blur(ctx,intermediate,false);
 }
 
-export async function createShareCard({image,url}) {
-  const [[foil,print,drawRim],subject]=await Promise.all([template(),cutout(image)]);
-  const scale=Math.min(550/subject.width,718/subject.height);
+export async function createShareCard({image,url,style="arceus"}) {
+  if (!Object.hasOwn(finishes,style)) style='arceus';
+  const finish=finishes[style];
+  const [[foil,print,drawRim],subject]=await Promise.all([template(style),cutout(image)]);
+  const scale=Math.min(550/subject.width,finish.height/subject.height);
   const width=subject.width*scale,height=subject.height*scale;
   // Wide poses leave more space below the feet. Settle them a little further down.
-  const lowerBy=24+.18*(718-height);
-  const pose={x:(W-width)/2,y:435-height/2+lowerBy,width,height};
-  const backgroundWidth=W*1.15,backgroundHeight=H*1.15;
+  const lowerBy=.18*(finish.height-height);
+  const pose={x:(W-width)/2,y:finish.center-height/2+lowerBy,width,height};
+  const padding=.15*finish.travel;
+  const backgroundWidth=W*(1+padding),backgroundHeight=H*(1+padding);
   const relief=prepareFoil(subject,width,height), sprite=diffractionSprite();
   const emission=surface(W,H),light=emission.getContext('2d');
   const glow=surface(Math.ceil(W/4),Math.ceil(H/4)), scratch=surface(glow.width,glow.height);
   const wideGlow=surface(Math.ceil(W/11),Math.ceil(H/11)), wideScratch=surface(wideGlow.width,wideGlow.height);
-  let seal=createSeal(url);
+  const sealTop=style==='mew'?159:style==='sylveon'?118:82;
+  let seal=createSeal(url,sealTop);
   let base, lastX, lastY;
   function drawBase(canvas,tiltX,tiltY) {
     const ctx=canvas.getContext('2d');
     ctx.save();ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);
     ctx.clearRect(0,0,W,H);
     ctx.beginPath();ctx.roundRect(0,0,W,H,27);ctx.clip();
-    ctx.drawImage(foil,(W-backgroundWidth)/2-tiltX*44,(H-backgroundHeight)/2-tiltY*48,
+    ctx.drawImage(foil,(W-backgroundWidth)/2-tiltX*44*finish.travel,(H-backgroundHeight)/2-tiltY*48*finish.travel,
       backgroundWidth,backgroundHeight);
     const x=pose.x+tiltX*1.5,y=pose.y+tiltY;
     drawPortrait(ctx,subject,x,y,width,height);
     const cx=W*(.40+tiltX*.70+tiltY*.24), cy=H*.45;
-    const radius=152;
+    const radius=finish.band;
     const band=reflection(light,cx,cy,radius);
     light.clearRect(0,0,W,H);
     light.drawImage(relief.mask,x-relief.pad,y-relief.pad);
@@ -290,11 +305,15 @@ export async function createShareCard({image,url}) {
     bloom(emission,glow,scratch);
     bloom(glow,wideGlow,wideScratch);
     ctx.save();ctx.globalCompositeOperation='screen';
-    ctx.globalAlpha=.55;ctx.drawImage(wideGlow,0,0,W,H);
-    ctx.globalAlpha=.93;ctx.drawImage(emission,0,0);
-    ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.72;ctx.drawImage(glow,0,0,W,H);
+    ctx.globalAlpha=.55*finish.shine;ctx.drawImage(wideGlow,0,0,W,H);
+    ctx.globalAlpha=.93*finish.shine;ctx.drawImage(emission,0,0);
+    ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.72*finish.shine;ctx.drawImage(glow,0,0,W,H);
     ctx.restore();
     ctx.drawImage(print,0,0,W,H);
+    if(style!=='arceus' && (tiltX||tiltY)){
+      drawRim(ctx,0,0);
+      ctx.globalAlpha=.22;
+    }
     drawRim(ctx,tiltX,tiltY);
     ctx.restore();
   }
@@ -337,7 +356,7 @@ export async function createShareCard({image,url}) {
   return {
     draw,
     setShareURL(next) {
-      if(next!==url){seal=createSeal(next);url=next;}
+      if(next!==url){seal=createSeal(next,sealTop);url=next;}
     },
     png(options) {
       const canvas=surface(W*exportScale,H*exportScale);
