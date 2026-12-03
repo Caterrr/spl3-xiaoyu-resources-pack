@@ -1,18 +1,19 @@
-import {bindColorInput, inkChanged, mountHairGradient} from './hair-gradient-control.js?v=a8d13cb253d1';
-import {mountHeadgearControls} from './customizer-headgear-controls.js?v=3c59524f2b3f';
-import {catalogEnglish, interfaceText} from './customizer-language.js?v=f79fe1da4311';
+import {bindColorInput, inkChanged, mountHairGradient} from './hair-gradient-control.js?v=3438d39e15cd';
+import {mountHeadgearControls} from './customizer-headgear-controls.js?v=60965b786966';
+import {catalogEnglish, interfaceText} from './customizer-language.js?v=3afdebd922bc';
 import {compatibleWeapon, createWeaponMount, setupWeaponPicker} from './pose-weapons.js?v=66aaeffd07e1';
 import {loadingFailure} from './loading-failure.js?v=69a02a24ac31';
 import {capturePng, setupExportDialog} from './customizer-png.js?v=39fec9bfe480';
 import * as THREE from './vendor/three/build/three.module.min.js';
 import {OrbitControls} from './vendor/three/examples/jsm/controls/OrbitControls.js';
 import {setupPosePanel} from './customizer-pose-menu.js?v=3cb8be3b02f8';
-import {takeSharedLook} from './look-share-data.js?v=ca5c2543f638';
+import {savedLooks} from './account.js?v=1e2a4621f8bd';
+import {takeSharedLook} from './look-share-data.js?v=89630afd86fc';
 import {lookAction} from './look-state.js?v=8d1e143a7064';
-import {mountSavedLooks} from './saved-looks.js?v=30285fc70bc9';
+import {mountSavedLooks} from './saved-looks.js?v=85af7db9ec79';
 const gameKey=new URLSearchParams(location.search).get('game')==='spl3'?'spl3':'raiders';
 const gameName=gameKey==='spl3'?'喷3':'涂击队';
-const profiles={raiders:{catalog:'./catalog/raiders/customizer.json?v=afa33936a92f',core:'./customizer-core.js?v=a71dcf08b5b7'},spl3:{catalog:'./catalog/spl3/customizer.json?v=c662621acc70',core:'./customizer-spl3-core.js?v=81bbe14dd282'}};
+const profiles={raiders:{catalog:'./catalog/raiders/customizer.json?v=afa33936a92f',core:'./customizer-core.js?v=a71dcf08b5b7'},spl3:{catalog:'./catalog/spl3/customizer.json?v=c662621acc70',core:'./customizer-spl3-core.js?v=575ff5cb9fa3'}};
 let DEFAULTS,setSkinColor,restoreSkinSave,normalize,assemble,dispose,tintCharacter,setEye,exportCharacter,supports,headgearAvailable,wearFlags;
 
 const $=s=>document.querySelector(s),stage=$('#character-stage'),status=$('#stage-message'),overlay=$('#stage-status'),retry=$('#retry-character'),download=$('#download-character'),previewFeedback=$('#preview-feedback'),downloadStatus=$('#download-status');
@@ -85,6 +86,7 @@ function rollDiceIcon() {
   roll.onfinish = land;
 }
 function updateDownload(){
+  window.dispatchEvent(new Event('ink-look-ready'));
   const unavailable=loading||poseBusy||weaponBusy||exporting||hasError||!model;
   portraitButton.disabled=exportTrigger.disabled=dice.disabled=unavailable;
   for(const option of exportOptions.querySelectorAll('[data-format]'))option.disabled=unavailable;
@@ -162,19 +164,21 @@ async function choosePose(id,reveal=false,look=null){
   poseMenu.select(id,reveal);
   try{
     const data=await loadPreviewPose(id);
-    if(ticket!==poseTicket)return;
+    if(ticket!==poseTicket)return false;
     if(look)weapon=look.weapon;
     if(weaponMount.equipped!==compatibleWeapon(id,weapon))weaponMount.clear();
     previewPose=id;poseData=data;
     if(look){
       const rebuildTask=change(look.state);
-      if(rebuildTask){await rebuildTask;return;}
+      if(rebuildTask){await rebuildTask;return ticket===poseTicket&&!hasError;}
     }
     if(model&&!loading&&!hasError)transitionToPose();
     await refreshWeapon();
+    return ticket===poseTicket&&!hasError;
   }catch(error){
-    if(ticket!==poseTicket)return;
+    if(ticket!==poseTicket)return false;
     poseMenu.select(previewPose,reveal);previewFeedback.textContent=loadingFailure('姿势加载失败。');
+    return false;
   }finally{
     if(ticket===poseTicket){poseBusy=false;updateDownload();}
   }
@@ -316,7 +320,14 @@ async function init(){
     const photoParams=new URLSearchParams(location.search);
     let initialShot=photoParams.get('shot')==='pose'?photoParams:null;
     let saved;try{saved=JSON.parse(localStorage.getItem(storageKey)||'null');}catch{}
-    const shared=takeSharedLook(gameKey);
+    const editId=photoParams.get('editLook');
+    const initialEdit=editId?savedLooks().find(row=>row.id===editId&&row.game===gameKey):null;
+    const shared=initialEdit||takeSharedLook(gameKey);
+    if(editId){
+      const url=new URL(location.href);
+      url.searchParams.delete('editLook');
+      history.replaceState(history.state,'',url);
+    }
     let initialState=restoreSkinSave(shared?.state??saved)||DEFAULTS;
     if(shared){
       const action=lookAction(shared.state,core.previewPoses);
@@ -343,13 +354,13 @@ async function init(){
     new ResizeObserver(()=>{const r=stage.getBoundingClientRect();camera.aspect=r.width/r.height;camera.updateProjectionMatrix();renderer.setSize(r.width,r.height,false);fitCamera();}).observe(stage);
     fitCamera(true);hairChoices();browChoices();outfitChoices();
     mountSavedLooks($('#open-looks'),{
-      game:gameKey,
+      game:gameKey,initialEdit,suggestedName:shared?.name,
       current:()=>!loading&&!hasError&&!poseBusy&&!weaponBusy&&model?({game:gameKey,state,pose:previewPose,weapon:weaponMount.equipped,name:(gameKey==='spl3'?catalog.clothes:catalog.outfits).find(item=>item.id===state.outfit)?.name}):null,
       previewAssets:()=>({core,catalog}),
       apply:look=>{
         const {pose,weapon}=lookAction(look.state,core.previewPoses);
-        const appearance=restoreSkinSave(look.state)||look.state;
-        return choosePose(pose,true,{weapon,state:{headgearAdjustment:'',hairTipColor:'',hairGradientStart:DEFAULTS.hairGradientStart,hairGradientLength:DEFAULTS.hairGradientLength,...appearance}});
+        const appearance=normalize(restoreSkinSave(look.state)||look.state,catalog);
+        return choosePose(pose,true,{weapon,state:appearance});
       }
     });
     swatches($('#hair-swatches'),['#ff5d1c','#f5cc26','#a5d83d','#25b89a','#3587ed','#6147d4','#b546da','#ef68ae','#eeeeee','#222222'].map(x=>({id:x,color:x,name:x})),color=>change({color}));
@@ -379,6 +390,7 @@ async function init(){
         label.animate([{transform: 'var(--pressed-transform)'}, {transform: 'none'}],
           {duration: 180, easing: 'ease-out'});
       }
+      window.dispatchEvent(new Event('ink-new-look'));
       weapon='';showWeapon('rest','');++poseTicket;poseBusy=false;previewPose='rest';poseData=null;poseMenu?.reset();
       state=normalize(DEFAULTS,catalog);persist();hairChoices();browChoices();outfitChoices();sync();rebuild(true);
     });

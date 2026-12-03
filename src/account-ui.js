@@ -1,4 +1,4 @@
-import {session,photoURL,defaultPhoto,authenticate,validateCredentials,logout,refreshProfile,syncLooks} from './account.js?v=ddaa33156f04';
+import {session,photoURL,defaultPhoto,authenticate,validateCredentials,logout,refreshProfile,syncLooks} from './account.js?v=1e2a4621f8bd';
 const header=document.querySelector('.social-links,.studio-bar')||document.querySelector('header');
 const trigger=document.createElement('button'),icon=document.createElement('img');
 trigger.type='button';trigger.className='ink-user-button';trigger.setAttribute('aria-haspopup','dialog');
@@ -43,7 +43,7 @@ dialog.innerHTML=`<header>
     <section id="ink-panel-looks" role="tabpanel" aria-labelledby="ink-tab-looks" hidden>
       <p class="ink-looks-empty" role="status"></p>
       <div class="ink-looks-layout" hidden>
-        <div class="ink-look-preview"><div class="ink-look-stage"><p role="status"></p></div><button type="button" class="look-share-trigger">分享</button></div>
+        <div class="ink-look-preview"><div class="ink-look-stage"><p role="status"></p></div><div class="ink-look-actions"><a class="ink-primary ink-look-edit">编辑搭配</a><button type="button" class="look-share-trigger">分享搭配</button></div></div>
         <ul class="ink-look-list" aria-label="我的搭配"></ul>
       </div>
     </section>
@@ -88,7 +88,7 @@ async function drawLooks(){
   if(!dialog.open||activeTab!==1||!session())return;
   try{
     if(!lookView){
-      const {mountAccountLooks}=await import('./account-looks.js?v=8d23b70e54e0');
+      const {mountAccountLooks}=await import('./account-looks.js?v=6581456c8cb2');
       if(!dialog.open||activeTab!==1||!session())return;
       lookView??=mountAccountLooks($('#ink-panel-looks'));
     }

@@ -1,5 +1,5 @@
 import {loadingFailure} from '../loading-failure.js?v=69a02a24ac31';
-import {accountHeaders,session,photoURL} from '../account.js?v=ddaa33156f04';
+import {accountHeaders,session,photoURL} from '../account.js?v=1e2a4621f8bd';
 import {mountBoard} from './ui.js?v=4334c12fdda4';
 const base=new URL(document.querySelector('meta[name=guestbook-api]').content,document.baseURI);
 const memory=new Map();

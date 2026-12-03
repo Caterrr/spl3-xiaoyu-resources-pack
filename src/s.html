@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>穿搭闪卡 · 奇迹鱿鱿</title>
+<script>
+  const destination=new URL('./shared-look.html',location.href);
+  destination.hash=new URLSearchParams({look:location.hash.slice(1),card:'1'}).toString();
+  location.replace(destination.href);
+</script>
+</html>

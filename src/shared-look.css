@@ -21,8 +21,13 @@
   min-width:0;min-height:48px;padding:9px 10px;border:0;border-radius:99px;
   background:#252525;color:inherit;font:inherit;cursor:pointer;
 }
-.shared-look-actions .shared-look-try{background:#ff692d;color:#15110e;font-weight:750}
+.shared-look-actions .shared-look-save{background:#ff692d;color:#15110e;font-weight:750}
 .shared-look-actions button:disabled{opacity:.55;cursor:default}
 .shared-look-status{color:#ccc;font-size:14px}
 .shared-look-status:empty,.shared-look [hidden]{display:none}
 .shared-look :focus-visible{outline:2px solid #ff9369;outline-offset:2px}
+
+
+.shared-look-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 10px}
+.shared-look-toolbar .shared-look-game{margin:0}
+.shared-look-open-card{min-height:44px;border:0;background:transparent;color:#ff9369;font:inherit;cursor:pointer}

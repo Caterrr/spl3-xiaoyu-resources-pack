@@ -103,7 +103,7 @@ export function createLookPreview(stage, assetsFor, {interactive=false}={}){
       const ready=await setPose(entry.saved.pose,entry.saved.weapon);
       if(!ready||entry!==current)throw Error('Look preview changed');
     }
-    const width=996,height=866;
+    const width=1152,height=1440;
     const lens=new THREE.OrthographicCamera();
     frame(lens,width,height);
     const ratio=renderer.getPixelRatio();

@@ -1,5 +1,5 @@
 const profiles = {
-  spl3:{core:'./customizer-spl3-core.js?v=81bbe14dd282',catalog:'./catalog/spl3/customizer.json?v=c662621acc70'},
+  spl3:{core:'./customizer-spl3-core.js?v=575ff5cb9fa3',catalog:'./catalog/spl3/customizer.json?v=c662621acc70'},
   raiders:{core:'./customizer-core.js?v=a71dcf08b5b7',catalog:'./catalog/raiders/customizer.json?v=afa33936a92f'}
 };
 const catalogs = new Map();

@@ -70,6 +70,11 @@ export function applyGearMaterials(dist) {
   version('customizer-spl3-headgear.js', fitPath);
   version('customizer-spl3-core.js', 'customizer-spl3-headgear.js');
   version('customizer-blend.js', 'rig/character-v1.blend.gz');
+  version('look-profiles.js', catalogPath('customizer'));
+  version('look-profiles.js', 'customizer-spl3-core.js');
+  version('saved-looks.js', 'look-profiles.js');
+  version('shared-look.js', 'look-profiles.js');
+  version('shared-look.html', 'shared-look.js');
   for (const dir of ['', 'studio-preview/']) {
     const script = dir + 'customizer.js';
     const profile = dir ? dir + 'customizer-profiles.js' : script;
@@ -77,11 +82,11 @@ export function applyGearMaterials(dist) {
     version(profile, 'customizer-spl3-core.js');
     if (dir) version(script, profile, 'customizer-profiles.js');
     version(script, 'customizer-blend.js');
+    version(script, 'saved-looks.js');
     version(dir + 'customizer.html', script, 'customizer.js');
   }
-  version('look-profiles.js', catalogPath('customizer'));
-  version('look-profiles.js', 'customizer-spl3-core.js');
   version('avatar-studio.js', 'look-profiles.js');
+  version('avatar-studio.js', 'saved-looks.js');
   version('avatar-studio.html', 'avatar-studio.js');
   version('account-looks.js', 'look-profiles.js');
   version('account-ui.js', 'account-looks.js');

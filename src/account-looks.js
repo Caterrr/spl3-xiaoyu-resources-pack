@@ -1,7 +1,9 @@
-import {openLookShare} from './look-share-ui.js?v=43c044da2f99';
-import {savedLooks} from './account.js?v=ddaa33156f04';
-import {createLookPreview} from './look-preview.js?v=8d47312e5786';
-import {loadProfile} from './look-profiles.js?v=6a8b0661b4aa';
+import {openLookShare} from './look-share-ui.js?v=a09341cf1ece';
+import {savedLooks} from './account.js?v=1e2a4621f8bd';
+import {createLookPreview} from './look-preview.js?v=daf820f2f139';
+import {loadProfile} from './look-profiles.js?v=67129ef5b250';
+
+import {editorURL} from './look-library.js?v=99169748ade6';
 
 const gameNames = {spl3:'喷3',raiders:'涂击队'};
 
@@ -25,6 +27,7 @@ export function mountAccountLooks(panel) {
 
   function select(row) {
     selection = row.id;
+    layout.querySelector('.ink-look-edit').href=editorURL(row);
     for (const button of list.querySelectorAll('button')) {
       button.setAttribute('aria-pressed',String(button.dataset.look===selection));
     }
@@ -64,7 +67,7 @@ export function mountAccountLooks(panel) {
         return item;
       });
       list.replaceChildren(...buttons);
-      if (!matching) select(rows[0]);
+      select(matching||rows[0]);
       if (refocus) {
         const target = [...list.querySelectorAll('button')].find(button => button.dataset.look===refocus)
           ?? list.querySelector('[aria-pressed=true]');

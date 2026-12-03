@@ -824,7 +824,14 @@ with the relevant page links, asset details and information that allows the site
 The site author will review your request as soon as possible and, once verified, remove the relevant previews and downloads — no particular notice format is required, and you are welcome to contact the site author first to discuss your concerns|사이트 작성자는 가능한 한 빨리 요청을 검토하며 확인 후 관련 미리 보기와 다운로드를 삭제합니다. 정해진 요청 양식은 없으며, 우려 사항을 먼저 문의해 주셔도 됩니다
 分享搭配|코디 공유
 复制搭配链接|코디 링크 복사
+查看闪卡|홀로그램 카드 보기
+显示分享二维码|공유 QR 코드 표시
+穿搭闪卡|코디 홀로그램 카드
+生成分享码|공유 코드 만들기
+生成分享码失败，请重试。|공유 코드를 만들지 못했습니다. 다시 시도해 주세요.
+生成次数过多，请稍后再试。|코드를 너무 많이 만들었습니다. 잠시 후 다시 시도해 주세요.
 保存分享卡|공유 카드 저장
+长按图片，保存到相册。|이미지를 길게 누른 다음 ‘사진에 저장’을 선택하세요.
 搭配链接|코디 링크
 搭配链接已复制。|코디 링크를 복사했습니다.
 请手动复制搭配链接。|코디 링크를 직접 복사해 주세요.
@@ -837,5 +844,23 @@ The site author will review your request as soon as possible and, once verified,
 保存到我的搭配|내 코디에 저장
 已保存到我的搭配|내 코디에 저장됨
 这个搭配链接无效。|코디 링크가 올바르지 않습니다.
+已保存|저장 목록
+导入搭配|가져오기
+分享链接或分享码|공유 링크 또는 코드
+预览搭配|코디 미리 보기
+保存新搭配|새 코디 저장
+保存修改|변경 사항 저장
+另存为新搭配|새 코디로 저장
+导入到我的搭配|내 코디에 추가
+已在我的搭配中|내 코디에 추가됨
+搭配已导入。|내 코디에 추가했어요.
+修改已保存。|변경 사항을 저장했어요.
+当前搭配尚未就绪。|현재 코디를 준비 중이에요.
+原搭配已变更，可另存为新搭配。|원래 코디가 변경됐어요. 새 코디로 저장할 수 있어요.
+正在读取搭配…|코디를 불러오는 중…
+找不到这个分享码。|공유 코드를 찾을 수 없어요.
+暂时无法读取分享码，请重试。|공유 코드를 불러올 수 없어요. 다시 시도해 주세요.
+请输入有效的分享链接或分享码。|올바른 공유 링크나 코드를 입력해 주세요.
+保存卡片图片|카드 이미지 저장
 无法试穿这套搭配，请重试。|이 코디를 입어 볼 수 없습니다. 다시 시도해 주세요.
 `.trim().split('\n').map(row => row.split('|')));

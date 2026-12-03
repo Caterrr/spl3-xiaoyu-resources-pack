@@ -1,16 +1,15 @@
-import {changeLook,savedLooks} from './account.js?v=ddaa33156f04';
-import {decodeSharedLook,stageSharedLook} from './look-share-data.js?v=ca5c2543f638';
-import {loadProfile} from './look-profiles.js?v=6a8b0661b4aa';
-import {createLookPreview} from './look-preview.js?v=8d47312e5786';
-import {interfaceText} from './customizer-language.js?v=f79fe1da4311';
+import {syncLooks} from './account.js?v=1e2a4621f8bd';
+import {decodeSharedLook,stageSharedLook} from './look-share-data.js?v=89630afd86fc';
+import {loadProfile} from './look-profiles.js?v=67129ef5b250';
+import {createLookPreview} from './look-preview.js?v=daf820f2f139';
+import {existingLook,saveNewLook,editorURL} from './look-library.js?v=99169748ade6';
+
+import {openLookShare} from './look-share-ui.js?v=a09341cf1ece';
 
 const stage = document.querySelector('.looks-stage');
 const status = document.querySelector('.shared-look-status');
 const tryOn = document.querySelector('.shared-look-try');
 const save = document.querySelector('.shared-look-save');
-const fieldsMatch = (a,b) => Object.keys(a).length===Object.keys(b).length &&
-  Object.keys(a).every(key=>Object.hasOwn(b,key)&&a[key]===b[key]);
-
 async function openSharedLook() {
   let look;
   try {
@@ -31,16 +30,27 @@ async function openSharedLook() {
   const editor = new URL('./customizer.html',location.href);
   editor.searchParams.set('game',look.game);
   document.querySelector('.shared-look-home').href = editor.href;
-  game.hidden = stage.hidden = document.querySelector('.shared-look-actions').hidden = false;
+  document.querySelector('.shared-look-toolbar').hidden = stage.hidden = document.querySelector('.shared-look-actions').hidden = false;
   status.textContent = '';
 
-  const record = {...look,name:look.name||interfaceText('搭配')};
-  if (savedLooks().some(row=>row.game===record.game&&row.name===record.name&&fieldsMatch(row.state,record.state))) {
-    save.disabled = true;
-    save.textContent = '已保存到我的搭配';
+  const record = {...look,name:look.name||'搭配'};
+  function refreshImport(){
+    save.disabled=Boolean(existingLook(record));
+    save.textContent=save.disabled?'已在我的搭配中':'导入到我的搭配';
+    tryOn.textContent=save.disabled?'编辑搭配':'试穿这套';
   }
+  function importOutfit(){
+    saveNewLook(record);
+    refreshImport();
+  }
+  refreshImport();
+  window.addEventListener('ink-looks',refreshImport);
+  window.addEventListener('ink-account',refreshImport);
+  syncLooks().catch(()=>{});
   tryOn.onclick = () => {
     try {
+      const stored=existingLook(record);
+      if(stored){location.assign(editorURL(stored));return;}
       stageSharedLook(look);
       location.assign(editor.href);
     } catch {
@@ -49,16 +59,25 @@ async function openSharedLook() {
   };
   save.onclick = () => {
     try {
-      changeLook({...record,id:crypto.randomUUID()});
-      save.textContent = '已保存到我的搭配';
-      save.disabled = true;
+      importOutfit();
     } catch {
       status.textContent = '搭配保存失败，请检查浏览器的存储设置。';
     }
   };
 
   const preview = createLookPreview(stage,loadProfile,{interactive:true});
-  await preview.show(look);
+  let loaded=preview.show(look);
+  const mode=new URLSearchParams(location.hash.slice(1)).get('card');
+  const showCard=()=>openLookShare(look,async()=>{
+    loaded??=preview.show(look);
+    if(!await loaded){
+      loaded=null;
+      throw Error('Look preview unavailable');
+    }
+    return preview.capture();
+  },{initialQR:mode==='0'?false:mode==='1'?true:undefined,onTry:()=>tryOn.click(),onImport:importOutfit,isImported:()=>Boolean(existingLook(record))});
+  document.querySelector('.shared-look-open-card').onclick=showCard;
+  if(mode==='1'||mode==='0')showCard();
   window.addEventListener('pagehide',event=>{if(!event.persisted)preview.stop();},{once:true});
 }
 

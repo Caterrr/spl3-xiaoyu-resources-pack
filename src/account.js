@@ -102,9 +102,13 @@ function captureGuestLooks(s){
   }
   localStorage.removeItem(guestLooks);
 }
-export function changeLook(look,remove=false){
+export function changeLook(look,remove=false,{deduplicate=false}={}){
   const s=session();
-  if(s){enqueue(s,look.id,remove?{remove:true}:{look});syncLooks().catch(()=>{});}
+  if(s){
+    const op=remove?{remove:true}:{look};
+    if(deduplicate)op.imported=true;
+    enqueue(s,look.id,op);syncLooks().catch(()=>{});
+  }
   else {
     const rows=looksForDevice().filter(row=>row.id!==look.id);
     localStorage.setItem(guestLooks,JSON.stringify(remove?rows:[look,...rows]));

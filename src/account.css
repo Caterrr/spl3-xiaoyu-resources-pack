@@ -85,6 +85,7 @@ button.ink-user-button,.social-links>button.ink-user-button{display:inline-grid;
 .look-share-dialog::backdrop{background:#0009}
 .look-share-dialog h2{margin:0;font-size:20px}
 .look-share-dialog header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px}
+.look-share-dialog header form{margin-inline-start:auto}
 .look-share-options{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .look-share-dialog button,.ink-account-dialog .look-share-trigger{
   min-height:44px;padding:8px 12px;border:0;border-radius:8px;font:inherit;background:#303030;color:inherit;cursor:pointer;
@@ -92,7 +93,54 @@ button.ink-user-button,.social-links>button.ink-user-button{display:inline-grid;
 .look-share-dialog .look-share-close{min-width:44px;font-size:20px}
 .look-share-dialog button[data-copy]{background:#ff692d;color:#15110e;font-weight:700}
 .look-share-dialog button:disabled{opacity:.45;cursor:default}
-.look-share-dialog input{box-sizing:border-box;width:100%;margin-top:12px;padding:9px;border:1px solid #505050;border-radius:8px;background:#171717;color:inherit;font:inherit;font-size:14px}
+.look-share-dialog input[type=url]{box-sizing:border-box;width:100%;margin-top:12px;padding:9px;border:1px solid #505050;border-radius:8px;background:#171717;color:inherit;font:inherit;font-size:14px}
 .look-share-dialog [role=status]{margin:12px 0 0;font-size:14px;color:#d1ceca}
 .look-share-dialog [role=status]:empty,.look-share-dialog [hidden]{display:none}
 .look-share-dialog :focus-visible{outline:2px solid #ff692d;outline-offset:2px}
+
+
+.look-share-dialog {
+  width:min(440px,calc(100% - 24px));max-height:calc(100dvh - 24px);overflow:auto;
+  overscroll-behavior:contain;
+}
+:root:has(.look-share-dialog[open]) {overflow:hidden;}
+.look-card-stage {
+  width:min(100%,max(160px,calc((100dvh - 248px) * .716)));
+  aspect-ratio:670/936;margin:0 auto 10px;display:grid;place-items:center;
+  perspective:950px;touch-action:pinch-zoom;
+}
+.look-card-stage:has(canvas[hidden]) { min-height:100px;height:100px;aspect-ratio:auto; }
+.look-card-stage canvas { display:block;width:100%;height:auto;border-radius:4% / 2.9%;box-shadow:0 7px 20px #0006; }
+.look-card-stage img {display:block;width:100%;height:auto;-webkit-touch-callout:default;}
+.look-card-qr {
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  min-height:44px;margin:0 0 8px;font-size:15px;cursor:pointer;
+}
+.look-card-qr input {
+  appearance:none;position:relative;flex:0 0 auto;width:38px;height:23px;
+  margin:0;border:1px solid #777;border-radius:24px;background:#373737;cursor:pointer;
+}
+.look-card-qr label {flex:1;cursor:pointer;}
+.look-card-qr [data-generate] {background:transparent;padding:4px;color:#ff9369;font-size:inherit;}
+.look-card-qr input::after {
+  content:"";position:absolute;top:3px;left:3px;width:15px;height:15px;border-radius:50%;background:#fff;
+}
+.look-card-qr input:checked {background:#ff692d;border-color:#ff692d;}
+.look-card-qr input:checked::after {left:18px;background:#241b16;}
+.look-card-qr input:disabled {opacity:.5;cursor:default;}
+.look-share-dialog button[data-card] {background:#ff692d;color:#15110e;font-weight:700;}
+.look-share-dialog button[data-copy] {background:#303030;color:inherit;font-weight:500;}
+@media(max-height:520px) and (min-width:640px) {
+  .look-share-dialog[open]{width:min(720px,calc(100% - 24px));display:grid;grid-template-columns:minmax(0,1fr) 1fr;align-content:center;column-gap:22px;}
+  .look-share-dialog header,.look-share-dialog .look-card-qr,.look-share-dialog .look-share-options,
+  .look-share-dialog input[type=url],.look-share-dialog [role=status]{grid-column:2;}
+  .look-share-dialog .look-card-stage{grid-row:1 / span 6;grid-column:1;width:min(100%,calc((100dvh - 76px)*.716));margin:0 auto;}
+}
+
+.ink-look-actions{display:flex;gap:8px;flex-wrap:wrap;}
+.ink-look-actions .ink-primary{font-size:14px;padding-inline:12px;}
+.look-share-options:has([data-import-look]:not([hidden])) [data-import-look]{grid-column:1 / -1;background:#ff692d;color:#15110e;font-weight:700;}
+.look-share-options:has([data-import-look]:not([hidden])) [data-card]{background:#303030;color:inherit;font-weight:500;}
+@media(max-width:639px) {
+  .look-share-dialog:has([data-import-look]:not([hidden])) .look-card-stage{width:min(100%,max(140px,calc((100dvh - 298px)*.716)));}
+}

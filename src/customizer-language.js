@@ -1,7 +1,7 @@
 import weaponNamesZh from './weapon-display-names.js?v=64ab2533d74d';
 import {weaponNames, splatoonGear, raidersGear} from './customizer-names-en.js?v=7ea76c11ccc1';
-import japaneseStrings from './customizer-language-ja.js?v=cf5312e9ab4b';
-import koreanStrings from './customizer-language-ko.js?v=d1a0b52aa073';
+import japaneseStrings from './customizer-language-ja.js?v=10a308e78252';
+import koreanStrings from './customizer-language-ko.js?v=0077a010c9d9';
 
 const strings = Object.fromEntries(`
 奇迹鱿鱿|Inkling Customizer
@@ -820,7 +820,14 @@ Big Run 预告|Big Run Teaser
 奇迹鱿鱿-头像.png|Inkling-Customizer-Avatar.png
 分享搭配|Share Outfit
 复制搭配链接|Copy outfit link
+查看闪卡|View foil card
+显示分享二维码|Show share QR code
+穿搭闪卡|Outfit foil card
+生成分享码|Generate share code
+生成分享码失败，请重试。|Couldn’t generate a share code. Try again.
+生成次数过多，请稍后再试。|Too many new codes. Try again later.
 保存分享卡|Save share card
+长按图片，保存到相册。|Touch and hold the image, then choose Save to Photos.
 搭配链接|Outfit link
 搭配链接已复制。|Outfit link copied.
 请手动复制搭配链接。|Copy the outfit link manually.
@@ -833,6 +840,24 @@ Big Run 预告|Big Run Teaser
 保存到我的搭配|Save to My Looks
 已保存到我的搭配|Saved to My Looks
 这个搭配链接无效。|This outfit link is invalid.
+已保存|Saved
+导入搭配|Import
+分享链接或分享码|Share link or code
+预览搭配|Preview look
+保存新搭配|Save new look
+保存修改|Save changes
+另存为新搭配|Save as new look
+导入到我的搭配|Add to My Looks
+已在我的搭配中|Already in My Looks
+搭配已导入。|Look added to My Looks.
+修改已保存。|Changes saved.
+当前搭配尚未就绪。|The current look isn’t ready yet.
+原搭配已变更，可另存为新搭配。|The original changed. You can save this as a new look.
+正在读取搭配…|Reading look…
+找不到这个分享码。|Share code not found.
+暂时无法读取分享码，请重试。|Couldn’t load the share code. Try again.
+请输入有效的分享链接或分享码。|Enter a valid share link or code.
+保存卡片图片|Save card image
 无法试穿这套搭配，请重试。|Couldn’t try on this outfit. Try again.
 `.trim().split('\n').map(row => row.split('|')));
 
@@ -1029,8 +1054,7 @@ function translate(source, element) {
 }
 
 function skip(element) {
-  return element?.closest('script, style, textarea, [contenteditable], [data-language], .credit-name, .looks-option, .ink-registration-reminder dd') ||
-    (element?.matches('.looks-preview figcaption span') && !element.parentElement.querySelector('.looks-current').hidden);
+  return element?.closest('script, style, textarea, [contenteditable], [data-language], .credit-name, .ink-registration-reminder dd');
 }
 
 function hasTranslatedSource(text) {

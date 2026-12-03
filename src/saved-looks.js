@@ -1,8 +1,11 @@
-import {savedLooks,changeLook,syncLooks,syncHint} from './account.js?v=ddaa33156f04';
+import {savedLooks,changeLook,syncLooks,syncHint,session} from './account.js?v=1e2a4621f8bd';
 import {saveLookState} from './look-state.js?v=8d1e143a7064';
-import {openLookShare} from './look-share-ui.js?v=43c044da2f99';
-import {createLookPreview} from './look-preview.js?v=8d47312e5786';
+import {openLookShare} from './look-share-ui.js?v=a09341cf1ece';
+import {createLookPreview} from './look-preview.js?v=daf820f2f139';
 
+
+import {existingLook,sameLook,saveNewLook,readLookInput,editorURL} from './look-library.js?v=99169748ade6';
+import {loadProfile} from './look-profiles.js?v=67129ef5b250';
 
 const games={spl3:'喷3',raiders:'涂击队'};
 
@@ -14,13 +17,7 @@ export function writeStored(key,value){
   try{localStorage.setItem(key,JSON.stringify(value));return true;}catch{return false;}
 }
 
-function sameState(left,right){
-  const previous={pose:'rest',...left};
-  const keys=Object.keys(previous);
-  return keys.length===Object.keys(right).length && keys.every(key=>Object.hasOwn(right,key)&&previous[key]===right[key]);
-}
-
-export function mountSavedLooks(trigger,{current,apply,game,previewAssets,applyLabel='套用'}){
+export function mountSavedLooks(trigger,{current,apply,game,previewAssets,initialEdit,suggestedName,editInPlace=true,applyLabel='编辑搭配'}){
   const dialog=document.createElement('dialog');
   dialog.className='saved-looks';
   dialog.id='saved-looks';
@@ -28,112 +25,239 @@ export function mountSavedLooks(trigger,{current,apply,game,previewAssets,applyL
   dialog.innerHTML=`
     <header><h2 id="saved-looks-title">我的搭配</h2>
       <button type="button" class="looks-close" aria-label="关闭我的搭配">×</button></header>
+    <div class="looks-modes" role="group" aria-labelledby="saved-looks-title">
+      <button type="button" data-mode="current">当前搭配</button>
+      <button type="button" data-mode="saved">已保存</button>
+      <button type="button" data-mode="import">导入搭配</button>
+    </div>
+    <form class="looks-source" hidden>
+      <input name="source" type="text" placeholder="分享链接或分享码" aria-label="分享链接或分享码" required autocomplete="off" autocapitalize="none" spellcheck="false">
+      <button type="submit">预览搭配</button>
+    </form>
     <div class="looks-layout">
       <figure class="looks-preview">
         <div class="looks-stage"><p role="status"></p><div class="frame-actions"><button type="button" id="look-reset" class="frame-button" aria-label="重置" title="重置" disabled><span class="frame-reset" aria-hidden="true"></span></button><button type="button" id="look-dice" class="frame-button" aria-label="随机动作" title="随机动作" disabled><span class="frame-dice" aria-hidden="true"></span></button></div></div>
-        <figcaption><span class="looks-title"></span><div class="looks-preview-actions"><button type="button" class="looks-current" hidden>看当前</button><button type="button" class="look-share-trigger" hidden>分享</button></div></figcaption>
+        <figcaption><span class="looks-title"></span><button type="button" class="look-share-trigger">分享搭配</button></figcaption>
       </figure>
       <div class="looks-library">
         <form class="looks-save">
-          <input name="lookName" aria-label="搭配名称" maxlength="32" autocomplete="off">
-          <button type="submit">保存当前搭配</button>
+          <label for="look-name">搭配名称</label><input id="look-name" name="lookName" maxlength="32" autocomplete="off">
+          <div class="looks-actions"><button type="submit">保存新搭配</button>
+            <button type="button" data-copy-look hidden>另存为新搭配</button></div>
         </form>
+        <div class="looks-actions" data-selection hidden>
+          <button type="button" data-edit></button><button type="button" class="looks-remove">删除</button>
+          <button type="button" data-cancel hidden>取消</button>
+        </div>
+        <ul aria-label="已保存"></ul>
         <p class="looks-empty">还没有保存的搭配。</p>
-        <ul></ul>
-        <p role="status" class="looks-status"></p>
+        <button type="button" class="looks-primary" data-import hidden>导入到我的搭配</button>
       </div>
-    </div>`;
+    </div>
+    <p role="status" class="looks-status"></p>`;
   document.body.append(dialog);
-  const form=dialog.querySelector('form'), field=form.elements.lookName;
-  const saveButton=form.querySelector('button'), list=dialog.querySelector('ul');
-  const close=dialog.querySelector('.looks-close'), status=dialog.querySelector('.looks-status');
-  const empty=dialog.querySelector('.looks-empty');
-  const caption=dialog.querySelector('figcaption span'), showCurrent=dialog.querySelector('.looks-current');
-  const preview=createLookPreview(dialog.querySelector('.looks-stage'),previewAssets);
-  const share=dialog.querySelector('.look-share-trigger');
-  let previewId=null,previewTask;
-  const button=(label,onClick)=>{
-    const node=document.createElement('button');
-    node.type='button';node.textContent=label;node.onclick=onClick;
-    return node;
-  };
-  const visibleLooks=()=>savedLooks().filter(row=>!game||row.game===game);
-  function selectPreview(look){
-    previewId=look?.id||null;
-    caption.textContent=previewId?look.name:'当前搭配';
-    caption.toggleAttribute('data-user-name',Boolean(previewId));
-    share.hidden=!previewId;
-    showCurrent.hidden=!previewId||!current();
-    for(const option of list.querySelectorAll('.looks-option')){
-      option.setAttribute('aria-pressed',String(option.dataset.id===previewId));
+  const $=selector=>dialog.querySelector(selector);
+  const form=$('.looks-save'), field=form.elements.lookName, save=form.querySelector('[type=submit]');
+  const source=$('.looks-source'), input=source.elements.source, resolve=source.querySelector('button');
+  const modes=[...dialog.querySelectorAll('[data-mode]')], list=$('ul'), status=$('.looks-status');
+  const edit=$('[data-edit]'),copy=$('[data-copy-look]'),remove=$('.looks-remove'),cancel=$('[data-cancel]');
+  const add=$('[data-import]'),figure=$('figure'),caption=$('.looks-title'),share=$('.look-share-trigger');
+  const preview=createLookPreview($('.looks-stage'),key=>game&&key!==game?loadProfile(key):previewAssets(key));
+  const accountId=()=>session()?.profile.id??null;
+  let owner=accountId(), editing, mode, selected=null, previewTask;
+  let pending, imported=null, selectedId, draftName='', confirmDelete=null;
+
+  const quickSave=document.createElement('button');
+  quickSave.type='button';quickSave.className='looks-quick-save';quickSave.textContent='保存修改';
+  if(editInPlace)trigger.before(quickSave);
+  const editorName=trigger.closest('.customizer-heading')?.querySelector('[data-editor-name]');
+  function setEditing(row){
+    editing=row;
+    if(row)suggestedName='';
+    quickSave.hidden=!row;
+    if(editorName){
+      editorName.toggleAttribute('data-user-name',Boolean(row));
+      editorName.textContent=row?.name||'奇迹鱿鱿';
     }
-    previewTask=preview.show(look);
   }
-  function draw(rows=visibleLooks()){
-    if(previewId&&!rows.some(row=>row.id===previewId))selectPreview(current()||rows[0]);
-    empty.hidden=rows.length>0;
-    list.replaceChildren(...rows.map(row=>{
-      const item=document.createElement('li');
-      const name=button(game?row.name:row.name+' · '+games[row.game],()=>selectPreview(row));
-      name.className='looks-option';name.dataset.id=row.id;
-      name.setAttribute('aria-label','预览 '+row.name);
-      name.setAttribute('aria-pressed',String(row.id===previewId));
-      const use=button(applyLabel,()=>{dialog.close();apply(row);});
-      use.setAttribute('aria-label',applyLabel+' '+row.name);
-      const remove=button('删除',()=>{
-        try {
-          changeLook(row,true);
-          const index=rows.indexOf(row);
-          draw();(list.children[index]||list.lastElementChild)?.querySelector('button')?.focus();
-          if(!list.children.length)field.focus();
-          status.textContent=syncHint()||'已删除搭配。';
-        }catch {status.textContent='无法保存更改，请检查浏览器的存储设置。';}
-      });
-      remove.className='looks-remove';
-      remove.setAttribute('aria-label','删除 '+row.name);
-      item.append(name,use,remove);
-      return item;
-    }));
+  setEditing(initialEdit||null);
+  quickSave.onclick=()=>{
+    open();
+    if(selected&&mode==='current')storeDraft(false);
+  };
+
+  function showLook(look){
+    if(look===selected)return;
+    selected=look;
+    if(look)previewTask=preview.show(look);
+    else preview.stop();
   }
-  trigger.addEventListener('click',()=>{
+  function draft(){
     const look=current();
-    const rows=visibleLooks();
-    field.value='';field.placeholder=look?.name||'搭配名称';
-    field.disabled=saveButton.disabled=!look;
-    status.textContent=syncHint();syncLooks().catch(e=>{if(dialog.open)status.textContent=syncHint()||e.message;});dialog.showModal();selectPreview(look||rows[0]);draw(rows);close.focus();
+    if(!look)return null;
+    return {game:look.game,name:editing?.name||suggestedName||look.name||'搭配',state:saveLookState(look.state,look.pose,look.weapon)};
+  }
+  function drawList(rows) {
+    const focused=list.contains(document.activeElement)?document.activeElement.dataset.id:null;
+    list.replaceChildren(...rows.map(row=>{
+      const li=document.createElement('li'),button=document.createElement('button'),name=document.createElement('span'),gameLabel=document.createElement('small');
+      button.type='button';button.className='looks-option';button.dataset.id=row.id;
+      button.setAttribute('aria-pressed',String(row.id===selectedId));
+      name.dataset.userName='';name.textContent=row.name;gameLabel.textContent=games[row.game];
+      button.append(name,gameLabel);li.append(button);
+      button.onclick=()=>{selectedId=row.id;confirmDelete=null;status.textContent='';render();};
+      return li;
+    }));
+    if(focused)[...list.querySelectorAll('button')].find(button=>button.dataset.id===focused)?.focus({preventScroll:true});
+  }
+  function render() {
+    const rows=savedLooks();
+    for(const b of modes)b.setAttribute('aria-pressed',String(b.dataset.mode===mode));
+    const library=mode==='saved', importing=mode==='import';
+    const row=rows.find(r=>r.id===selectedId)||rows[0];
+    if(confirmDelete&&(confirmDelete.id!==row?.id||!sameLook(confirmDelete,row)))confirmDelete=null;
+    if(library)selectedId=row?.id;
+    const look=library?row:importing?imported:draft();
+    if(!sameLook(look,selected) || look?.id!==selected?.id)showLook(look||null);
+    figure.hidden=!look;
+    $('.looks-layout').hidden=importing&&!look;
+    caption.toggleAttribute('data-user-name',Boolean(look));
+    caption.textContent=look?.name||'';
+    share.hidden=importing;
+    $('.frame-actions').hidden=importing;
+    form.hidden=mode!=='current'||!look;
+    field.placeholder=look?.name||'搭配名称';
+    save.textContent=editing?'保存修改':'保存新搭配';
+    copy.hidden=!editing;
+    list.hidden=!library;
+    if(library)drawList(rows);
+    $('.looks-empty').hidden=!library||Boolean(row);
+    $('[data-selection]').hidden=!library||!row;
+    edit.textContent=applyLabel;edit.hidden=Boolean(confirmDelete);
+    remove.textContent=confirmDelete?'确认删除':'删除';cancel.hidden=!confirmDelete;
+    source.hidden=!importing;
+    source.classList.toggle('has-preview',importing&&Boolean(look));
+    add.hidden=!importing||!look;
+    if(importing&&look){
+      add.disabled=Boolean(existingLook(look));add.textContent=add.disabled?'已在我的搭配中':'导入到我的搭配';
+    }
+  }
+  function switchMode(next){
+    if(mode==='current')draftName=field.value;
+    pending?.abort();pending=null;resolve.disabled=false;
+    mode=next;confirmDelete=null;status.textContent='';
+    if(next==='current')field.value=draftName;
+    render();
+    if(next==='current'&&!selected)status.textContent='当前搭配尚未就绪。';
+  }
+  for(const b of modes)b.onclick=()=>{switchMode(b.dataset.mode);if(mode==='import')input.focus();};
+
+  function open(){
+    draftName=editing?.name||'';field.value=draftName;mode=null;
+    imported=null;input.value='';
+    dialog.showModal();switchMode(current()||editing?'current':'saved');
+    if(syncHint())status.textContent=syncHint();
+    syncLooks().catch(e=>{if(dialog.open)status.textContent=syncHint()||e.message;});
+    $('.looks-close').focus();
+  }
+  trigger.addEventListener('click',open);
+  $('.looks-close').onclick=()=>dialog.close();
+  dialog.addEventListener('close',()=>{
+    if(dialog.open)return;
+    pending?.abort();pending=null;preview.stop();selected=null;
+    trigger.focus({preventScroll:true});
   });
-  showCurrent.onclick=()=>selectPreview(current());
+
+  function showSaved(row,message){
+    selectedId=row.id;switchMode('saved');status.textContent=syncHint()||message;
+    list.querySelector('[aria-pressed=true]')?.focus({preventScroll:true});
+  }
+  function storeDraft(asCopy) {
+    const look=draft();
+    if(!look||mode!=='current')return;
+    look.name=field.value.trim()||look.name;
+    const original=editing;
+    try{
+      if(original&&!asCopy){
+        if(!sameLook(savedLooks().find(row=>row.id===original.id),original)){
+          status.textContent='原搭配已变更，可另存为新搭配。';return;
+        }
+        const row={...look,id:original.id};
+        changeLook(row);setEditing(row);field.value=row.name;showSaved(row,'修改已保存。');
+      }else{
+        if(asCopy&&look.name===original.name){
+          const names=new Set(savedLooks().filter(row=>row.game===look.game).map(row=>row.name));
+          const base=look.name;
+          for(let n=2;names.has(look.name);n++){
+            const suffix=' ('+n+')';
+            look.name=Array.from(base).slice(0,32-suffix.length).join('')+suffix;
+          }
+        }
+        const {row,created}=saveNewLook(look);
+        if(editInPlace)setEditing(row);
+        field.value=row.name;showSaved(row,created?'搭配已保存。':'这套搭配已保存。');
+      }
+    }catch{status.textContent='搭配保存失败，请检查浏览器的存储设置。';}
+  }
+  form.onsubmit=event=>{event.preventDefault();storeDraft(false);};
+  copy.onclick=()=>storeDraft(true);
+  edit.onclick=async()=>{
+    const row=selected;
+    if(!row?.id)return;
+    if(game&&row.game!==game){location.assign(editorURL(row));return;}
+    const editingOwner=owner;
+    setEditing(null);dialog.close();
+    const applied=await apply(row);
+    if(applied!==false&&current()?.game===row.game&&editingOwner===accountId()&&editInPlace)setEditing(row);
+  };
+  cancel.onclick=()=>{confirmDelete=null;render();remove.focus();};
+  remove.onclick=()=>{
+    if(!confirmDelete){confirmDelete=selected;render();cancel.focus();return;}
+    const row=selected;
+    try{
+      changeLook(row,true);if(editing?.id===row.id)setEditing(null);
+      confirmDelete=null;render();status.textContent=syncHint()||'已删除搭配。';
+      (list.querySelector('[aria-pressed=true]')||modes[1]).focus();
+    }catch{status.textContent='无法保存更改，请检查浏览器的存储设置。';}
+  };
+  input.oninput=()=>{pending?.abort();pending=null;resolve.disabled=false;imported=null;status.textContent='';render();};
+  source.onsubmit=async event=>{
+    event.preventDefault();pending?.abort();
+    const task=pending=new AbortController();
+    const timer=setTimeout(()=>task.abort(),10000);
+    resolve.disabled=true;status.textContent='正在读取搭配…';
+    try{
+      const look=await readLookInput(input.value,task.signal);
+      if(pending!==task)return;
+      imported={...look,name:look.name||'搭配'};status.textContent='';render();
+      if(!add.disabled)add.focus({preventScroll:true});
+    }catch(error){
+      if(pending!==task)return;
+      status.textContent=error.status===404?'找不到这个分享码。':error.name==='AbortError'||error.status===0||error.status>=500?'暂时无法读取分享码，请重试。':'请输入有效的分享链接或分享码。';
+    }finally{clearTimeout(timer);if(pending===task){pending=null;resolve.disabled=false;}}
+  };
+  add.onclick=()=>{
+    if(!imported)return;
+    try{const {row,created}=saveNewLook(imported);showSaved(row,created?'搭配已导入。':'这套搭配已保存。');}
+    catch{status.textContent='搭配保存失败，请检查浏览器的存储设置。';}
+  };
   share.onclick=()=>{
-    const look=visibleLooks().find(row=>row.id===previewId);
+    const look=selected,task=previewTask;
     if(!look)return;
-    const pending=previewTask;
-    openLookShare(look,async()=>{
-      await pending;
-      if(previewId!==look.id)throw Error('Look preview changed');
+    openLookShare(mode==='current'?{...look,name:field.value.trim()||look.name}:look,async()=>{
+      if(!await task||selected!==look)throw Error('Look preview changed');
       return preview.capture();
     });
   };
-  close.onclick=()=>dialog.close();
-  dialog.addEventListener('close',()=>{
-    if(!dialog.open){preview.stop();trigger.focus({preventScroll:true});}
+  window.addEventListener('ink-new-look',()=>{setEditing(null);suggestedName='';draftName='';});
+  window.addEventListener('ink-looks',()=>{if(dialog.open)render();});
+  window.addEventListener('ink-account',()=>{
+    if(owner===accountId())return;
+    owner=accountId();setEditing(null);selectedId=null;draftName=field.value='';
+    if(dialog.open)switchMode('saved');
   });
-  window.addEventListener('ink-looks',()=>{if(dialog.open){draw();status.textContent=syncHint();}});
-  window.addEventListener('ink-account',()=>{if(dialog.open){draw();selectPreview(current()||null);}});
-  form.addEventListener('submit',event=>{
-    event.preventDefault();
-    const look=current();
-    if(!look)return;
-    const name=field.value.trim()||look.name||'搭配';
-    const state=saveLookState(look.state,look.pose,look.weapon);
-    const rows=savedLooks();
-    if(rows.some(row=>row.game===look.game&&row.name===name&&sameState(row.state,state))){
-      status.textContent='这套搭配已保存。';return;
-    }
-    const record={id:crypto.randomUUID(),name,game:look.game,state};
-    try{changeLook(record);}catch{
-      status.textContent='搭配保存失败，请检查浏览器的存储设置。';return;
-    }
-    field.value='';status.textContent=syncHint()||'搭配已保存。';draw();selectPreview(record);
+  window.addEventListener('ink-look-ready',()=>{
+    if(dialog.open&&mode==='current'&&!selected&&current()){render();status.textContent='';}
   });
   trigger.disabled=false;
 }
