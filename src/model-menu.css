@@ -65,7 +65,7 @@
    animation-play-state:paused;
  }
  .game-menu[data-open=true] .menu-spectrum,
- :is(.feature-menu>.game-menu-trigger,.guestbook-link)>.menu-spectrum {animation-play-state:running}
+ .feature-menu>.game-menu-trigger>.menu-spectrum {animation-play-state:running}
 }
 @keyframes miracle-ink-flow {
   0% {background-position:100% 50%,0% 50%}
