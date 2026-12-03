@@ -1,9 +1,9 @@
-import {openLookShare} from './look-share-ui.js?v=30cfa760eb64';
+import {openLookShare} from './look-share-ui.js?v=7bcef914bb54';
 import {savedLooks} from './account.js?v=1e2a4621f8bd';
 import {createLookPreview} from './look-preview.js?v=daf820f2f139';
 import {loadProfile} from './look-profiles.js?v=67129ef5b250';
 
-import {editorURL} from './look-library.js?v=99169748ade6';
+import {editorURL} from './look-library.js?v=55ceb3e154b1';
 
 const gameNames = {spl3:'喷3',raiders:'涂击队'};
 
@@ -27,6 +27,7 @@ export function mountAccountLooks(panel) {
 
   function select(row) {
     selection = row.id;
+    layout.querySelector('.ink-look-apply').href=editorURL(row,{edit:false});
     layout.querySelector('.ink-look-edit').href=editorURL(row);
     for (const button of list.querySelectorAll('button')) {
       button.setAttribute('aria-pressed',String(button.dataset.look===selection));

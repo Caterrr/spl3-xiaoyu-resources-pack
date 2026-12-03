@@ -43,7 +43,7 @@ function createDialog() {
       <button type="button" data-generate hidden>生成分享码</button>
       <input id="look-card-qr-switch" type="checkbox" role="switch" checked></div>
     <div class="look-share-options">
-      <button type="button" data-import-look hidden>导入到我的搭配</button>
+      <button type="button" data-import-look hidden>添加到收藏</button>
       <button type="button" data-copy>复制搭配链接</button>
       <button type="button" data-card>保存卡片图片</button>
     </div>
@@ -186,7 +186,7 @@ export async function openLookShare(look,image,{initialQR,initialStyle,onTry,onI
     if(!onImport)return;
     importButton.disabled=isImported();
     copy.textContent=importButton.disabled?'编辑搭配':'试穿这套';
-    importButton.textContent=importButton.disabled?'已在我的搭配中':'导入到我的搭配';
+    importButton.textContent=importButton.disabled?'已收藏':'添加到收藏';
   }
   refreshImport();
   listen(window,'ink-looks',refreshImport);

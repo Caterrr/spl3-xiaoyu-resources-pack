@@ -131,7 +131,7 @@
 .looks-actions {display:flex;flex-wrap:wrap;align-items:center;gap:6px;}
 .looks-save .looks-actions {margin-top:4px;}
 .looks-library .looks-actions {margin-block:8px;}
-.saved-looks .looks-primary,.saved-looks [data-edit] {background:#ff692d;color:#15110e;font-weight:700;}
+.saved-looks .looks-primary {background:#ff692d;color:#15110e;font-weight:700;}
 .saved-looks .looks-option {display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;}
 .looks-option small {flex:none;color:#aaa;font-size:12px;}
 .looks-library ul {max-height:clamp(120px,26svh,240px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;}

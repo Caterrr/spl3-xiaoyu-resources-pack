@@ -26,7 +26,7 @@ dialog.innerHTML=`<header>
 <div class="ink-profile" hidden>
   <div class="ink-profile-tabs" role="tablist" aria-label="个人中心">
     <button type="button" id="ink-tab-account" role="tab" aria-controls="ink-panel-account" aria-selected="true">账号资料</button>
-    <button type="button" id="ink-tab-looks" role="tab" aria-controls="ink-panel-looks" aria-selected="false" tabindex="-1">我的搭配</button>
+    <button type="button" id="ink-tab-looks" role="tab" aria-controls="ink-panel-looks" aria-selected="false" tabindex="-1">收藏</button>
   </div>
   <div class="ink-profile-pages">
     <section id="ink-panel-account" role="tabpanel" aria-labelledby="ink-tab-account">
@@ -43,8 +43,8 @@ dialog.innerHTML=`<header>
     <section id="ink-panel-looks" role="tabpanel" aria-labelledby="ink-tab-looks" hidden>
       <p class="ink-looks-empty" role="status"></p>
       <div class="ink-looks-layout" hidden>
-        <div class="ink-look-preview"><div class="ink-look-stage"><p role="status"></p></div><div class="ink-look-actions"><a class="ink-primary ink-look-edit">编辑搭配</a><button type="button" class="look-share-trigger">分享搭配</button></div></div>
-        <ul class="ink-look-list" aria-label="我的搭配"></ul>
+        <div class="ink-look-preview"><div class="ink-look-stage"><p role="status"></p></div><div class="ink-look-actions"><a class="ink-primary ink-look-apply">应用搭配</a><a class="ink-primary ink-look-edit">编辑搭配</a><button type="button" class="look-share-trigger">分享搭配</button></div></div>
+        <ul class="ink-look-list" aria-label="收藏"></ul>
       </div>
     </section>
   </div>
@@ -88,7 +88,7 @@ async function drawLooks(){
   if(!dialog.open||activeTab!==1||!session())return;
   try{
     if(!lookView){
-      const {mountAccountLooks}=await import('./account-looks.js?v=cba0ce5505dc');
+      const {mountAccountLooks}=await import('./account-looks.js?v=83a4ebd2fe7b');
       if(!dialog.open||activeTab!==1||!session())return;
       lookView??=mountAccountLooks($('#ink-panel-looks'));
     }

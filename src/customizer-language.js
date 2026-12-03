@@ -1,7 +1,7 @@
 import weaponNamesZh from './weapon-display-names.js?v=64ab2533d74d';
 import {weaponNames, splatoonGear, raidersGear} from './customizer-names-en.js?v=7ea76c11ccc1';
-import japaneseStrings from './customizer-language-ja.js?v=31a2aa7bdcf5';
-import koreanStrings from './customizer-language-ko.js?v=c3ba38f5ddd5';
+import japaneseStrings from './customizer-language-ja.js?v=c6af774bbc97';
+import koreanStrings from './customizer-language-ko.js?v=031d0eee6dad';
 
 const strings = Object.fromEntries(`
 奇迹鱿鱿|Inkling Customizer
@@ -39,6 +39,13 @@ GitHub 个人主页，在新标签页打开|GitHub profile (opens in a new tab)
 加载中|Loading
 搭配选项|Customization options
 搭配类别|Customization categories
+收藏|Favorites
+关闭收藏|Close favorites
+添加到收藏|Add to favorites
+已收藏|In favorites
+应用搭配|Apply look
+正在应用搭配…|Applying look…
+应用搭配失败，请重试。|Couldn’t apply this look. Try again.
 我的搭配|Saved Looks
 摄影棚|Photo Studio
 角色预览|Character preview

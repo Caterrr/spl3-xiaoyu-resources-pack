@@ -21,10 +21,10 @@ export function saveNewLook(look) {
   return {row,created:true};
 }
 
-export function editorURL(row) {
+export function editorURL(row,{edit=true}={}) {
   const url=new URL('./customizer.html',import.meta.url);
   url.searchParams.set('game',row.game);
-  url.searchParams.set('editLook',row.id);
+  url.searchParams.set(edit?'editLook':'applyLook',row.id);
   return url.href;
 }
 

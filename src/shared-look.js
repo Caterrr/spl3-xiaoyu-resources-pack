@@ -2,10 +2,10 @@ import {syncLooks} from './account.js?v=1e2a4621f8bd';
 import {decodeSharedLook,stageSharedLook} from './look-share-data.js?v=89630afd86fc';
 import {loadProfile} from './look-profiles.js?v=67129ef5b250';
 import {createLookPreview} from './look-preview.js?v=daf820f2f139';
-import {existingLook,saveNewLook,editorURL} from './look-library.js?v=99169748ade6';
+import {existingLook,saveNewLook,editorURL} from './look-library.js?v=55ceb3e154b1';
 
 import {tokenForLookCode} from './look-code.js?v=08a17fdafa0c';
-import {openLookShare} from './look-share-ui.js?v=30cfa760eb64';
+import {openLookShare} from './look-share-ui.js?v=7bcef914bb54';
 
 const stage = document.querySelector('.looks-stage');
 const status = document.querySelector('.shared-look-status');
@@ -39,7 +39,7 @@ async function openSharedLook() {
   const record = {...look,name:look.name||'搭配'};
   function refreshImport(){
     save.disabled=Boolean(existingLook(record));
-    save.textContent=save.disabled?'已在我的搭配中':'导入到我的搭配';
+    save.textContent=save.disabled?'已收藏':'添加到收藏';
     tryOn.textContent=save.disabled?'编辑搭配':'试穿这套';
   }
   function importOutfit(){

@@ -1,6 +1,6 @@
-import {bindColorInput, inkChanged, mountHairGradient} from './hair-gradient-control.js?v=6c40cf9ca2cd';
-import {mountHeadgearControls} from './customizer-headgear-controls.js?v=f137fec1c697';
-import {catalogEnglish, interfaceText} from './customizer-language.js?v=cfb1b6c5ee18';
+import {bindColorInput, inkChanged, mountHairGradient} from './hair-gradient-control.js?v=ede177f361f6';
+import {mountHeadgearControls} from './customizer-headgear-controls.js?v=e2fd806dc8a2';
+import {catalogEnglish, interfaceText} from './customizer-language.js?v=11b59fb28b20';
 import {compatibleWeapon, createWeaponMount, setupWeaponPicker} from './pose-weapons.js?v=66aaeffd07e1';
 import {loadingFailure} from './loading-failure.js?v=69a02a24ac31';
 import {capturePng, setupExportDialog} from './customizer-png.js?v=39fec9bfe480';
@@ -10,7 +10,7 @@ import {setupPosePanel} from './customizer-pose-menu.js?v=ff57c3cbed75';
 import {savedLooks} from './account.js?v=1e2a4621f8bd';
 import {takeSharedLook} from './look-share-data.js?v=89630afd86fc';
 import {lookAction} from './look-state.js?v=8d1e143a7064';
-import {mountSavedLooks} from './saved-looks.js?v=b7dd5c367135';
+import {mountSavedLooks} from './saved-looks.js?v=7aac86e26090';
 const gameKey=new URLSearchParams(location.search).get('game')==='spl3'?'spl3':'raiders';
 const gameName=gameKey==='spl3'?'喷3':'涂击队';
 const profiles={raiders:{catalog:'./catalog/raiders/customizer.json?v=afa33936a92f',core:'./customizer-core.js?v=a71dcf08b5b7'},spl3:{catalog:'./catalog/spl3/customizer.json?v=c662621acc70',core:'./customizer-spl3-core.js?v=575ff5cb9fa3'}};
@@ -321,11 +321,14 @@ async function init(){
     let initialShot=photoParams.get('shot')==='pose'?photoParams:null;
     let saved;try{saved=JSON.parse(localStorage.getItem(storageKey)||'null');}catch{}
     const editId=photoParams.get('editLook');
-    const initialEdit=editId?savedLooks().find(row=>row.id===editId&&row.game===gameKey):null;
-    const shared=initialEdit||takeSharedLook(gameKey);
-    if(editId){
+    const lookId=editId||photoParams.get('applyLook');
+    const savedRow=lookId?savedLooks().find(row=>row.id===lookId&&row.game===gameKey):null;
+    const initialEdit=editId?savedRow:null;
+    const shared=savedRow||takeSharedLook(gameKey);
+    if(lookId){
       const url=new URL(location.href);
       url.searchParams.delete('editLook');
+      url.searchParams.delete('applyLook');
       history.replaceState(history.state,'',url);
     }
     let initialState=restoreSkinSave(shared?.state??saved)||DEFAULTS;
