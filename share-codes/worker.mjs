@@ -3,7 +3,7 @@ import {canonicalLookToken,decodeSharedLook,lookDigest} from '../src/look-share-
 
 const origin='https://caterrr.github.io';
 const viewer=origin+'/spl3-xiaoyu-resources-pack/shared-look.html';
-const codePattern=/^\/[A-F0-9]{12}$/;
+const codePattern=/^\/([A-F0-9]{12})(?:\/([GM]))?$/;
 const lookupPattern=/^\/api\/codes\/([a-f0-9]{64})$/;
 const maxPerWindow=20;
 const headers={'Access-Control-Allow-Origin':origin,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'};
@@ -74,10 +74,11 @@ export default {
         const row=await env.DB.prepare('SELECT token FROM outfits WHERE code=?').bind(outfit[1]).first();
         return row?reply(row):bad(404,'not_found');
       }
-      if(!codePattern.test(pathname))return bad(404,'not_found');
-      const row=await env.DB.prepare('SELECT token FROM outfits WHERE code=?').bind(pathname.slice(1)).first();
+      const code=codePattern.exec(pathname);
+      if(!code)return bad(404,'not_found');
+      const row=await env.DB.prepare('SELECT token FROM outfits WHERE code=?').bind(code[1]).first();
       if(!row)return bad(404,'not_found');
-      const target=viewer+'#look='+row.token+'&card='+(searchParams.get('qr')==='0'?'0':'1');
+      const target=viewer+(code[2]?'?skin='+code[2]:'')+'#look='+row.token+'&card='+(searchParams.get('qr')==='0'?'0':'1');
       return new Response(null,{status:302,headers:{Location:target,'Cache-Control':'public, max-age=86400'}});
     }catch{return bad(503,'unavailable');}
   }

@@ -111,6 +111,7 @@ function prepareFoil(subject, width, height) {
 }
 
 function createSeal(url,top) {
+  if (!url) return null;
   const qr=qrcode(0,'L');
   const alphanumeric=/^[0-9A-Z $%*+./:-]+$/.test(url);
   qr.addData(url,alphanumeric?'Alphanumeric':'Byte');
@@ -347,7 +348,7 @@ export async function createShareCard({image,url,style="arceus",species="squid"}
       ctx.drawImage(sprite,px-size/2,py-size/2,size,size);
     }
     ctx.restore();
-    if (showQR) {
+    if (showQR && seal) {
       ctx.save();
       ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);
       drawSeal(ctx,seal);

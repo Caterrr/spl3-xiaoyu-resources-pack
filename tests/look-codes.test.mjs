@@ -29,6 +29,7 @@ function fixture() {
     headers:{Origin:'https://caterrr.github.io','CF-Connecting-IP':ip}});
   return {sqlite,request,register};
 }
+const {qrcode}=await import('../src/vendor/qrcode-generator/qrcode.mjs');
 const look={game:'spl3',name:'深海电波',state:{species:'squid',outfit:'spl3:Clt_TES000',hairTipColor:'#47aa76',hairGradientStart:38,hairGradientLength:0}};
 
 test('lookups are read-only and concurrent registrations reuse one immutable card',async()=>{
@@ -56,6 +57,21 @@ test('lookups are read-only and concurrent registrations reuse one immutable car
     const fragment=new URLSearchParams(url.hash.slice(1));
     assert.deepEqual(await decodeSharedLook(fragment.get('look')),look);
     assert.equal(fragment.get('card'),qr);
+  }
+  for(const skin of ['', 'G', 'M']){
+    const suffix=skin?'/'+skin:'';
+    const qr=qrcode(0,'L');
+    qr.addData('HTTPS://IKAQR.PAGES.DEV/'+code+suffix,'Alphanumeric');
+    qr.make();
+    assert.equal(qr.getModuleCount(),25);
+    for(const visible of ['0','1']){
+      const result=await request('/'+code+suffix+'?qr='+visible);
+      assert.equal(result.status,302);
+      const destination=new URL(result.headers.get('location'));
+      assert.equal(destination.searchParams.get('skin'),skin||null);
+      assert.equal(new URLSearchParams(destination.hash.slice(1)).get('look'),token);
+      assert.equal(new URLSearchParams(destination.hash.slice(1)).get('card'),visible);
+    }
   }
   assert.equal((await request('/ABCDEF000000/missing')).status,404);
   assert.equal((await request('/api/codes',{method:'POST',body:token})).status,403);

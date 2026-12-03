@@ -1,4 +1,4 @@
-import {sharedLookURL,cardLinkWithQR,qrLookURL} from './look-share-data.js?v=89630afd86fc';
+import {sharedLookURL,cardLinkWithQR} from './look-share-data.js?v=89630afd86fc';
 import {lookCode} from './look-code.js?v=08a17fdafa0c';
 
 let shareDialog;
@@ -60,12 +60,13 @@ export async function openLookShare(look,image,{initialQR,initialStyle,onTry,onI
   const importButton=dialog.querySelector('[data-import-look]');
   const status=dialog.querySelector('[role=status]'),fallback=dialog.querySelector('input[type=url]');
   const toggle=dialog.querySelector('input[type=checkbox]');
+  const qrLabel=dialog.querySelector('.look-card-qr label');
   const generate=dialog.querySelector('[data-generate]');
   const stage=dialog.querySelector('.look-card-stage'),canvas=stage.querySelector('canvas');
   const session=new AbortController(),{signal}=session;
   const active=()=>dialog.open&&!signal.aborted;
   let model, url, frame=0, x=0, y=0;
-  let shortURL, portraitTask, revision=0;
+  let shortURL, portraitTask, revision=0, waitingForCode=true;
   const picker=dialog.querySelector('.look-card-style select');
   const styles={arceus:'',glaceon:'G',mew:'M'};
   picker.value=Object.hasOwn(styles,initialStyle)?initialStyle:'arceus';
@@ -122,17 +123,12 @@ export async function openLookShare(look,image,{initialQR,initialStyle,onTry,onI
   function links() {
     const style=styles[picker.value];
     if(shortURL){
-      if(!style)return {qr:shortURL.toUpperCase(),copy:shortURL+(toggle.checked?'':'?qr=0')};
-      const themed=new URL('./s.html',url);
-      themed.hash=style+new URL(shortURL).pathname.slice(1);
-      const qr=themed.href;
-      if(!toggle.checked)themed.searchParams.set('qr','0');
-      return {qr,copy:themed.href};
+      const short=shortURL+(style?'/'+style:'');
+      return {qr:short.toUpperCase(),copy:short+(toggle.checked?'':'?qr=0')};
     }
     const copy=new URL(cardLinkWithQR(url,toggle.checked));
-    const qr=new URL(qrLookURL(look,url));
-    if(style){copy.searchParams.set('skin',style);qr.searchParams.set('skin',style);}
-    return {copy:copy.href,qr:qr.href};
+    if(style)copy.searchParams.set('skin',style);
+    return {qr:null,copy:copy.href};
   }
   function updateLink() {
     const next=links();
@@ -141,6 +137,8 @@ export async function openLookShare(look,image,{initialQR,initialStyle,onTry,onI
   }
   function applyCode(value) {
     shortURL=value;
+    toggle.hidden=false;
+    qrLabel.textContent='显示分享二维码';
     generate.hidden=true;
     updateLink();
     schedule();
@@ -149,22 +147,24 @@ export async function openLookShare(look,image,{initialQR,initialStyle,onTry,onI
     let value;
     try{value=await lookCode(look);}catch{}
     if(!active())return;
+    waitingForCode=false;
     if(value)applyCode(value);
     else generate.hidden=false;
+    if(model&&!loading)save.disabled=false;
   }
   async function loadCard(){
     const request=++revision;
     loading=true;save.disabled=true;copy.disabled=true;
     status.textContent='正在生成分享卡…';
     try {
-      const [{createShareCard},portrait]=await Promise.all([import('./look-share-card.js?v=59c3cd76901f'),portraitTask??=Promise.resolve().then(image).catch(error=>{portraitTask=null;throw error;})]);
+      const [{createShareCard},portrait]=await Promise.all([import('./look-share-card.js?v=e8734a839085'),portraitTask??=Promise.resolve().then(image).catch(error=>{portraitTask=null;throw error;})]);
       if(!active())return;
       const next=await createShareCard({image:portrait,url:links().qr,style:picker.value,species:look.state.species});
       if(!active())return;
       if(request!==revision)return;
       next.setShareURL(links().qr);
       model=next;schedule();
-      canvas.hidden=false;save.disabled=toggle.disabled=generate.disabled=false;
+      canvas.hidden=false;save.disabled=waitingForCode;toggle.disabled=generate.disabled=false;
       status.textContent='';
     }catch{
       if(active() && request===revision){
@@ -195,6 +195,8 @@ export async function openLookShare(look,image,{initialQR,initialStyle,onTry,onI
     try{onImport();refreshImport();}
     catch{status.textContent='搭配保存失败，请检查浏览器的存储设置。';}
   });
+  toggle.hidden=true;
+  qrLabel.textContent='分享二维码';
   toggle.disabled=copy.disabled=save.disabled=true;
   generate.hidden=true;generate.disabled=true;
   save.textContent='保存卡片图片';status.textContent='正在生成分享卡…';

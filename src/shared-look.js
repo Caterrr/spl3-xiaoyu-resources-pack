@@ -5,7 +5,7 @@ import {createLookPreview} from './look-preview.js?v=daf820f2f139';
 import {existingLook,saveNewLook,editorURL} from './look-library.js?v=99169748ade6';
 
 import {tokenForLookCode} from './look-code.js?v=08a17fdafa0c';
-import {openLookShare} from './look-share-ui.js?v=01661362fa16';
+import {openLookShare} from './look-share-ui.js?v=30cfa760eb64';
 
 const stage = document.querySelector('.looks-stage');
 const status = document.querySelector('.shared-look-status');
