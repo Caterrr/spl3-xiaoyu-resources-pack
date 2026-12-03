@@ -36,8 +36,8 @@ function createDialog() {
       <canvas width="670" height="936" role="img" aria-label="穿搭闪卡" hidden></canvas>
     </div>
     <label class="look-card-style">卡面<select aria-label="卡面">
-      <option value="arceus">阿尔宙斯</option><option value="glaceon">冰伊布</option>
-      <option value="sylveon">仙子伊布</option><option value="mew">梦幻 VMAX</option>
+      <option value="arceus">Arceus</option><option value="glaceon">Glaceon</option>
+      <option value="mew">Mew VMAX</option>
     </select></label>
     <div class="look-card-qr"><label for="look-card-qr-switch">显示分享二维码</label>
       <button type="button" data-generate hidden>生成分享码</button>
@@ -67,7 +67,7 @@ export async function openLookShare(look,image,{initialQR,initialStyle,onTry,onI
   let model, url, frame=0, x=0, y=0;
   let shortURL, portraitTask, revision=0;
   const picker=dialog.querySelector('.look-card-style select');
-  const styles={arceus:'',glaceon:'G',sylveon:'S',mew:'M'};
+  const styles={arceus:'',glaceon:'G',mew:'M'};
   picker.value=Object.hasOwn(styles,initialStyle)?initialStyle:'arceus';
   let drag=null;
   let committedX=0,committedY=0,committedTime=0,loading=false;
@@ -157,9 +157,9 @@ export async function openLookShare(look,image,{initialQR,initialStyle,onTry,onI
     loading=true;save.disabled=true;copy.disabled=true;
     status.textContent='正在生成分享卡…';
     try {
-      const [{createShareCard},portrait]=await Promise.all([import('./look-share-card.js?v=a1e51d9b32dd'),portraitTask??=Promise.resolve().then(image).catch(error=>{portraitTask=null;throw error;})]);
+      const [{createShareCard},portrait]=await Promise.all([import('./look-share-card.js?v=59c3cd76901f'),portraitTask??=Promise.resolve().then(image).catch(error=>{portraitTask=null;throw error;})]);
       if(!active())return;
-      const next=await createShareCard({image:portrait,url:links().qr,style:picker.value});
+      const next=await createShareCard({image:portrait,url:links().qr,style:picker.value,species:look.state.species});
       if(!active())return;
       if(request!==revision)return;
       next.setShareURL(links().qr);

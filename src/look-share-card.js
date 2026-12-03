@@ -1,5 +1,7 @@
 import {qrcode} from './vendor/qrcode-generator/qrcode.mjs';
 
+import {loadCardFonts,drawCardLettering} from './look-card-lettering.js?v=20aa5c357c9e';
+
 const W = 670, H = 936, exportScale = 3;
 const slope = 32 * Math.PI / 180;
 const axisX = Math.cos(slope), axisY = Math.sin(slope);
@@ -7,7 +9,6 @@ const templates = new Map();
 const finishes = {
   arceus: {height:718, center:459, travel:1, shine:1, band:152},
   glaceon: {height:690, center:454, travel:.85, shine:.84, band:118},
-  sylveon: {height:349, center:276, travel:.42, shine:.62, band:178},
   mew: {height:609, center:459, travel:.78, shine:.88, band:168}
 };
 
@@ -28,9 +29,9 @@ async function loadImage(url) {
 function template(style) {
   if (!templates.has(style)) {
     const dir = style === 'arceus' ? '' : style + '/';
-    const task = Promise.all(['foil','print','rim'].map(name =>
+    const task = Promise.all(['foil',style==='mew'?'rim-en':'rim'].map(name =>
       loadImage(new URL('./assets/look-card/' + dir + name + '.webp', import.meta.url).href)
-    )).then(([foil,print,rim]) => [foil, print, prepareRim(rim)]);
+    )).then(([foil,rim]) => [foil, prepareRim(rim)]);
     templates.set(style, task);
     task.catch(() => templates.delete(style));
   }
@@ -257,10 +258,10 @@ function bloom(source, small, intermediate) {
   blur(tmp,small,true);blur(ctx,intermediate,false);
 }
 
-export async function createShareCard({image,url,style="arceus"}) {
+export async function createShareCard({image,url,style="arceus",species="squid"}) {
   if (!Object.hasOwn(finishes,style)) style='arceus';
   const finish=finishes[style];
-  const [[foil,print,drawRim],subject]=await Promise.all([template(style),cutout(image)]);
+  const [[foil,drawRim],subject]=await Promise.all([template(style),cutout(image),loadCardFonts()]);
   const scale=Math.min(550/subject.width,finish.height/subject.height);
   const width=subject.width*scale,height=subject.height*scale;
   // Wide poses leave more space below the feet. Settle them a little further down.
@@ -272,7 +273,7 @@ export async function createShareCard({image,url,style="arceus"}) {
   const emission=surface(W,H),light=emission.getContext('2d');
   const glow=surface(Math.ceil(W/4),Math.ceil(H/4)), scratch=surface(glow.width,glow.height);
   const wideGlow=surface(Math.ceil(W/11),Math.ceil(H/11)), wideScratch=surface(wideGlow.width,wideGlow.height);
-  const sealTop=style==='mew'?159:style==='sylveon'?118:82;
+  const sealTop=style==='mew'?108:96;
   let seal=createSeal(url,sealTop);
   let base, lastX, lastY;
   function drawBase(canvas,tiltX,tiltY) {
@@ -309,7 +310,7 @@ export async function createShareCard({image,url,style="arceus"}) {
     ctx.globalAlpha=.93*finish.shine;ctx.drawImage(emission,0,0);
     ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.72*finish.shine;ctx.drawImage(glow,0,0,W,H);
     ctx.restore();
-    ctx.drawImage(print,0,0,W,H);
+    drawCardLettering(ctx,style,species);
     if(style!=='arceus' && (tiltX||tiltY)){
       drawRim(ctx,0,0);
       ctx.globalAlpha=.22;
