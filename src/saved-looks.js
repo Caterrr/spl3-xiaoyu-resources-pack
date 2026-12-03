@@ -4,7 +4,7 @@ import {openLookShare} from './look-share-ui.js?v=ca6e27330520';
 import {createLookPreview} from './look-preview.js?v=daf820f2f139';
 
 
-import {existingLook,sameLook,saveNewLook,readLookInput,editorURL} from './look-library.js?v=55ceb3e154b1';
+import {existingLook,sameLook,saveNewLook,readLookInput,editorURL} from './look-library.js?v=ebd05beb2b03';
 import {loadProfile} from './look-profiles.js?v=67129ef5b250';
 
 const games={spl3:'喷3',raiders:'涂击队'};

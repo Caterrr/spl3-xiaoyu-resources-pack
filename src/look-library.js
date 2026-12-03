@@ -33,7 +33,7 @@ export async function readLookInput(input,signal) {
   let code=text.toUpperCase();
   if(!/^[A-F0-9]{12}$/.test(code)){
     const url=new URL(text);
-    if(url.origin==='https://ikaqr.pages.dev' && /^\/[a-f0-9]{12}\/?$/i.test(url.pathname)){
+    if(url.origin==='https://ikaqr.pages.dev' && /^\/[a-f0-9]{12}(?:\/[GMSDC])?\/?$/i.test(url.pathname)){
       code=url.pathname.split('/')[1].toUpperCase();
     }else{
       const local=new URL(import.meta.url).origin;
