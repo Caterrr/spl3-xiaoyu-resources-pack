@@ -10,8 +10,8 @@ if(game==='spl3'&&(requested==='old'||requested==='new')){
 const section=urls[game+':'+requested]?requested:'weapons',key=game+':'+section;window.libraryCatalogUrls=urls;const promise=fetch(urls[key]).then(r=>{if(!r.ok)throw Error(r.status);return r.json();});promise.catch(()=>{});window.libraryCatalogRequest={game,section,promise};const base=document.querySelector('meta[name=resource-base]').content;for(const path of posters[key]||[]){const link=document.createElement('link');link.rel='preload';link.as='image';link.href=new URL(path,base).href;link.fetchPriority='high';document.head.append(link);}})();</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#000000">
-<script src="./site-theme.js?v=1b865717f557"></script>
-<link rel="stylesheet" href="./site-theme.css?v=70c1b4c88467">
+<script src="./site-theme.js?v=113d1aecbd94"></script>
+<link rel="stylesheet" href="./site-theme.css?v=6f7a157cccbf">
 
 <link rel="preconnect" href="https://ink-armory-aisaka-1010.cater-dcy.chatgpt.site" crossorigin>
 <title>spl3 xiaoyu resources pack</title>
@@ -19,10 +19,10 @@ const section=urls[game+':'+requested]?requested:'weapons',key=game+':'+section;
 <link rel="icon" type="image/x-icon" href="./assets/site-icon.ico?v=de5960eaf394">
 <link rel="icon" type="image/png" sizes="512x512" href="./assets/site-icon.png?v=de5960eaf394">
 <link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png?v=de5960eaf394">
-<link rel="stylesheet" href="./styles.css?v=06c033f9fb54">
+<link rel="stylesheet" href="./styles.css?v=a6cc19c79d3f">
 
 
-<link rel="stylesheet" href="./entry.css?v=1e59b7f26349"><link rel="stylesheet" href="./viewer-local.css?v=9b0ddc77e689"><link rel="stylesheet" href="./model-menu.css?v=18c3a7df8376">
+<link rel="stylesheet" href="./entry.css?v=1e59b7f26349"><link rel="stylesheet" href="./viewer-local.css?v=9b0ddc77e689"><link rel="stylesheet" href="./model-menu.css?v=a311e92ac5e2">
 <link rel="preload" href="./vendor/fonts/Satoshi-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="./vendor/fonts/Chrontor-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="./typography.css?v=a554d1e98007">
@@ -30,12 +30,12 @@ const section=urls[game+':'+requested]?requested:'weapons',key=game+':'+section;
 <link rel="stylesheet" href="./page-motion.css?v=fade-420">
 <script src="./page-motion.js?v=fade-420" defer></script>
 <link rel="stylesheet" href="./weapon-ink/picker.css?v=ink-live-1">
-<link rel="stylesheet" href="./account.css?v=496089a5a341">
+<link rel="stylesheet" href="./account.css?v=216edfbeac4b">
 <script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.min.js"}}</script>
 <script type="module" src="./account-ui.js?v=8bdee77cc786"></script>
 <link rel="stylesheet" href="./loading-failure.css?v=888ebf88cde7">
 <link rel="stylesheet" href="./customizer-language.css?v=9260c9828fd4">
-<script type="module" src="./customizer-language.js?v=f4bb1a204e0e"></script>
+<script type="module" src="./customizer-language.js?v=1300b9ec41e6"></script>
 <link rel="stylesheet" href="./preview-actions.css?v=a0a48a8f1834">
 </head>
 <body class="library-page">
@@ -98,7 +98,7 @@ const section=urls[game+':'+requested]?requested:'weapons',key=game+':'+section;
 <li style="--menu-order:1"><a href="./customizer.html" data-editor-game="raiders"><span class="menu-spectrum">奇迹鱿鱿（涂击队）</span></a></li>
 <li style="--menu-order:2"><a href="./guestbook.html"><span class="menu-spectrum">留言板</span></a></li>
 <li style="--menu-order:3"><a href="./about.html"><span class="menu-spectrum">关于</span></a></li>
-<li style="--menu-order:4"><a href="./render-contest.html"><span class="menu-spectrum">小鱼渲染大赛</span></a></li>
+<li style="--menu-order:4"><a href="./render-contest.html"><span class="menu-spectrum">小鱼渲染大赛（维护中）</span></a></li>
 <li style="--menu-order:5"><button type="button" class="theme-menu-option" data-site-theme-open aria-haspopup="dialog"><span class="menu-spectrum">主题颜色</span></button></li>
 </ul>
 </li>
@@ -145,7 +145,7 @@ const section=urls[game+':'+requested]?requested:'weapons',key=game+':'+section;
 </dialog>
 <script src="./library-config.js?v=56789e613998" defer></script>
 <script src="./site-events.js?v=e9d7533d2f5a" defer></script>
-<script type="module" src="./app.js?v=8a2165c5d376"></script>
+<script type="module" src="./app.js?v=8c07db98e7d6"></script>
 <script type="module" src="./social.js?v=7c1153169a03"></script>
 <script src="./model-menu.js?v=20a9635c186f" defer></script>
 <script src="./site-analytics.js?v=19d2794a7ecf" defer></script>

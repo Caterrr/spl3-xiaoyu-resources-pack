@@ -38,7 +38,7 @@
 .identity-options label {position:relative;cursor:pointer}
 .identity-options input {position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
 .identity-options label span {display:grid;place-items:center;min-height:42px;border:1px solid var(--editor-edge);border-radius:8px;font-size:14px}
-.identity-options input:checked + span {border-color:var(--editor-active);color:var(--editor-active);background:var(--site-selection,#30211a)}
+.identity-options input:checked + span {border-color:var(--editor-active);color:var(--editor-active);background:#30211a}
 .identity-options input:focus-visible + span {outline:2px solid var(--editor-active);outline-offset:1px}
 
 .editor-tabs{display:flex;align-items:center;min-width:0;overflow-x:auto;scrollbar-width:none;gap:12px}
@@ -125,7 +125,7 @@
 .pose-category{align-self:flex-start;flex:none;max-width:100%;min-height:36px;margin-bottom:10px;padding:0 8px;border:1px solid #555;background:#202020;color:#eee;color-scheme:dark;font:inherit;font-size:13px}
 .pose-list{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#555 transparent;padding:0 0 6px}
 .pose-list button{width:100%;min-height:36px;padding:7px 9px;text-align:left;background:transparent;border:0;border-left:2px solid transparent;color:#ccc;cursor:pointer;font:inherit;transition:color 240ms var(--ease),background-color 240ms var(--ease),padding-left 360ms var(--ease)}
-.pose-list button[aria-pressed=true]{color:#fff;background:var(--site-selection,#30231d);border-left-color:var(--accent)}
+.pose-list button[aria-pressed=true]{color:#fff;background:#30231d;border-left-color:var(--accent)}
 #panel-pose :focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 @media(hover:hover){.pose-list button:hover{color:#fff;background:#292929;padding-left:13px}}
 @media(prefers-reduced-motion:reduce){.pose-list button{transition:none}}

@@ -8,8 +8,6 @@
     {id: 'violet', label: '暮色紫', color: '#b7a0ff'}
   ];
   const root = document.documentElement;
-  const meta = document.querySelector('meta[name="theme-color"]');
-  const originalMetaColor = meta?.content;
   const hex = /^#[0-9a-f]{6}$/i;
   let dialog, opener, picker, code, swatches;
 
@@ -56,21 +54,14 @@
     const color = custom ? value.toLowerCase() : (preset ?? presets[0]).color;
 
     if (custom || (preset && preset.id !== 'default')) {
-      const rgb = toRGB(color);
-      const accent = readableAccent(rgb);
-      const background = toHex(mix([15, 15, 15], rgb, .085));
+      const accent = readableAccent(toRGB(color));
       root.style.setProperty('--site-accent', toHex(accent));
       root.style.setProperty('--site-accent-fade', toHex(accent) + '30');
       root.style.setProperty('--site-accent-hover', toHex(mix(accent, [255, 255, 255], .16)));
-      root.style.setProperty('--site-bg', background);
-      root.style.setProperty('--site-panel', toHex(mix([26, 26, 26], rgb, .06)));
-      root.style.setProperty('--site-selection', toHex(mix([29, 29, 29], rgb, .11)));
-      if (meta) meta.content = background;
     } else {
-      for (const name of ['accent', 'accent-fade', 'accent-hover', 'bg', 'panel', 'selection']) {
+      for (const name of ['accent', 'accent-fade', 'accent-hover']) {
         root.style.removeProperty('--site-' + name);
       }
-      if (meta) meta.content = originalMetaColor;
     }
 
     if (persist) {

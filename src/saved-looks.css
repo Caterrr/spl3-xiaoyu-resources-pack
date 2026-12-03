@@ -100,7 +100,7 @@
   overflow-wrap: anywhere;
   background: transparent;
 }
-.saved-looks .looks-option[aria-pressed="true"] { background: var(--site-selection,#30231d); color: var(--site-accent,#ff9369); }
+.saved-looks .looks-option[aria-pressed="true"] { background: #30231d; color: var(--site-accent,#ff9369); }
 .saved-looks ul { list-style: none; padding: 0; margin: 0; }
 .saved-looks li { min-height: 52px; padding-block: 4px; border-bottom: 1px solid #353535; }
 .saved-looks [hidden] { display: none; }

@@ -1,5 +1,5 @@
 @font-face{font-family:"Source Sans 3";src:url("./vendor/SourceSans3-Regular.ttf") format("truetype");font-weight:400;font-display:swap}
-:root{--accent:var(--site-accent,#ff5d1c);--ease:cubic-bezier(.22,1,.36,1);color-scheme:dark;font-family:"Source Sans 3","PingFang SC","Microsoft YaHei",sans-serif;font-size:16.2px;color:#fff;background:var(--site-bg,#000)}
+:root{--accent:var(--site-accent,#ff5d1c);--ease:cubic-bezier(.22,1,.36,1);color-scheme:dark;font-family:"Source Sans 3","PingFang SC","Microsoft YaHei",sans-serif;font-size:16.2px;color:#fff;background:#000}
 *{box-sizing:border-box}
 body{display:flex;flex-direction:column;min-height:100svh;margin:0}
 a,button{-webkit-tap-highlight-color:transparent}

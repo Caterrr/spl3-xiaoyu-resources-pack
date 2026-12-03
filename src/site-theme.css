@@ -5,7 +5,7 @@
   padding:clamp(16px, 4vw, 24px);
   border:1px solid #535153;
   border-radius:18px;
-  background:var(--site-panel, #1a1a1a);
+  background:#1a1a1a;
   color:#f5f4f2;
   box-shadow:0 16px 65px #0008;
   font:inherit;
@@ -32,7 +32,7 @@
   content:"";width:26px;height:26px;border-radius:50%;
   background:var(--swatch);border:1px solid #fff5;
 }
-.theme-presets button[aria-pressed=true] {border-color:var(--swatch);background:var(--site-selection, #35241c)}
+.theme-presets button[aria-pressed=true] {border-color:var(--swatch)}
 .theme-presets button[aria-pressed=true]::after {
   content:"";position:absolute;top:17px;left:50%;width:6px;height:10px;
   border:solid #191919;border-width:0 2px 2px 0;transform:translateX(-50%) rotate(45deg);

@@ -1,4 +1,4 @@
-:root{color-scheme:dark;--accent:var(--site-accent,#ff692d);--fg:#f5f4f2;--muted:#aaa8a6;--edge:#393735;--paper:var(--site-panel,#191919);font-family:Satoshi,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;color:var(--fg);background:var(--site-bg,#0b0b0b)}
+:root{color-scheme:dark;--accent:var(--site-accent,#ff692d);--fg:#f5f4f2;--muted:#aaa8a6;--edge:#393735;--paper:#191919;font-family:Satoshi,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;color:var(--fg);background:#0b0b0b}
 *{box-sizing:border-box}
 body{margin:0}
 [hidden]{display:none!important}
@@ -40,7 +40,7 @@ legend{margin:0 0 10px;padding:0}
 .segments button{flex:1;min-height:40px;border-radius:10px;color:#c3c2c1}
 .segments button[aria-pressed=true]{background:var(--fg);color:#161514;font-weight:700}
 .chips button,.outline{border:1px solid var(--edge);border-radius:99px;font-size:14px;min-height:40px;padding:0 15px}
-.chips button[aria-pressed=true]{border-color:var(--accent);color:var(--accent);background:var(--site-selection,#2a1c16)}
+.chips button[aria-pressed=true]{border-color:var(--accent);color:var(--accent);background:#2a1c16}
 #free-tools,.range-list{display:grid;gap:15px}
 #free-tools{border-top:1px solid var(--edge);padding-top:18px}
 select{min-width:0;width:100%;min-height:44px;padding:8px;background:#222;border:1px solid var(--edge);border-radius:9px}
@@ -88,12 +88,12 @@ input[type=color]{width:39px;height:30px;background:transparent;padding:0;border
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
 @media(max-width:760px){
-  .studio-bar{position:sticky;top:0;z-index:4;background:var(--site-bg,#0b0b0b)}
+  .studio-bar{position:sticky;top:0;z-index:4;background:#0b0b0b}
   .segments button,.chips button{min-height:44px}
 }
 @media(max-width:760px) and (min-height:620px){
   .workspace{display:block}
-  .view-column{position:sticky;top:var(--studio-header-height,61px);z-index:2;background:var(--site-bg,#0b0b0b)}
+  .view-column{position:sticky;top:var(--studio-header-height,61px);z-index:2;background:#0b0b0b}
   #stage{height:clamp(210px,36svh,390px)}
   .tools :is(button,input,select){scroll-margin-block-start:calc(36svh + 115px)}
 }

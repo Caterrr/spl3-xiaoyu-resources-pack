@@ -1,7 +1,7 @@
 :root {
   color-scheme:dark;
   --font-body:system-ui,"PingFang SC","Microsoft YaHei",sans-serif;
-  background:var(--site-bg,#0e0e0e);color:#f5f4f2;font-family:var(--font-body);
+  background:#0e0e0e;color:#f5f4f2;font-family:var(--font-body);
 }
 .shared-look-page{margin:0}
 .shared-look{

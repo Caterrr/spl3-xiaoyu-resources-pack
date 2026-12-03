@@ -1,5 +1,5 @@
 #ink-guestbook {
-  --gb-accent:var(--accent,#ff5d1c); --gb-paper:var(--site-panel,#151515); --gb-edge:#333; --gb-dim:#aaa; --gb-fg:#f5f5f5;
+  --gb-accent:var(--accent,#ff5d1c); --gb-paper:#151515; --gb-edge:#333; --gb-dim:#aaa; --gb-fg:#f5f5f5;
   box-sizing:border-box; width:min(100% - 32px,660px); margin:clamp(26px,5vw,68px) auto 64px;
   color:var(--gb-fg); font-family:"Source Sans 3","PingFang SC","Microsoft YaHei",sans-serif; line-height:1.5;
 }
