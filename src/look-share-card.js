@@ -1,15 +1,18 @@
 import {qrcode} from './vendor/qrcode-generator/qrcode.mjs';
 
-import {loadCardFonts,drawCardLettering} from './look-card-lettering.js?v=20aa5c357c9e';
+import {loadCardFonts,drawCardLettering} from './look-card-lettering.js?v=b28c307a83a7';
 
 const W = 670, H = 936, exportScale = 3;
 const slope = 32 * Math.PI / 180;
 const axisX = Math.cos(slope), axisY = Math.sin(slope);
 const templates = new Map();
 const finishes = {
-  arceus: {height:718, center:459, travel:1, shine:1, band:152},
-  glaceon: {height:690, center:454, travel:.85, shine:.84, band:118},
-  mew: {height:609, center:459, travel:.78, shine:.88, band:168}
+  arceus: {height:718, center:459, travel:1, shine:1, band:152, rimGlint:[18,323]},
+  glaceon: {height:690, center:454, travel:.85, shine:.84, band:118, rimGlint:[W-18,540]},
+  mew: {height:609, center:459, travel:.78, shine:.88, band:168, rimGlint:[6,609]},
+  gholdengo: {height:646, center:462, travel:.91, shine:.87, band:131, rimGlint:[13,420]},
+  sylveon: {height:650, center:449, travel:.81, shine:.79, band:144, rimGlint:[W-5,550]},
+  chiyu: {height:608, center:470, travel:.70, shine:.77, band:109, rimGlint:[W-12,650]}
 };
 
 function surface(width, height) {
@@ -31,7 +34,11 @@ function template(style) {
     const dir = style === 'arceus' ? '' : style + '/';
     const task = Promise.all(['foil',style==='mew'?'rim-en':'rim'].map(name =>
       loadImage(new URL('./assets/look-card/' + dir + name + '.webp', import.meta.url).href)
-    )).then(([foil,rim]) => [foil, prepareRim(rim)]);
+    )).then(([foil,rim]) => ({
+      foil,
+      drawRim:style==='arceus' ? prepareRim(rim) : ctx=>ctx.drawImage(rim,0,0,W,H),
+      drawFlow:style==='arceus' ? null : prepareRimFlow(rim,style)
+    }));
     templates.set(style, task);
     task.catch(() => templates.delete(style));
   }
@@ -215,6 +222,47 @@ function prepareRim(image) {
   };
 }
 
+// Rotate a soft spectrum around the photographed rim. Its own alpha clips the
+// light to the metal, including the very thin edge of the English Mew frame.
+function prepareRimFlow(image,style) {
+  const mask=surface(W,H);
+  mask.getContext('2d').drawImage(image,0,0,W,H);
+  const wheel=surface(256,256), paint=wheel.getContext('2d');
+  const finishes={
+    glaceon:['#53ceffce','#bd99ff94','#dcffffe8',.33],
+    mew:['#79ceffda','#f36addc9','#ffe0ffe8',-.39],
+    gholdengo:['#ffce4de3','#ff8ec2ba','#fff3b3f2',.38],
+    sylveon:['#6cddffe0','#ff86cfd9','#fff1ffe8',-.34],
+    chiyu:['#f0914ad1','#cb6686b5','#ffdc79eb',.26]
+  };
+  const [cool,warm,peak,speed]=finishes[style];
+  const spectrum=paint.createConicGradient(-Math.PI/2,128,128);
+  for (const [at,color] of [
+    [0,'transparent'],[.075,'transparent'],[.14,cool],[.17,peak],[.205,warm],[.29,'transparent'],
+    [.46,'transparent'],[.54,warm],[.605,cool],[.67,'transparent'],
+    [.77,'transparent'],[.825,cool],[.85,peak],[.89,warm],[.96,'transparent'],[1,'transparent']
+  ]) spectrum.addColorStop(at,color);
+  paint.fillStyle=spectrum;
+  paint.fillRect(0,0,wheel.width,wheel.height);
+  const layer=surface(W,H), light=layer.getContext('2d');
+  const radius=Math.ceil(Math.hypot(W,H)/2);
+  return (target,tiltX,tiltY,time)=>{
+    const angle=time*speed+tiltX*1.1+tiltY*.65;
+    light.clearRect(0,0,W,H);
+    light.save();
+    light.translate(W/2,H/2);light.rotate(angle);
+    light.drawImage(wheel,-radius,-radius,radius*2,radius*2);
+    light.restore();
+    light.globalCompositeOperation='destination-in';
+    light.drawImage(mask,0,0);
+    light.globalCompositeOperation='source-over';
+    target.save();
+    target.globalCompositeOperation='screen';
+    target.drawImage(layer,0,0,W,H);
+    target.restore();
+  };
+}
+
 function reflection(ctx, centerX, centerY, radius) {
   const dx=axisX*radius, dy=axisY*radius;
   const band=ctx.createLinearGradient(centerX-dx,centerY-dy,centerX+dx,centerY+dy);
@@ -262,7 +310,7 @@ function bloom(source, small, intermediate) {
 export async function createShareCard({image,url,style="arceus",species="squid"}) {
   if (!Object.hasOwn(finishes,style)) style='arceus';
   const finish=finishes[style];
-  const [[foil,drawRim],subject]=await Promise.all([template(style),cutout(image),loadCardFonts()]);
+  const [{foil,drawRim,drawFlow},subject]=await Promise.all([template(style),cutout(image),loadCardFonts()]);
   const scale=Math.min(550/subject.width,finish.height/subject.height);
   const width=subject.width*scale,height=subject.height*scale;
   // Wide poses leave more space below the feet. Settle them a little further down.
@@ -274,18 +322,10 @@ export async function createShareCard({image,url,style="arceus",species="squid"}
   const emission=surface(W,H),light=emission.getContext('2d');
   const glow=surface(Math.ceil(W/4),Math.ceil(H/4)), scratch=surface(glow.width,glow.height);
   const wideGlow=surface(Math.ceil(W/11),Math.ceil(H/11)), wideScratch=surface(wideGlow.width,wideGlow.height);
-  const sealTop=style==='mew'?108:96;
+  const sealTop=(style==='mew'||style==='sylveon')?108:96;
   let seal=createSeal(url,sealTop);
   let base, lastX, lastY;
-  function drawBase(canvas,tiltX,tiltY) {
-    const ctx=canvas.getContext('2d');
-    ctx.save();ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);
-    ctx.clearRect(0,0,W,H);
-    ctx.beginPath();ctx.roundRect(0,0,W,H,27);ctx.clip();
-    ctx.drawImage(foil,(W-backgroundWidth)/2-tiltX*44*finish.travel,(H-backgroundHeight)/2-tiltY*48*finish.travel,
-      backgroundWidth,backgroundHeight);
-    const x=pose.x+tiltX*1.5,y=pose.y+tiltY;
-    drawPortrait(ctx,subject,x,y,width,height);
+  function drawPortraitFoil(ctx,x,y,tiltX,tiltY,strength) {
     const cx=W*(.40+tiltX*.70+tiltY*.24), cy=H*.45;
     const radius=finish.band;
     const band=reflection(light,cx,cy,radius);
@@ -300,51 +340,72 @@ export async function createShareCard({image,url,style="arceus",species="squid"}
       if (distance>=radius*.65) continue;
       const power=(1-distance/(radius*.65))**2;
       light.globalAlpha=power;
-      const size=22+42*power;
+      const size=18+34*power;
       light.drawImage(sprite,sx-size/2,sy-size/2,size,size);
     }
     light.globalAlpha=1;
     bloom(emission,glow,scratch);
     bloom(glow,wideGlow,wideScratch);
     ctx.save();ctx.globalCompositeOperation='screen';
-    ctx.globalAlpha=.55*finish.shine;ctx.drawImage(wideGlow,0,0,W,H);
-    ctx.globalAlpha=.93*finish.shine;ctx.drawImage(emission,0,0);
-    ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.72*finish.shine;ctx.drawImage(glow,0,0,W,H);
+    ctx.globalAlpha=.55*strength;ctx.drawImage(wideGlow,0,0,W,H);
+    ctx.globalAlpha=.93*strength;ctx.drawImage(emission,0,0);
+    ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.72*strength;ctx.drawImage(glow,0,0,W,H);
     ctx.restore();
+  }
+  function drawBase(canvas,tiltX,tiltY,portraitLight) {
+    const ctx=canvas.getContext('2d');
+    ctx.save();ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);
+    ctx.clearRect(0,0,W,H);
+    ctx.beginPath();ctx.roundRect(0,0,W,H,27);ctx.clip();
+    ctx.drawImage(foil,(W-backgroundWidth)/2-tiltX*44*finish.travel,(H-backgroundHeight)/2-tiltY*48*finish.travel,
+      backgroundWidth,backgroundHeight);
+    const x=pose.x+tiltX*1.5,y=pose.y+tiltY;
+    drawPortrait(ctx,subject,x,y,width,height);
+    if (portraitLight > 0) drawPortraitFoil(ctx,x,y,tiltX,tiltY,portraitLight*finish.shine);
     drawCardLettering(ctx,style,species);
-    if(style!=='arceus' && (tiltX||tiltY)){
-      drawRim(ctx,0,0);
-      ctx.globalAlpha=.22;
-    }
     drawRim(ctx,tiltX,tiltY);
     ctx.restore();
   }
 
   function draw(canvas,{showQR=true,tiltX=0,tiltY=0,time=0}={},cacheBase=true) {
     const ctx=canvas.getContext('2d');
+    // In a front-on view the glint sits on the rim. Ease the portrait foil in as the card tilts.
+    const tilt=Math.min(1,Math.hypot(tiltX,tiltY)/.45);
+    const portraitLight=tilt*tilt*(3-2*tilt);
     if (cacheBase) {
       const resized=!base || base.width!==canvas.width || base.height!==canvas.height;
       if (resized) base=surface(canvas.width,canvas.height);
       if (resized || tiltX!==lastX || tiltY!==lastY) {
-        drawBase(base,tiltX,tiltY);
+        drawBase(base,tiltX,tiltY,portraitLight);
         lastX=tiltX;lastY=tiltY;
       }
       ctx.clearRect(0,0,canvas.width,canvas.height);
       ctx.drawImage(base,0,0);
     } else {
-      drawBase(canvas,tiltX,tiltY);
+      drawBase(canvas,tiltX,tiltY,portraitLight);
     }
     ctx.save();
     ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);
+    if (drawFlow) {
+      ctx.beginPath();ctx.roundRect(0,0,W,H,27);ctx.clip();
+      drawFlow(ctx,tiltX,tiltY,time);
+    }
     ctx.globalCompositeOperation='screen';
+    if (portraitLight < 1) {
+      const [x,y]=finish.rimGlint;
+      const pulse=(1+Math.cos(time*1.8))/2;
+      const size=18+9*pulse;
+      ctx.globalAlpha=(1-portraitLight)*(.16+.46*pulse);
+      ctx.drawImage(sprite,x-size/2,y-size/2,size,size);
+    }
     for (const [i,point] of relief.stars.entries()) {
       const px=pose.x+tiltX*1.5+point.x, py=pose.y+tiltY+point.y;
       if (py<80 || py>H*.84) continue;
-      const phase=time*(1.7+.16*(i%4))+i*2.39996;
+      const phase=time*(2.05+.19*(i%4))+i*2.39996;
       const pulse=((1+Math.cos(phase))/2)**7;
-      if (pulse<.035) continue;
-      const size=22+(i%3===0?55:40)*pulse;
-      ctx.globalAlpha=.88*pulse;
+      if (pulse*portraitLight<.035) continue;
+      const size=18+(i%3===0?44:32)*pulse;
+      ctx.globalAlpha=.88*pulse*portraitLight;
       ctx.drawImage(sprite,px-size/2,py-size/2,size,size);
     }
     ctx.restore();

@@ -1,6 +1,8 @@
 import {sharedLookURL,cardLinkWithQR} from './look-share-data.js?v=89630afd86fc';
 import {lookCode} from './look-code.js?v=08a17fdafa0c';
 
+import {cardStyles} from './look-card-styles.js?v=c2d99cc5dd58';
+
 let shareDialog;
 const preference='ink-share-card-show-qr';
 
@@ -36,8 +38,7 @@ function createDialog() {
       <canvas width="670" height="936" role="img" aria-label="穿搭闪卡" hidden></canvas>
     </div>
     <label class="look-card-style">卡面<select aria-label="卡面">
-      <option value="arceus">Arceus</option><option value="glaceon">Glaceon</option>
-      <option value="mew">Mew VMAX</option>
+      ${Object.entries(cardStyles).map(([key,{name}])=>`<option value="${key}">${name}</option>`).join('')}
     </select></label>
     <div class="look-card-qr"><label for="look-card-qr-switch">显示分享二维码</label>
       <button type="button" data-generate hidden>生成分享码</button>
@@ -68,8 +69,7 @@ export async function openLookShare(look,image,{initialQR,initialStyle,onTry,onI
   let model, url, frame=0, x=0, y=0;
   let shortURL, portraitTask, revision=0, waitingForCode=true;
   const picker=dialog.querySelector('.look-card-style select');
-  const styles={arceus:'',glaceon:'G',mew:'M'};
-  picker.value=Object.hasOwn(styles,initialStyle)?initialStyle:'arceus';
+  picker.value=Object.hasOwn(cardStyles,initialStyle)?initialStyle:'arceus';
   let drag=null;
   let committedX=0,committedY=0,committedTime=0,loading=false;
   let idleTimer=0,lastPaint;
@@ -121,7 +121,7 @@ export async function openLookShare(look,image,{initialQR,initialStyle,onTry,onI
     resetAngle();
   }
   function links() {
-    const style=styles[picker.value];
+    const style=cardStyles[picker.value].code;
     if(shortURL){
       const short=shortURL+(style?'/'+style:'');
       return {qr:short.toUpperCase(),copy:short+(toggle.checked?'':'?qr=0')};
@@ -157,13 +157,16 @@ export async function openLookShare(look,image,{initialQR,initialStyle,onTry,onI
     loading=true;save.disabled=true;copy.disabled=true;
     status.textContent='正在生成分享卡…';
     try {
-      const [{createShareCard},portrait]=await Promise.all([import('./look-share-card.js?v=e8734a839085'),portraitTask??=Promise.resolve().then(image).catch(error=>{portraitTask=null;throw error;})]);
+      const [{createShareCard},portrait]=await Promise.all([import('./look-share-card.js?v=fbdfb78a009f'),portraitTask??=Promise.resolve().then(image).catch(error=>{portraitTask=null;throw error;})]);
       if(!active())return;
       const next=await createShareCard({image:portrait,url:links().qr,style:picker.value,species:look.state.species});
       if(!active())return;
       if(request!==revision)return;
       next.setShareURL(links().qr);
-      model=next;schedule();
+      model=next;
+      x=y=committedX=committedY=committedTime=0;
+      lastPaint=undefined;
+      schedule();
       canvas.hidden=false;save.disabled=waitingForCode;toggle.disabled=generate.disabled=false;
       status.textContent='';
     }catch{

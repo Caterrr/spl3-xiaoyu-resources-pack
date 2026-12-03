@@ -5,7 +5,9 @@ import {createLookPreview} from './look-preview.js?v=daf820f2f139';
 import {existingLook,saveNewLook,editorURL} from './look-library.js?v=55ceb3e154b1';
 
 import {tokenForLookCode} from './look-code.js?v=08a17fdafa0c';
-import {openLookShare} from './look-share-ui.js?v=7bcef914bb54';
+import {openLookShare} from './look-share-ui.js?v=8ab0a52f4c0a';
+
+import {styleFromCode} from './look-card-styles.js?v=c2d99cc5dd58';
 
 const stage = document.querySelector('.looks-stage');
 const status = document.querySelector('.shared-look-status');
@@ -78,7 +80,7 @@ async function openSharedLook() {
       throw Error('Look preview unavailable');
     }
     return preview.capture();
-  },{initialStyle:({G:'glaceon',M:'mew'})[new URL(location.href).searchParams.get('skin')],initialQR:mode==='0'?false:mode==='1'?true:undefined,onTry:()=>tryOn.click(),onImport:importOutfit,isImported:()=>Boolean(existingLook(record))});
+  },{initialStyle:styleFromCode(new URL(location.href).searchParams.get('skin')),initialQR:mode==='0'?false:mode==='1'?true:undefined,onTry:()=>tryOn.click(),onImport:importOutfit,isImported:()=>Boolean(existingLook(record))});
   document.querySelector('.shared-look-open-card').onclick=showCard;
   if(mode==='1'||mode==='0')showCard();
   window.addEventListener('pagehide',event=>{if(!event.persisted)preview.stop();},{once:true});

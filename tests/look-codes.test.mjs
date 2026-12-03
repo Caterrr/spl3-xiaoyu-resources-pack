@@ -58,7 +58,7 @@ test('lookups are read-only and concurrent registrations reuse one immutable car
     assert.deepEqual(await decodeSharedLook(fragment.get('look')),look);
     assert.equal(fragment.get('card'),qr);
   }
-  for(const skin of ['', 'G', 'M']){
+  for(const skin of ['', 'G', 'M', 'D', 'S', 'C']){
     const suffix=skin?'/'+skin:'';
     const qr=qrcode(0,'L');
     qr.addData('HTTPS://IKAQR.PAGES.DEV/'+code+suffix,'Alphanumeric');
@@ -73,6 +73,7 @@ test('lookups are read-only and concurrent registrations reuse one immutable car
       assert.equal(new URLSearchParams(destination.hash.slice(1)).get('card'),visible);
     }
   }
+  assert.equal((await request('/'+code+'/Z')).status,404);
   assert.equal((await request('/ABCDEF000000/missing')).status,404);
   assert.equal((await request('/api/codes',{method:'POST',body:token})).status,403);
   assert.equal((await register('https://example.com')).status,400);

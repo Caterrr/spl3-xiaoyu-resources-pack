@@ -11,6 +11,18 @@ const editions = {
   mew: {
     foil:'Vortex Foil', accent:'#ff9fdf', evolution:'VMAX', moves:['Inkjet','Splashdown'],
     descriptions:['Take flight on twin jets of ink.','Land with a burst of ink.']
+  },
+  gholdengo: {
+    foil:'Coin Foil', accent:'#ffdc68', evolution:'', moves:['Golden Egg','Egg Throw'],
+    descriptions:['Collect a Golden Egg for your crew.','Send it flying toward the basket.'], firstY:600
+  },
+  sylveon: {
+    foil:'Ribbon Foil', accent:'#ffacce', evolution:'VMAX', moves:['Squid Roll','Wave Breaker'],
+    descriptions:['Twist through the ink.','Send three waves across the floor.'], firstY:633
+  },
+  chiyu: {
+    foil:'Ember Foil', accent:'#ffd38a', evolution:'ex', moves:['Ink Storm','Firefin Splash'],
+    descriptions:['Call down a drifting cloud of ink.','Burst through the golden light.'], firstY:648
   }
 };
 
@@ -25,7 +37,7 @@ export function loadCardFonts() {
 }
 
 export function drawCardLettering(ctx,style,species) {
-  const {foil,accent,evolution,moves,descriptions}=editions[style];
+  const {foil,accent,evolution,moves,descriptions,firstY=style==='mew'?633:599}=editions[style];
   const dark='#171525';
   const title=species==='octopus'?'OCTOPUS':'SQUID';
   ctx.save();
@@ -44,7 +56,7 @@ export function drawCardLettering(ctx,style,species) {
     ctx.fillStyle=fill;ctx.fill();
   }
   // The title and suffix follow the English ex / VMAX header proportions.
-  const left=style==='mew'?49:39;
+  const left=evolution==='VMAX'?49:39;
   const titleWidth=letters(title,left,87,59,'Splatoon1','#fff',dark,7);
   letters(evolution,left+titleWidth+8,85,evolution==='ex'?33:29,'Splatoon2',accent,dark,5);
   letters('INK',527,65,20,'Splatoon2','#fff',dark,3.5);
@@ -52,7 +64,6 @@ export function drawCardLettering(ctx,style,species) {
     strip(566+i*20,42,21,25,dark);
     strip(570+i*20,46,13,17,accent);
   }
-  const firstY=style==='mew'?633:599;
   [firstY,firstY+109].forEach((y,i)=>{
     strip(40,y-16,26,19,accent);
     strip(45,y-13,15,12,dark);
