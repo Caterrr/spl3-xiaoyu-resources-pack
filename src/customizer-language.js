@@ -1,7 +1,7 @@
 import weaponNamesZh from './weapon-display-names.js?v=64ab2533d74d';
 import {weaponNames, splatoonGear, raidersGear} from './customizer-names-en.js?v=7ea76c11ccc1';
-import japaneseStrings from './customizer-language-ja.js?v=efa8767f1f69';
-import koreanStrings from './customizer-language-ko.js?v=6af2014d6cf2';
+import japaneseStrings from './customizer-language-ja.js?v=537cee2dca8a';
+import koreanStrings from './customizer-language-ko.js?v=e8d0513f56c8';
 
 const strings = Object.fromEntries(`
 奇迹鱿鱿|Inkling Customizer
@@ -840,8 +840,8 @@ Big Run 预告|Big Run Teaser
 查看闪卡|View foil card
 显示分享二维码|Show share QR code
 穿搭闪卡|Outfit foil card
-生成分享码|Generate share code
-生成分享码失败，请重试。|Couldn’t generate a share code. Try again.
+正在生成二维码…|Generating QR code…
+二维码生成失败，请重新打开开关。|Could not generate the QR code. Turn the switch back on to retry.
 生成次数过多，请稍后再试。|Too many new codes. Try again later.
 保存分享卡|Save share card
 长按图片，保存到相册。|Touch and hold the image, then choose Save to Photos.

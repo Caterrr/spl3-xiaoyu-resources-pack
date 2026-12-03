@@ -1,6 +1,6 @@
-import {bindColorInput, inkChanged, mountHairGradient} from './hair-gradient-control.js?v=0b77ebac1e0c';
-import {mountHeadgearControls} from './customizer-headgear-controls.js?v=a1d6273286e2';
-import {catalogEnglish, interfaceText} from './customizer-language.js?v=0eb6dddb3ada';
+import {bindColorInput, inkChanged, mountHairGradient} from './hair-gradient-control.js?v=fec952f44c43';
+import {mountHeadgearControls} from './customizer-headgear-controls.js?v=6fbe8f523727';
+import {catalogEnglish, interfaceText} from './customizer-language.js?v=0373200b3d3b';
 import {compatibleWeapon, createWeaponMount, setupWeaponPicker} from './pose-weapons.js?v=66aaeffd07e1';
 import {loadingFailure} from './loading-failure.js?v=69a02a24ac31';
 import {capturePng, setupExportDialog} from './customizer-png.js?v=39fec9bfe480';
@@ -10,7 +10,7 @@ import {setupPosePanel} from './customizer-pose-menu.js?v=ff57c3cbed75';
 import {savedLooks} from './account.js?v=1e2a4621f8bd';
 import {takeSharedLook} from './look-share-data.js?v=89630afd86fc';
 import {lookAction} from './look-state.js?v=8d1e143a7064';
-import {mountSavedLooks} from './saved-looks.js?v=de453e2a05a1';
+import {mountSavedLooks} from './saved-looks.js?v=845c8b827b7c';
 const gameKey=new URLSearchParams(location.search).get('game')==='spl3'?'spl3':'raiders';
 const gameName=gameKey==='spl3'?'喷3':'涂击队';
 const profiles={raiders:{catalog:'./catalog/raiders/customizer.json?v=afa33936a92f',core:'./customizer-core.js?v=a71dcf08b5b7'},spl3:{catalog:'./catalog/spl3/customizer.json?v=c662621acc70',core:'./customizer-spl3-core.js?v=575ff5cb9fa3'}};

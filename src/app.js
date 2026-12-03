@@ -1,5 +1,5 @@
 import {frameWeaponPoster} from './weapon-poster.js?v=4a9077c8a383';
-import {bindCatalogLabel} from './customizer-language.js?v=0eb6dddb3ada';
+import {bindCatalogLabel} from './customizer-language.js?v=0373200b3d3b';
 import {loadingFailure} from './loading-failure.js?v=69a02a24ac31';
 const resourceBase=document.querySelector('meta[name=resource-base]')?.content||'';
 const resourceUrl=path=>new URL(path,resourceBase||location.href).href;

@@ -5,7 +5,7 @@ import {createLookPreview} from './look-preview.js?v=daf820f2f139';
 import {existingLook,saveNewLook,editorURL} from './look-library.js?v=ebd05beb2b03';
 
 import {tokenForLookCode} from './look-code.js?v=08a17fdafa0c';
-import {openLookShare} from './look-share-ui.js?v=ca6e27330520';
+import {openLookShare} from './look-share-ui.js?v=9d8164cb384f';
 
 import {styleFromCode} from './look-card-styles.js?v=a247a080cf26';
 

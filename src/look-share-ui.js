@@ -41,15 +41,15 @@ function createDialog() {
       ${Object.entries(cardStyles).map(([key,{name}])=>`<option value="${key}">${name}</option>`).join('')}
     </select></label>
     <div class="look-card-qr"><label for="look-card-qr-switch">显示分享二维码</label>
-      <button type="button" data-generate hidden>生成分享码</button>
-      <input id="look-card-qr-switch" type="checkbox" role="switch" checked></div>
+      <input id="look-card-qr-switch" type="checkbox" role="switch" aria-describedby="look-card-qr-status" checked></div>
+    <p id="look-card-qr-status" role="status"></p>
     <div class="look-share-options">
       <button type="button" data-import-look hidden>添加到收藏</button>
       <button type="button" data-copy>复制搭配链接</button>
       <button type="button" data-card>保存卡片图片</button>
     </div>
     <input type="url" readonly hidden aria-label="搭配链接">
-    <p role="status"></p>`;
+    <p role="status" data-share-status></p>`;
   document.body.append(dialog);
   return dialog;
 }
@@ -59,15 +59,14 @@ export async function openLookShare(look,image,{initialQR,initialStyle,onTry,onI
   if(dialog.open) return;
   const copy=dialog.querySelector('[data-copy]'),save=dialog.querySelector('[data-card]');
   const importButton=dialog.querySelector('[data-import-look]');
-  const status=dialog.querySelector('[role=status]'),fallback=dialog.querySelector('input[type=url]');
+  const status=dialog.querySelector('[data-share-status]'),fallback=dialog.querySelector('input[type=url]');
   const toggle=dialog.querySelector('input[type=checkbox]');
-  const qrLabel=dialog.querySelector('.look-card-qr label');
-  const generate=dialog.querySelector('[data-generate]');
+  const qrStatus=dialog.querySelector('#look-card-qr-status');
   const stage=dialog.querySelector('.look-card-stage'),canvas=stage.querySelector('canvas');
   const session=new AbortController(),{signal}=session;
   const active=()=>dialog.open&&!signal.aborted;
   let model, url, frame=0, x=0, y=0;
-  let shortURL, portraitTask, revision=0, waitingForCode=true;
+  let shortURL, codeTask, portraitTask, revision=0, saving=false;
   const picker=dialog.querySelector('.look-card-style select');
   picker.value=Object.hasOwn(cardStyles,initialStyle)?initialStyle:'arceus';
   let drag=null;
@@ -135,26 +134,35 @@ export async function openLookShare(look,image,{initialQR,initialStyle,onTry,onI
     fallback.value=next.copy;
     model?.setShareURL(next.qr);
   }
-  function applyCode(value) {
-    shortURL=value;
-    toggle.hidden=false;
-    qrLabel.textContent='显示分享二维码';
-    generate.hidden=true;
+  function syncSave() {
+    save.disabled=loading||saving||Boolean(model&&toggle.checked&&!shortURL);
+  }
+  function syncQR() {
     updateLink();
     schedule();
+    syncSave();
   }
-  async function findCode() {
-    let value;
-    try{value=await lookCode(look);}catch{}
-    if(!active())return;
-    waitingForCode=false;
-    if(value)applyCode(value);
-    else generate.hidden=false;
-    if(model&&!loading)save.disabled=false;
+  function applyCode(value) {
+    if(!active()||!value)return;
+    shortURL=value;
+    if(toggle.checked)qrStatus.textContent='';
+    syncQR();
+  }
+  function updateQRCode() {
+    const needsCode=toggle.checked&&!shortURL;
+    qrStatus.textContent=needsCode?'正在生成二维码…':'';
+    syncQR();
+    if(!needsCode||codeTask)return;
+    codeTask=lookCode(look,{create:true}).then(applyCode).catch(error=>{
+      if(!active()||!toggle.checked||shortURL)return;
+      toggle.checked=false;
+      qrStatus.textContent=error.status===429?'生成次数过多，请稍后再试。':'二维码生成失败，请重新打开开关。';
+      syncQR();
+    }).finally(()=>{codeTask=undefined;});
   }
   async function loadCard(){
     const request=++revision;
-    loading=true;save.disabled=true;copy.disabled=true;
+    loading=true;syncSave();copy.disabled=true;
     status.textContent='正在生成分享卡…';
     try {
       const [{createShareCard},portrait]=await Promise.all([import('./look-share-card.js?v=c1ed4cb8a807'),portraitTask??=Promise.resolve().then(image).catch(error=>{portraitTask=null;throw error;})]);
@@ -167,16 +175,15 @@ export async function openLookShare(look,image,{initialQR,initialStyle,onTry,onI
       x=y=committedX=committedY=committedTime=0;
       lastPaint=undefined;
       schedule();
-      canvas.hidden=false;save.disabled=waitingForCode;toggle.disabled=generate.disabled=false;
+      canvas.hidden=false;
       status.textContent='';
     }catch{
       if(active() && request===revision){
         canvas.hidden=true;model=undefined;
         status.textContent='分享卡生成失败，请重试。';
         save.textContent='重试';
-        save.disabled=false;
       }
-    }finally{if(active()&&request===revision){loading=false;copy.disabled=false;}}
+    }finally{if(active()&&request===revision){loading=false;syncSave();copy.disabled=false;}}
   }
 
   try{ toggle.checked=initialQR ?? (localStorage.getItem(preference)!=='off'); }catch{toggle.checked=initialQR??true;}
@@ -198,10 +205,8 @@ export async function openLookShare(look,image,{initialQR,initialStyle,onTry,onI
     try{onImport();refreshImport();}
     catch{status.textContent='搭配保存失败，请检查浏览器的存储设置。';}
   });
-  toggle.hidden=true;
-  qrLabel.textContent='分享二维码';
+  qrStatus.textContent='';
   toggle.disabled=copy.disabled=save.disabled=true;
-  generate.hidden=true;generate.disabled=true;
   save.textContent='保存卡片图片';status.textContent='正在生成分享卡…';
   fallback.hidden=canvas.hidden=true;fallback.value='';canvas.style.transform='';
   dialog.addEventListener('close',()=>{
@@ -224,21 +229,7 @@ export async function openLookShare(look,image,{initialQR,initialStyle,onTry,onI
   listen(picker,'change',()=>{if(url){updateLink();loadCard();}});
   listen(toggle,'change',()=>{
     if(!onTry)try{localStorage.setItem(preference,toggle.checked?'on':'off');}catch{}
-    updateLink();
-    status.textContent='';
-    schedule();
-  });
-  listen(generate,'click',async()=>{
-    generate.disabled=save.disabled=copy.disabled=true;
-    status.textContent='';
-    try{
-      const value=await lookCode(look,{create:true});
-      if(!active())return;
-      toggle.checked=true;
-      applyCode(value);
-    }catch(error){
-      if(active())status.textContent=error.status===429?'生成次数过多，请稍后再试。':'生成分享码失败，请重试。';
-    }finally{if(active())generate.disabled=save.disabled=copy.disabled=false;}
+    updateQRCode();
   });
   listen(copy,'click',async()=>{
     if(onTry){dialog.close();onTry();return;}
@@ -252,11 +243,11 @@ export async function openLookShare(look,image,{initialQR,initialStyle,onTry,onI
     }
   });
   listen(save,'click',async()=>{
-    if(loading)return;
+    if(save.disabled)return;
     save.textContent='保存卡片图片';
     if(!model){await loadCard();return;}
     status.textContent='';
-    generate.disabled=save.disabled=true;
+    saving=true;syncSave();
     try{
       const png=await model.png(options());
       if(!active())return;
@@ -283,13 +274,16 @@ export async function openLookShare(look,image,{initialQR,initialStyle,onTry,onI
       setTimeout(()=>URL.revokeObjectURL(href),60000);
     }catch{
       if(active())status.textContent='分享卡生成失败，请重试。';
-    }finally{if(active())generate.disabled=save.disabled=false;}
+    }finally{if(active()){saving=false;syncSave();}}
   });
   dialog.showModal();
   try{
     url=await sharedLookURL(look);
     if(!active())return;
-    updateLink();copy.disabled=false;
-    await Promise.all([loadCard(),findCode()]);
+    const cardTask=loadCard();
+    toggle.disabled=false;
+    updateQRCode();
+    if(!toggle.checked)lookCode(look).then(applyCode).catch(()=>{});
+    await cardTask;
   }catch{if(active())status.textContent='无法分享这套搭配。';}
 }
