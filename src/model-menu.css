@@ -1,4 +1,5 @@
 @font-face{font-family:"Source Sans 3";src:url("./vendor/SourceSans3-Semibold.ttf") format("truetype");font-weight:600;font-display:swap}
+@font-face{font-family:"Archivo Black";src:url("./vendor/fonts/ArchivoBlack-QuestionMark.woff2") format("woff2");font-weight:400;font-display:swap;unicode-range:U+003F}
 .site-header.site-header{position:relative;z-index:40}
 .site-header .header-layout{flex-wrap:nowrap;align-items:center;gap:24px}
 .site-header .category-navigation{flex:1;min-width:0}
@@ -38,7 +39,7 @@
 }
 .site-header .menu-spectrum{display:inline-block;color:#ffb06a}
 .site-header .feature-menu>.game-menu-trigger{min-width:44px;justify-content:center}
-.site-header .feature-mark{font-size:1.65rem;font-weight:700;line-height:1.1}
+.site-header .feature-mark{font-family:"Archivo Black",var(--font-navigation,sans-serif);font-size:1.65rem;font-weight:400;line-height:1.1}
 .site-header .gear-menu-trigger{display:flex;align-items:center;gap:12px;min-height:46px;width:100%;padding:10px 0;border:0;background:none;color:#bbb;font:inherit;font-size:var(--menu-font-size);line-height:1.4;text-align:left;cursor:pointer;transition:color 260ms var(--ease)}
 .site-header .gear-menu-trigger:is(:hover,:focus-visible),.gear-menu[data-active=true]>.gear-menu-trigger,.gear-menu[data-open=true]>.gear-menu-trigger{color:#fff}
 .gear-menu-caret{width:6px;height:6px;border-right:1px solid currentColor;border-bottom:1px solid currentColor;transform:translateY(-2px) rotate(45deg);transition:transform 300ms var(--ease)}

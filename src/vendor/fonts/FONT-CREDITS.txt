@@ -19,3 +19,9 @@ Font selection reference: https://www.zimon.cc/en/
 NHaasGroteskDSPro-65Md (number font, local review)
 Reference: https://2018.sfuitaliadesign.com/
 Font file retained without modification from the rendered reference page.
+
+Archivo Black (question mark subset from Google Fonts)
+Copyright 2017 The Archivo Black Project Authors
+SIL Open Font License, Version 1.1
+See ArchivoBlack-OFL.txt
+Family: https://fonts.google.com/specimen/Archivo+Black
