@@ -1,6 +1,6 @@
 (() => {
   const storageKey = 'ink-site-theme-v1';
-  const presets = ['#ca2c8b', '#555097', '#c7ff35', '#7d3bec', '#ed35f9', '#81feff', '#f6008a'];
+  const presets = ['default', '#ca2c8b', '#555097', '#c7ff35', '#7d3bec', '#ed35f9', '#81feff', '#f6008a'];
   const originalColor = '#ff5d1c';
   const previousPresets = {blue: '#6bc3ff', pink: '#ff88c2', mint: '#64ddb6', violet: '#b7a0ff'};
   const root = document.documentElement;
@@ -93,13 +93,14 @@
     dialog.innerHTML = `
       <header>
         <h2 id="site-theme-title">主题颜色</h2>
-        <div class="theme-actions">
-          <button type="button" class="theme-reset">恢复默认</button>
-          <form method="dialog"><button class="theme-close" aria-label="关闭">×</button></form>
-        </div>
+        <form method="dialog"><button class="theme-close" aria-label="关闭">×</button></form>
       </header>
       <div class="theme-presets" role="group" aria-label="主题预设">
-        ${presets.map(color => `<button type="button" data-preset="${color}" style="--swatch:${color}" aria-label="${color.toUpperCase()}"></button>`).join('')}
+        ${presets.map(preset => {
+          const isDefault = preset === 'default';
+          const color = isDefault ? originalColor : preset;
+          return `<button type="button" data-preset="${preset}" style="--swatch:${color}" aria-label="${isDefault ? '恢复默认' : color.toUpperCase()}"></button>`;
+        }).join('')}
       </div>
       <div class="theme-custom">
         <label for="site-theme-color">自选颜色</label>
@@ -110,7 +111,6 @@
     picker = dialog.querySelector('[type=color]');
     code = dialog.querySelector('.theme-code');
     for (const button of swatches) button.addEventListener('click', () => apply(button.dataset.preset, true));
-    dialog.querySelector('.theme-reset').addEventListener('click', () => apply('default', true));
     picker.addEventListener('input', () => apply(picker.value, true));
     picker.addEventListener('change', () => apply(picker.value, true));
     code.addEventListener('input', () => {

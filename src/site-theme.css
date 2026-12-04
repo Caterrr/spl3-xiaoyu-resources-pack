@@ -21,11 +21,7 @@
   min-width:44px;min-height:44px;padding:0;
   border:0;border-radius:50%;background:#fff1;
 }
-.theme-actions {display:flex;align-items:center;gap:5px}
-.site-theme-dialog .theme-reset {
-  min-height:44px;padding:0 8px;border:0;background:none;color:#cbc7c4;font-size:.85rem;
-}
-.theme-presets {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));justify-items:center;gap:6px}
+.theme-presets {display:grid;grid-template-columns:repeat(8,minmax(0,1fr));justify-items:center;gap:6px}
 .theme-presets button {
   display:grid;place-items:center;width:44px;height:44px;padding:0;
   border:0;border-radius:50%;background:transparent;
@@ -44,4 +40,4 @@
 .theme-custom input[type=color] {width:46px;padding:4px;cursor:pointer}
 .theme-custom .theme-code {width:100px;padding:0 8px;font-family:ui-monospace,monospace;text-align:center}
 
-@media(max-width:405px) { .theme-presets {grid-template-columns:repeat(4,minmax(0,1fr))} }
+@media(max-width:464px) { .theme-presets {grid-template-columns:repeat(4,minmax(0,1fr))} }
