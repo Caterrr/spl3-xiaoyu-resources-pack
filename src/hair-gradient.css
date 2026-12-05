@@ -18,7 +18,7 @@
 }
 #hair-tip {min-width:0;margin:0;padding:0;border:0}
 #hair-tip legend {margin:0 0 9px;padding:0;font-size:14px;font-weight:650;line-height:1.45}
-.hair-gradient input[type=checkbox] {
+.hair-gradient-toggle input[type=checkbox] {
   appearance:none;
   display:grid;
   align-items:center;
@@ -33,25 +33,25 @@
   color:#ddd;
   cursor:pointer;
 }
-.hair-gradient input[type=checkbox]::before {
+.hair-gradient-toggle input[type=checkbox]::before {
   content:"";
   width:14px;
   height:14px;
   border-radius:50%;
   background:currentColor;
 }
-.hair-gradient input[type=checkbox]:checked {
+.hair-gradient-toggle input[type=checkbox]:checked {
   border-color:transparent;
   background:var(--editor-active,var(--accent,#ff6a2e));
   color:#171717;
 }
-.hair-gradient input[type=checkbox]:checked::before {transform:translateX(14px)}
+.hair-gradient-toggle input[type=checkbox]:checked::before {transform:translateX(14px)}
 @media (prefers-reduced-motion:no-preference) {
-  .hair-gradient input[type=checkbox]::before {transition:transform .16s ease}
+  .hair-gradient-toggle input[type=checkbox]::before {transition:transform .16s ease}
 }
 @media (forced-colors:active) {
-  .hair-gradient input[type=checkbox] {appearance:auto}
-  .hair-gradient input[type=checkbox]::before {content:none}
+  .hair-gradient-toggle input[type=checkbox] {appearance:auto}
+  .hair-gradient-toggle input[type=checkbox]::before {content:none}
 }
 
 .hair-gradient-ranges:not([hidden]) {

@@ -1,0 +1,85 @@
+/* Keep the original hit areas and keyboard focus while removing permanent strokes. */
+:where(
+  button, [role=button], [role=switch], input:is([type=button], [type=submit], [type=reset]),
+  a:is(.looks-trigger, .format-option, .gb-avatar-edit, .gb-studio-link),
+  .shared-look-actions a, #weapon-ink summary,
+  .identity-options label span, .portrait-controls fieldset input + span
+) {
+  border-color: transparent !important;
+}
+
+.identity-options input:checked + span {
+  background: #302e2e;
+}
+
+/* The artwork fills the same surface used by the thumbnail button. */
+:is(button.choice-button, .choices button, .weapon-grid button[data-weapon]) {
+  position: relative;
+  border-width: 0;
+  padding: 0;
+  overflow: hidden;
+  background-color: #191919;
+}
+
+:is(.choice-button, .choices button) img {
+  padding: 0;
+  background: transparent;
+}
+
+.weapon-grid button[data-weapon] img {
+  border-radius: 0;
+  background: transparent;
+}
+
+:is(button.choice-button, .choices button, .weapon-grid button[data-weapon])[aria-pressed=true]::before {
+  content: "✓" / "";
+  position: absolute;
+  z-index: 1;
+  inset: 5px 5px auto auto;
+  display: grid;
+  place-items: center;
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  background: var(--site-accent, var(--accent, #ff6a2e));
+  color: var(--site-accent-ink, #171717);
+  font: 700 13px/1 system-ui, sans-serif;
+  pointer-events: none;
+}
+
+.pose-list button[aria-pressed=true] {
+  background-color: #373333;
+}
+
+@media (hover:hover) {
+  :is(.choice-button, .choices button, .weapon-grid button[data-weapon]):hover:not(:disabled) img { filter: brightness(1.08); }
+  .pose-list button:hover:not([aria-pressed=true]):not(:disabled) { background-color: #303030; }
+}
+
+.theme-presets button,
+:where(.swatches button, .ink-swatch) {
+  position: relative;
+}
+
+:is(button.swatch, button.ink-swatch, .theme-presets button)::before {
+  border: 0;
+  outline: none;
+  box-shadow: none;
+}
+
+.swatches button:not(.swatch) { box-shadow: none; }
+
+:is(button.swatch, button.ink-swatch, .theme-presets button, .swatches button)[aria-pressed=true]::after {
+  content: "✓" / "";
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  opacity: 1;
+  border: 0;
+  transform: none;
+  color: #fff;
+  font: 750 16px/1 system-ui, sans-serif;
+  text-shadow: 0 1px 3px #000, 0 0 3px #000;
+  pointer-events: none;
+}

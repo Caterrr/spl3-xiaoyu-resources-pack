@@ -1,7 +1,7 @@
 import weaponNamesZh from './weapon-display-names.js?v=64ab2533d74d';
 import {weaponNames, splatoonGear, raidersGear} from './customizer-names-en.js?v=7ea76c11ccc1';
-import japaneseStrings from './customizer-language-ja.js?v=a05c7cf171c9';
-import koreanStrings from './customizer-language-ko.js?v=6034fff59972';
+import japaneseStrings from './customizer-language-ja.js?v=341399dc13fd';
+import koreanStrings from './customizer-language-ko.js?v=aef6375d6abe';
 
 const strings = Object.fromEntries(`
 奇迹鱿鱿|Inkling Customizer
@@ -82,7 +82,11 @@ PNG 透明底|Transparent PNG
 眉毛|Eyebrows
 眉形|Eyebrows
 发型|Hair
+按武器类型筛选|Filter by weapon type
+全部武器|All weapons
+更新日志|Changelog
 按品牌筛选|Filter by brand
+隐藏耳朵|Hide ears
 全部品牌|All brands
 无品牌|No brand
 战斗鱿鱼|SquidForce

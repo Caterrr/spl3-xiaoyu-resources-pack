@@ -87,4 +87,5 @@
 .headgear-adjustment-value input::-webkit-inner-spin-button {appearance:none}
 .headgear-adjustment-value span {color:#b4b2b0;font-size:.75rem}
 .headgear-adjustment .headgear-adjustment-reset {margin-top:7px}
+.headgear-adjustment .headgear-ear-toggle {display:flex;justify-content:space-between}
 .headgear-adjustment-reset:disabled {opacity:.45;cursor:default}

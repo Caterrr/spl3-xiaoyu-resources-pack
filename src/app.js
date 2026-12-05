@@ -1,6 +1,8 @@
 import {frameWeaponPoster} from './weapon-poster.js?v=4a9077c8a383';
-import {bindCatalogLabel} from './customizer-language.js?v=02ba2ef2940e';
-import {createGearBrandFilter} from './gear-brand-filter.js?v=0c81ed4342d5';
+import {bindCatalogLabel} from './customizer-language.js?v=dc7d0a3e0a8a';
+import {createCatalogFilter} from './catalog-filter.js?v=02862b94c2a1';
+import {weaponType, weaponTypeIcon, weaponTypeLabels} from './weapon-types.js?v=d7cc4ac98aa7';
+import {createGearBrandFilter} from './gear-brand-filter.js?v=464715626e68';
 import {loadingFailure} from './loading-failure.js?v=69a02a24ac31';
 const resourceBase=document.querySelector('meta[name=resource-base]')?.content||'';
 const resourceUrl=path=>new URL(path,resourceBase||location.href).href;
@@ -291,8 +293,11 @@ async function renderSection(){
    }
   }
   if(!data.items.length){status.textContent=game.emptyMessage||'暂无模型';content.append(status);return;}
-  if(game.key==='spl3'&&['headgear','clothes','shoes'].includes(section)){
-   const filter=createGearBrandFilter(()=>drawItems(filter.filter(data.items,section)));
+  const refreshFilter=()=>drawItems(filter.filter(data.items,section));
+  const filter=section==='weapons'?createCatalogFilter({
+   label:'按武器类型筛选',all:'全部武器',labels:weaponTypeLabels,keyFor:weaponType,iconFor:weaponTypeIcon
+  },refreshFilter):game.key==='spl3'&&['headgear','clothes','shoes'].includes(section)?createGearBrandFilter(refreshFilter):null;
+  if(filter){
    gallery.before(filter.select);
    drawItems(filter.filter(data.items,section));
   }else drawItems(data.items);

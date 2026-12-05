@@ -1,5 +1,5 @@
-import {adjustmentModes,defaultAdjustment,readHeadgearAdjustment,saveHeadgearAdjustment} from './customizer-headgear-adjustment.js?v=b1d246f00738';
-import {interfaceText} from './customizer-language.js?v=02ba2ef2940e';
+import {adjustmentModes,defaultAdjustment,hideEarsIndex,readHeadgearAdjustment,saveHeadgearAdjustment} from './customizer-headgear-adjustment.js?v=6d0f40c15ff3';
+import {interfaceText} from './customizer-language.js?v=dc7d0a3e0a8a';
 
 const englishLabels = {
   微调头饰:'Adjust headgear', 调整方式:'Adjustment mode',
@@ -75,13 +75,22 @@ export function mountHeadgearControls(list, style, onChange, onEdit) {
       content.append(row);
     }
   }
+  const earLabel = document.createElement('label');
+  earLabel.className = 'hair-gradient-toggle headgear-ear-toggle';
+  const earText = document.createElement('span');
+  earText.textContent = '隐藏耳朵';
+  const ears = document.createElement('input');
+  ears.type = 'checkbox';
+  ears.setAttribute('role','switch');
+  ears.onchange = () => updateValue(hideEarsIndex, Number(ears.checked));
+  earLabel.append(earText,ears);
   const reset = button('恢复默认位置');
   reset.className = 'headgear-adjustment-reset';
   reset.onclick = () => {
-    onChange('');
+    onChange(saveHeadgearAdjustment(key,[...defaultAdjustment.slice(0,hideEarsIndex),values[hideEarsIndex]]));
     sections[mode].tab.focus({preventScroll:true});
   };
-  panel.append(reset);
+  panel.append(earLabel,reset);
 
   function showMode(index) {
     mode = index;
@@ -123,7 +132,8 @@ export function mountHeadgearControls(list, style, onChange, onEdit) {
       toolbar.hidden = !key;
       values = readHeadgearAdjustment(saved,key);
       rows.forEach(({slider,number},index) => { slider.value = number.value = values[index]; });
-      reset.disabled = !saved;
+      ears.checked = values[hideEarsIndex] === 1;
+      reset.disabled = rows.every((_,index) => values[index] === defaultAdjustment[index]);
     },
   };
 }

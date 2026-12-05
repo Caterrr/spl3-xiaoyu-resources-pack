@@ -1,24 +1,29 @@
 select.site-select {
+  --select-accent: var(--site-accent, var(--accent, #ff6a2e));
+  --caret-start: 45deg;
+  --caret-end: -45deg;
+  --caret-color: currentColor;
   appearance: none;
   min-height: 44px;
   max-width: 100%;
   padding-inline: 0 24px;
   border: 0;
-  border-bottom: 2px solid transparent;
   border-radius: 0;
-  background: linear-gradient(45deg, transparent 45%, currentColor 46% 59%, transparent 60%) right 10px center / 5px 5px no-repeat,
-              linear-gradient(-45deg, transparent 45%, currentColor 46% 59%, transparent 60%) right 5px center / 5px 5px no-repeat;
+  background: linear-gradient(var(--caret-start), transparent 45%, var(--caret-color) 46% 59%, transparent 60%) right 10px center / 5px 5px no-repeat,
+              linear-gradient(var(--caret-end), transparent 45%, var(--caret-color) 46% 59%, transparent 60%) right 5px center / 5px 5px no-repeat,
+              linear-gradient(var(--select-accent), var(--select-accent)) left bottom 2px / 0 2px no-repeat;
   color: #bbb;
   text-align: start;
   cursor: pointer;
-  transition: color 260ms var(--ease, cubic-bezier(.22,1,.36,1)), border-color 260ms var(--ease, cubic-bezier(.22,1,.36,1));
+  transition: color 260ms var(--ease, cubic-bezier(.22,1,.36,1)), background-size 420ms var(--ease, cubic-bezier(.22,1,.36,1));
 }
 
 select.site-select:is(:hover, :focus-visible, [aria-expanded=true]) { color: #fff; }
+select.site-select:is(:focus-visible, [aria-expanded=true], .is-filtered) { background-size: 5px 5px, 5px 5px, 100% 2px; }
 select.site-select[aria-expanded=true] {
-  border-bottom-color: var(--site-accent, var(--accent, #ff6a2e));
-  background-image: linear-gradient(-45deg, transparent 45%, currentColor 46% 59%, transparent 60%),
-                    linear-gradient(45deg, transparent 45%, currentColor 46% 59%, transparent 60%);
+  --caret-start: -45deg;
+  --caret-end: 45deg;
+  --caret-color: var(--select-accent);
 }
 
 .site-select-menu {
@@ -26,13 +31,9 @@ select.site-select[aria-expanded=true] {
   inset: auto;
   box-sizing: border-box;
   margin: 0;
-  padding: 18px 20px 22px;
+  padding: 0;
   border: 0;
-  overflow: auto;
-  overscroll-behavior: contain;
-  scroll-padding-block: 14px;
-  scrollbar-width: thin;
-  scrollbar-color: #555 transparent;
+  overflow: visible;
   background: rgba(8, 8, 8, .58);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
@@ -41,12 +42,24 @@ select.site-select[aria-expanded=true] {
   font-size: 18px;
 }
 
+.site-select-options {
+  position: relative;
+  max-height: inherit;
+  box-sizing: border-box;
+  padding: 18px 20px 22px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: 14px;
+  scrollbar-width: thin;
+  scrollbar-color: #555 transparent;
+}
+
 .site-select-menu button {
   display: flex;
   align-items: center;
   gap: 12px;
   position: relative;
-  width: max-content;
+  width: 100%;
   max-width: 100%;
   min-height: 46px;
   padding: 10px 0;
@@ -57,15 +70,21 @@ select.site-select[aria-expanded=true] {
   line-height: 1.4;
   text-align: start;
   cursor: pointer;
-  transition: color 260ms var(--ease, cubic-bezier(.22,1,.36,1)), transform 440ms var(--ease, cubic-bezier(.22,1,.36,1));
+  transition: color 260ms var(--ease, cubic-bezier(.22,1,.36,1));
 }
 
 .site-select-menu button:disabled { opacity: .5; cursor: default; }
-.site-select-menu button::after {
+.site-select-menu button span {
+  position: relative;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  transition: transform 440ms var(--ease, cubic-bezier(.22,1,.36,1));
+}
+.site-select-menu button span::after {
   content: "";
   position: absolute;
   left: 0;
-  bottom: 6px;
+  bottom: -4px;
   width: 100%;
   height: 1px;
   background: var(--site-accent, var(--accent, #ff6a2e));
@@ -74,16 +93,26 @@ select.site-select[aria-expanded=true] {
   transition: transform 420ms var(--ease, cubic-bezier(.22,1,.36,1));
 }
 .site-select-menu button[aria-selected=true] { color: #fff; }
-.site-select-menu button[aria-selected=true]::after,
-.site-select-menu button:focus-visible::after { transform: scaleX(1); }
-.site-select-menu button:focus-visible { color: #fff; transform: translateX(4px); }
+.site-select-menu button[aria-selected=true] span::after,
+.site-select-menu button:focus-visible span::after { transform: scaleX(1); }
+.site-select-menu button:focus-visible { color: #fff; }
+.site-select-menu button:focus-visible span { transform: translateX(4px); }
 
 @media (hover:hover) and (pointer:fine) {
-  .site-select-menu button:hover:not(:disabled) { color: #fff; transform: translateX(4px); }
-  .site-select-menu button:hover:not(:disabled)::after { transform: scaleX(1); }
+  .site-select-menu:popover-open::before {
+    content: "";
+    position: absolute;
+    inset: auto 0 100%;
+    height: 12px;
+  }
+  .site-select-menu[data-placement=above]:popover-open::before { inset: 100% 0 auto; }
+  .site-select-menu button:hover:not(:disabled) { color: #fff; }
+  .site-select-menu button:hover:not(:disabled) span { transform: translateX(4px); }
+  .site-select-menu button:hover:not(:disabled) span::after { transform: scaleX(1); }
 }
 .site-select-menu img {
   flex: none;
+  margin-inline-start: auto;
   width: 28px;
   height: 28px;
   padding: 2px;
@@ -93,7 +122,8 @@ select.site-select[aria-expanded=true] {
 }
 
 @media (max-width:598px) {
-  .site-select-menu { font-size: 16px; padding: 14px 16px 18px; }
+  .site-select-menu { font-size: 16px; }
+  .site-select-options { padding: 14px 16px 18px; }
 }
 @media (prefers-reduced-motion:no-preference) {
   .site-select-menu:popover-open { animation: site-select-enter 220ms ease; }
@@ -101,6 +131,10 @@ select.site-select[aria-expanded=true] {
     animation: site-select-row 300ms ease both;
     animation-delay: calc(var(--menu-order, 0) * 22ms);
   }
+}
+@media (prefers-reduced-motion:reduce) {
+  select.site-select,.site-select-menu button,.site-select-menu button span,.site-select-menu button span::after { transition: none; }
+  .site-select-menu button:is(:hover,:focus-visible) span { transform: none; }
 }
 @keyframes site-select-enter {
   from { opacity: 0; transform: translateY(-8px); }

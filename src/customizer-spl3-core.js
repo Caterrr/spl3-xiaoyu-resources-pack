@@ -5,7 +5,7 @@ import {GLTFExporter} from './vendor/three/examples/jsm/exporters/GLTFExporter.j
 import {clone} from './vendor/three/examples/jsm/utils/SkeletonUtils.js';
 import {loadAsset,joinAsset,prepareTints,dispose,tint,tintCharacter,setEye,SKIN_PRESETS,BASE_SKIN,normalizeHairTip,normalizeSkinSelection,restoreSkinSave,prepareSkin,setSkinColor} from './customizer-core.js?v=a71dcf08b5b7';
 import {loadHeadgearFit,applyHeadgearFit,mountLibraryHeadgear,hasAlternateHeadgear,standardHeadgearPlacement,alternateHeadgearStyle,headgearPlacementMatrix,applyHeadgearPlacement,createHeadgearAdjustment} from './customizer-spl3-headgear.js?v=1ad62f5d6f0b';
-import {readHeadgearAdjustment,saveHeadgearAdjustment} from './customizer-headgear-adjustment.js?v=b1d246f00738';
+import {defaultAdjustment,hideEarsIndex,readHeadgearAdjustment,saveHeadgearAdjustment} from './customizer-headgear-adjustment.js?v=6d0f40c15ff3';
 import {exportPoseAnimations} from './customizer-spl3-poses.js?v=2cc0602d0e25';
 export {previewPoses,loadPreviewPose,setPreviewPose} from './customizer-spl3-poses.js?v=2cc0602d0e25';
 import libraryHeadgear from './customizer-spl3-extra-headgear.js?v=09aa8609ea99';
@@ -126,8 +126,11 @@ export async function assemble(catalog,input){
     const hairMaps=hairGradientMaps(assets.hair.scene);
     const rig=rigOf(assets.body.scene),roles={};assets.body.scene.traverse(o=>{if(o.userData.role)roles[o.userData.role]=o;});
     if(!roles.body||!roles.eye||!roles.face||!roles.faceNoEars)throw Error('角色部件不完整');
-    const hideEars=style?.hideEars??headRule.hideEars;
-    roles.face.visible=!hideEars;roles.faceNoEars.visible=!!hideEars;
+    const hideEarsByDefault=style?.hideEars??headRule.hideEars;
+    function showEars(hidden) {
+      roles.face.visible=!hidden;roles.faceNoEars.visible=!!hidden;
+    }
+    showEars(hideEarsByDefault);
     // Keep the existing web fitting for combinations adjusted for intact hairstyles.
     const nativePlacement=entries.headgear&&!fit.value
       ? (style?.placement ?? standardHeadgearPlacement(entries.headgear,entries.hair))
@@ -161,11 +164,16 @@ export async function assemble(catalog,input){
     const tints=await prepareTints(character,inkMasks,hairMaps);tintCharacter(tints,state);character.updateMatrixWorld(true);
     const adjustmentKey=headgearAdjustmentKey(catalog,state);
     const applyAdjustment=adjustmentKey&&createHeadgearAdjustment(headgearMeshes,mountedHeadgear);
-    let currentAdjustment='';
+    let currentAdjustment=defaultAdjustment;
     const adjustHeadgear=saved=>{
-      if(!applyAdjustment||saved===currentAdjustment)return;
-      applyAdjustment(saved ? readHeadgearAdjustment(saved,adjustmentKey) : null);
-      currentAdjustment=saved;
+      if(!adjustmentKey)return;
+      const values=readHeadgearAdjustment(saved,adjustmentKey);
+      const offsets=values.slice(0,hideEarsIndex);
+      if(applyAdjustment&&offsets.some((value,index)=>value!==currentAdjustment[index])){
+        applyAdjustment(offsets.some((value,index)=>value!==defaultAdjustment[index]) ? offsets : null);
+      }
+      showEars(hideEarsByDefault||values[hideEarsIndex]===1);
+      currentAdjustment=values;
       character.updateMatrixWorld(true);
     };
     adjustHeadgear(state.headgearAdjustment);

@@ -1,7 +1,7 @@
 import {syncLooks} from './account.js?v=1e2a4621f8bd';
 import {decodeSharedLook,stageSharedLook} from './look-share-data.js?v=89630afd86fc';
-import {loadProfile} from './look-profiles.js?v=67129ef5b250';
-import {createLookPreview} from './look-preview.js?v=b3f1e9b471b5';
+import {loadProfile} from './look-profiles.js?v=b306cfcef1b5';
+import {createLookPreview} from './look-preview.js?v=b64b36a61142';
 import {existingLook,saveNewLook,editorURL} from './look-library.js?v=ebd05beb2b03';
 
 import {tokenForLookCode} from './look-code.js?v=08a17fdafa0c';

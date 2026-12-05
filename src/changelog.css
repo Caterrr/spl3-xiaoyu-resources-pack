@@ -1,0 +1,4 @@
+.changelog-stream h2 { margin: 0 0 10px; font-size: 1rem; }
+#ink-guestbook .changelog-stream time { color: var(--gb-fg); font-size: inherit; font-variant-numeric: tabular-nums; }
+.changelog-stream ul { margin: 0; padding-inline-start: 1.2em; line-height: 1.6; }
+.changelog-stream li + li { margin-top: 6px; }

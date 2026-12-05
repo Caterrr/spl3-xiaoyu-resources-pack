@@ -42,8 +42,10 @@
     const section = customizerPage ? 'customizer' : params.get('section') || 'weapons';
     for (const control of controls) {
       if (control.menu.classList.contains('feature-menu')) {
-        for (const link of control.items.filter(item => item.hasAttribute('data-editor-game'))) {
-          if (customizerPage && link.dataset.editorGame === gameKey) link.setAttribute('aria-current', 'page');
+        for (const link of control.items.filter(item => item.matches('[data-editor-game], [data-updates-link]'))) {
+          const current = link.hasAttribute('data-updates-link') ? location.pathname.endsWith('/changelog.html')
+            : customizerPage && link.dataset.editorGame === gameKey;
+          if (current) link.setAttribute('aria-current', 'page');
           else link.removeAttribute('aria-current');
         }
         control.menu.dataset.active = String(control.items.some(link => link.getAttribute('aria-current') === 'page'));
@@ -69,7 +71,25 @@
     const {menu, trigger, panel, items, groups} = control;
     for (const group of groups) {
       const button = group.querySelector('.gear-menu-trigger');
-      button.addEventListener('click', () => setGroupOpen(group, group.dataset.open !== 'true'));
+      let closeGroupTimer, groupPointer;
+      button.addEventListener('pointerdown', event => { groupPointer = event.pointerType; });
+      button.addEventListener('click', event => {
+        clearTimeout(closeGroupTimer);
+        const mouseClick = event.detail > 0 && hover.matches && (event.pointerType || groupPointer) === 'mouse';
+        setGroupOpen(group, mouseClick || group.dataset.open !== 'true');
+      });
+      group.addEventListener('pointerenter', event => {
+        if (!hover.matches || event.pointerType !== 'mouse') return;
+        clearTimeout(closeGroupTimer);
+        setGroupOpen(group, true);
+      });
+      group.addEventListener('pointerleave', event => {
+        if (!hover.matches || event.pointerType !== 'mouse') return;
+        closeGroupTimer = setTimeout(() => {
+          const focus = document.activeElement;
+          if (!group.contains(focus) || !focus.matches(':focus-visible')) setGroupOpen(group, false);
+        }, 200);
+      });
       group.addEventListener('keydown', event => {
         if (event.key === 'ArrowRight') {
           event.preventDefault();

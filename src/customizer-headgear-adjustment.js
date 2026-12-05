@@ -15,7 +15,8 @@ export const adjustmentModes = [
 ];
 
 const fields = adjustmentModes.flatMap(mode => mode.fields);
-export const defaultAdjustment = Object.freeze(fields.map(field => field.neutral));
+export const hideEarsIndex = fields.length;
+export const defaultAdjustment = Object.freeze([...fields.map(field => field.neutral), 0]);
 
 function clampValue(value, field) {
   if (!Number.isFinite(value)) return field.neutral;
@@ -28,11 +29,13 @@ export function readHeadgearAdjustment(saved, key) {
   const prefix = key + '|';
   if (!key || typeof saved !== 'string' || !saved.startsWith(prefix) || saved.length > 160) return defaultAdjustment;
   const values = saved.slice(prefix.length).split(',').map(value => value.trim() ? Number(value) : NaN);
-  return values.length === fields.length ? values.map((value, index) => clampValue(value, fields[index])) : defaultAdjustment;
+  if (values.length !== fields.length && values.length !== fields.length + 1) return defaultAdjustment;
+  return [...fields.map((field, index) => clampValue(values[index], field)), Number(values[hideEarsIndex] === 1)];
 }
 
 export function saveHeadgearAdjustment(key, values) {
   if (!key) return '';
   const clean = fields.map((field, index) => clampValue(values[index], field));
+  if (values[hideEarsIndex] === 1) clean.push(1);
   return clean.every((value, index) => value === defaultAdjustment[index]) ? '' : key + '|' + clean.join(',');
 }

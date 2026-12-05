@@ -32,6 +32,10 @@
 .site-header .contact-menu-trigger{width:44px;padding-inline:10px;justify-content:center}
 .contact-menu::before,.contact-menu>.game-subnavigation{left:auto;right:0;width:min(240px,calc(100vw - 40px))}
 .site-header .contact-menu .contact-option{display:flex;align-items:center;gap:12px;width:100%;border:0;text-align:left}
+.site-header .contact-menu .contact-option .social-icon{order:1;margin-inline-start:auto;flex-shrink:0}
+.site-header .contact-menu .contact-option:is(:hover,:focus-visible){transform:none}
+.site-header .contact-menu .contact-option span{transition:transform 440ms var(--ease)}
+.site-header .contact-menu .contact-option:is(:hover,:focus-visible) span{transform:translateX(4px)}
 .contact-option .social-icon-xhs{width:24px}
 @media(max-width:700px){
  .site-header .contact-menu{position:static}
@@ -42,13 +46,14 @@
 .site-header .feature-mark{font-family:"Archivo Black",var(--font-navigation,sans-serif);font-size:1.65rem;font-weight:400;line-height:1.1}
 .site-header .gear-menu-trigger{display:flex;align-items:center;gap:12px;min-height:46px;width:100%;padding:10px 0;border:0;background:none;color:#bbb;font:inherit;font-size:var(--menu-font-size);line-height:1.4;text-align:left;cursor:pointer;transition:color 260ms var(--ease)}
 .site-header .gear-menu-trigger:is(:hover,:focus-visible),.gear-menu[data-active=true]>.gear-menu-trigger,.gear-menu[data-open=true]>.gear-menu-trigger{color:#fff}
-.gear-menu-caret{width:6px;height:6px;border-right:1px solid currentColor;border-bottom:1px solid currentColor;transform:translateY(-2px) rotate(45deg);transition:transform 300ms var(--ease)}
+.gear-menu-caret{width:6px;height:6px;margin-inline-start:auto;border-right:1px solid currentColor;border-bottom:1px solid currentColor;transform:translateY(-2px) rotate(45deg);transition:transform 300ms var(--ease)}
 .gear-menu[data-open=true]>.gear-menu-trigger .gear-menu-caret{transform:translateY(1px) rotate(225deg)}
 .gear-subnavigation{display:grid;grid-template-rows:repeat(3,0fr);margin:0;padding:0 0 0 18px;list-style:none;visibility:hidden;opacity:0;transition:grid-template-rows 300ms var(--ease),opacity 200ms ease,visibility 0s 300ms}
 .gear-subnavigation>li{min-height:0;overflow:hidden}
 .gear-menu[data-open=true]>.gear-subnavigation{grid-template-rows:repeat(3,1fr);visibility:visible;opacity:1;transition-delay:0s}
 .site-header .gear-subnavigation a{font-size:calc(var(--menu-font-size) - 2px);min-height:44px}
 @media(prefers-reduced-motion:reduce){.gear-menu-trigger,.gear-menu-caret,.gear-subnavigation{transition:none}}
+@media(prefers-reduced-motion:reduce){.site-header .contact-menu .contact-option span{transition:none;transform:none!important}}
 @supports (background-clip:text) or (-webkit-background-clip:text){
  .site-header .menu-spectrum {
    background-image:

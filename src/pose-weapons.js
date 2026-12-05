@@ -1,3 +1,4 @@
+import {weaponType, weaponTypeLabels} from './weapon-types.js?v=d7cc4ac98aa7';
 import {frameWeaponPoster} from './weapon-poster.js?v=4a9077c8a383';
 import {Group} from 'three';
 import {GLTFLoader} from './vendor/three/examples/jsm/loaders/GLTFLoader.js';
@@ -26,8 +27,7 @@ function catalog(game) {
       if (!response.ok) throw Error('武器目录加载失败');
       const {items} = await response.json();
       return items.map(item => {
-        const modelName = (item.source || item.name).replace(/^WmnG?_/, '');
-        const family = modelName.startsWith('Roller_Brush') ? 'Brush' : modelName.split('_')[0];
+        const family = weaponType(item);
         return {...item, label:displayNames[game+'/'+item.name] || item.name, blend:new URL(item.blend,assetBase).href, glb:new URL(item.glb,assetBase).href,
           poster:item.poster && new URL(item.poster,assetBase).href,
           family, game, key:[family, game, item.id].join('/')};
@@ -127,9 +127,6 @@ export function createWeaponMount() {
   return {set, clear, get equipped() { return currentKey; }};
 }
 
-const familyLabels = {Blaster:'爆破枪', Brush:'笔刷', Charger:'蓄力狙击枪', Maneuver:'双枪',
-  Roller:'滚筒', Saber:'刮水刀', Shelter:'伞', Shooter:'射击枪', Slosher:'泼桶', Spinner:'旋转枪', Stringer:'猎鱼弓'};
-
 export function setupWeaponPicker(panel, onChoose) {
   const picker = panel.querySelector('.weapon-picker');
   const trigger = panel.querySelector('.weapon-open');
@@ -208,7 +205,7 @@ export function setupWeaponPicker(panel, onChoose) {
   trigger.onclick = () => {
     if (!family) return;
     game = selected.split('/')[1] || game;
-    title.textContent = panel.querySelector('.pose-list [aria-pressed="true"] .pose-caption')?.textContent || familyLabels[family];
+    title.textContent = panel.querySelector('.pose-list [aria-pressed="true"] .pose-caption')?.textContent || weaponTypeLabels.get(family);
     display(true);
     draw();
     back.focus({preventScroll:true});
