@@ -9,7 +9,7 @@ import {setupExportDialog} from './customizer-png.js?v=39fec9bfe480';
 import {setupPosePanel} from './customizer-pose-menu.js?v=ff57c3cbed75';
 import {savePhoto,session as activeAccount} from './account.js?v=1e2a4621f8bd';
 import * as THREE from './vendor/three/build/three.module.min.js';
-import {facialControls, portraitCameras, actionCamera, framedPng} from './customizer-portrait.js?v=1ef06ecffa11';
+import {facialControls, portraitCameras, actionCamera, framedPng} from './customizer-portrait.js?v=96e82abe0ee0';
 import {lookAction} from './look-state.js?v=3c244321ec1b';
 import {mountSavedLooks, readStored, writeStored} from './saved-looks.js?v=cd101a8df46c';
 

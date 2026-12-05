@@ -14,10 +14,59 @@ const expressions = {
   brow: {leftBrow:[0,.034,0], rightBrow:[0,-.010,0], leftCorner:[.013,.012,0]}
 };
 
+const eyelidFills = new WeakMap();
+function closedEyeFill(eye, face, centers) {
+  const existing = eyelidFills.get(eye);
+  if (existing) return existing;
+  const fill = eye.clone(false);
+  fill.name = 'PhotoEyelidSkin';
+  fill.userData = {};
+  fill.geometry = eye.geometry.clone();
+  fill.material = face.material;
+  const facePosition = face.geometry.attributes.position;
+  const faceUV = face.geometry.attributes.uv;
+  const {position, uv} = fill.geometry.attributes;
+  const point = new THREE.Vector3();
+  const texture = face.material.map;
+  const sample = document.createElement('canvas');
+  sample.width = sample.height = 256;
+  const ctx = sample.getContext('2d', {willReadFrequently:true});
+  ctx.drawImage(texture.image, 0, 0, 256, 256);
+  const texels = ctx.getImageData(0, 0, 256, 256).data;
+  const candidateUV = new THREE.Vector2();
+  const cheekUVs = centers.map(({center,span}) => {
+    const cheek = center.clone().add(new THREE.Vector3(0, -span.y * 1.13, 0));
+    let closest = Infinity, index = 0;
+    for (let i = 0; i < facePosition.count; i++) {
+      texture.transformUv(candidateUV.fromBufferAttribute(faceUV, i));
+      const x = THREE.MathUtils.clamp(Math.floor(candidateUV.x * 256), 0, 255);
+      const y = THREE.MathUtils.clamp(Math.floor(candidateUV.y * 256), 0, 255);
+      const pixel = (y * 256 + x) * 4;
+      if (texels[pixel] <= texels[pixel + 1] + 4 || texels[pixel] <= texels[pixel + 2] + 8 || texels[pixel + 3] < 224) continue;
+      const distance = point.fromBufferAttribute(facePosition, i).distanceToSquared(cheek);
+      if (distance < closest) { closest = distance; index = i; }
+    }
+    return [faceUV.getX(index), faceUV.getY(index)];
+  });
+  for (let i = 0; i < position.count; i++) {
+    const side = position.getX(i) < 0 ? 0 : 1;
+    const {center} = centers[side];
+    position.setXYZ(i, center.x + (position.getX(i) - center.x) * 1.21,
+      center.y + (position.getY(i) - center.y) * 1.15, position.getZ(i) - .008);
+    uv.setXY(i, ...cheekUVs[side]);
+  }
+  fill.visible = false;
+  eye.parent.add(fill);
+  eyelidFills.set(eye, fill);
+  return fill;
+}
+
 function squintEyes(character) {
   const tracks = [];
   const eyes = character.getObjectByName('Eye_Model__M_Eye');
-  if (!eyes?.isMesh) return () => {};
+  let faceMesh;
+  character.traverse(mesh => { if (mesh.userData.role === 'face' && mesh.isMesh) faceMesh = mesh; });
+  if (!eyes?.isMesh || !faceMesh) return () => {};
   const eyePosition = eyes.geometry.attributes.position;
   const centers = [-1, 1].map(side => {
     const bounds = new THREE.Box3();
@@ -53,9 +102,12 @@ function squintEyes(character) {
   });
   const eyeColor = eyes.material.color.clone();
   let closed = false;
+  let lidSkin;
   return next => {
     if (closed === next) return;
     closed = next;
+    lidSkin ??= closedEyeFill(eyes, faceMesh, centers);
+    lidSkin.visible = closed;
     eyes.material.color.copy(eyeColor).multiplyScalar(closed ? .035 : 1);
     for (const track of tracks) {
       track.position.array.set(closed ? track.closed : track.base);
