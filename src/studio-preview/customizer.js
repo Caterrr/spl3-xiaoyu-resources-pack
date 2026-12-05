@@ -1,6 +1,7 @@
-import {bindColorInput, inkChanged, mountHairGradient} from '../hair-gradient-control.js?v=fec952f44c43';
-import {mountHeadgearControls} from '../customizer-headgear-controls.js?v=6fbe8f523727';
-import {catalogEnglish, interfaceText} from '../customizer-language.js?v=0373200b3d3b';
+import {bindColorInput, inkChanged, mountHairGradient} from '../hair-gradient-control.js?v=9f809b7447d0';
+import {mountHeadgearControls} from '../customizer-headgear-controls.js?v=3e9e1fb297c8';
+import {catalogEnglish, interfaceText} from '../customizer-language.js?v=6f8152ed5159';
+import {createGearBrandFilter} from '../gear-brand-filter.js?v=22c3d3232468';
 import {compatibleWeapon, createWeaponMount, setupWeaponPicker} from '../pose-weapons.js?v=66aaeffd07e1';
 import {loadingFailure} from '../loading-failure.js?v=69a02a24ac31';
 import {capturePng, setupExportDialog} from '../customizer-png.js?v=39fec9bfe480';
@@ -62,6 +63,11 @@ let previewBeforeHeadgear;
 let readAdjustmentKey;
 let wearKind='clothes';
 const wearKey=()=>({clothes:'outfit',bottoms:'bottom'})[wearKind]||wearKind;
+const brandFilter=gameKey==='spl3'?createGearBrandFilter(()=>{
+  outfitChoices();
+  $('.outfit-scroll').scrollTop=0;
+}):null;
+if(brandFilter)$('#wear-categories').after(brandFilter.select);
 function showStatus(message,error=false){status.textContent=message;overlay.hidden=!message;retry.hidden=!error;}
 const portraitButton = $('#open-portrait');
 const exportTrigger=$('#open-export'), exportOptions=$('#export-options'), dice=$('#randomize-character');
@@ -240,6 +246,7 @@ function outfitChoices(){
   if(gameKey!=='spl3')entries=catalog.outfits;
   else if(wearKind==='headgear')entries=catalog.headgear.filter(entry=>headgearAvailable(entry,state));
   else entries=catalog[wearKind].filter(entry=>supports(entry,state.gender));
+  if(brandFilter)entries=brandFilter.filter(entries,wearKind);
   choices($('#outfit-choices'),entries.map(entry=>({...entry,poster:entry.variants?.[state.gender]?.poster||entry.poster})),id=>{
     const key=wearKey();
     change(key==='headgear'&&id!==state.headgear?{headgear:id,headgearStyle:0}:{[key]:id});

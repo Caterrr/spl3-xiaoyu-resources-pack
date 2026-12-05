@@ -1,7 +1,7 @@
 import weaponNamesZh from './weapon-display-names.js?v=64ab2533d74d';
 import {weaponNames, splatoonGear, raidersGear} from './customizer-names-en.js?v=7ea76c11ccc1';
-import japaneseStrings from './customizer-language-ja.js?v=537cee2dca8a';
-import koreanStrings from './customizer-language-ko.js?v=e8d0513f56c8';
+import japaneseStrings from './customizer-language-ja.js?v=f74d7dfff3e4';
+import koreanStrings from './customizer-language-ko.js?v=8c9a047d042b';
 
 const strings = Object.fromEntries(`
 奇迹鱿鱿|Inkling Customizer
@@ -82,6 +82,29 @@ PNG 透明底|Transparent PNG
 眉毛|Eyebrows
 眉形|Eyebrows
 发型|Hair
+按品牌筛选|Filter by brand
+全部品牌|All brands
+无品牌|No brand
+战斗鱿鱼|SquidForce
+钢铁先锋|Zink
+海月|Krak-On
+罗肯贝格|Rockenberg
+泽酷|Zekko
+锻品|Forge
+暖流|Firefin
+帆立|Skalop
+寺门|Splash Mob
+时雨|Inkline
+艾洛眼|Tentatek
+暇古|Takoroka
+无法无天|Annaki
+鱿皇|Enperry
+剑尖鱿|Toni Kensa
+泽酷暖流|Z+F
+散寿司|Barazushi
+七轮|Emberz
+熊先生商会|Grizzco
+鱼干制造|Cuttlegear
 服装分类|Gear categories
 发饰|Headgear
 衣服|Clothing

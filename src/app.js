@@ -1,5 +1,6 @@
 import {frameWeaponPoster} from './weapon-poster.js?v=4a9077c8a383';
-import {bindCatalogLabel} from './customizer-language.js?v=0373200b3d3b';
+import {bindCatalogLabel} from './customizer-language.js?v=6f8152ed5159';
+import {createGearBrandFilter} from './gear-brand-filter.js?v=22c3d3232468';
 import {loadingFailure} from './loading-failure.js?v=69a02a24ac31';
 const resourceBase=document.querySelector('meta[name=resource-base]')?.content||'';
 const resourceUrl=path=>new URL(path,resourceBase||location.href).href;
@@ -251,9 +252,10 @@ async function renderSection(){
    catalogs.set(section,data);
   }
   if(version!==renderVersion)return;
-  const data=catalogs.get(section), items=data.items;status.remove();
+  const data=catalogs.get(section);status.remove();
   const gallery=document.createElement('div');gallery.className='model-list';gallery.setAttribute('role','list');content.append(gallery);
   const sentinel=document.createElement('div');sentinel.className='load-sentinel';sentinel.setAttribute('aria-hidden','true');
+  let items=[];
   let cursor=0;
   const columns=innerWidth>=1440?7:innerWidth>=1280?6:innerWidth>=1080?5:innerWidth>=760?4:innerWidth>=600?3:2;
   const eagerCount=columns*Math.max(1,Math.ceil((innerHeight-120)/((innerWidth-60)/columns+28)));
@@ -273,15 +275,27 @@ async function renderSection(){
    cursor=Math.min(cursor+60,items.length);gallery.append(fragment);
    if(cursor>=items.length){pageObserver?.disconnect();sentinel.remove();}
   }
-  if(!items.length){status.textContent=game.emptyMessage||'暂无模型';content.append(status);}else{
+  function drawItems(visibleItems){
+   pageObserver?.disconnect();pageObserver=undefined;sentinel.remove();
+   gallery.replaceChildren();
+   items=visibleItems;cursor=0;
    addPage();
    Promise.all([...gallery.querySelectorAll('img[loading="eager"]')].map(image=>image.decode().catch(()=>{}))).then(()=>requestAnimationFrame(warmupViewer));
    if(cursor<items.length){
     content.append(sentinel);
-    if('IntersectionObserver'in window){pageObserver=new IntersectionObserver(entries=>{if(entries.some(entry=>entry.isIntersecting))addPage();},{rootMargin:'800px 0px'});pageObserver.observe(sentinel);}
+    if('IntersectionObserver'in window){
+     const observer=new IntersectionObserver(entries=>{if(observer===pageObserver&&entries.some(entry=>entry.isIntersecting))addPage();},{rootMargin:'800px 0px'});
+     pageObserver=observer;observer.observe(sentinel);
+    }
     else while(cursor<items.length)addPage();
    }
   }
+  if(!data.items.length){status.textContent=game.emptyMessage||'暂无模型';content.append(status);return;}
+  if(game.key==='spl3'&&['headgear','clothes','shoes'].includes(section)){
+   const filter=createGearBrandFilter(()=>drawItems(filter.filter(data.items,section)));
+   gallery.before(filter.select);
+   drawItems(filter.filter(data.items,section));
+  }else drawItems(data.items);
  }catch(error){if(version===renderVersion)status.textContent=loadingFailure('模型列表加载失败。');}
 }
 const closeModel=()=>window.modelMotion?window.modelMotion.close():modelDialog.close();
