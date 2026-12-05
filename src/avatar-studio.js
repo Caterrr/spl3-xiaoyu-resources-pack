@@ -1,23 +1,24 @@
-import {bindColorInput, inkChanged, mountHairGradient} from './hair-gradient-control.js?v=9f809b7447d0';
+import {bindColorInput, inkChanged, mountHairGradient} from './hair-gradient-control.js?v=e4076ba0dfa8';
 import {loadProfile} from './look-profiles.js?v=67129ef5b250';
-import {mountHeadgearControls} from './customizer-headgear-controls.js?v=3e9e1fb297c8';
+import {mountHeadgearControls} from './customizer-headgear-controls.js?v=11498dc44211';
 import {setupAvatarBackground} from './avatar-background.js?v=a97a3ea5a0c3';
-import {interfaceText} from './customizer-language.js?v=6f8152ed5159';
-import {compatibleWeapon, createWeaponMount, setupWeaponPicker} from './pose-weapons.js?v=66aaeffd07e1';
+import {interfaceText} from './customizer-language.js?v=02ba2ef2940e';
+import {compatibleWeapon, createWeaponMount, setupWeaponPicker} from './pose-weapons.js?v=bf5ada928323';
 import {loadingFailure} from './loading-failure.js?v=69a02a24ac31';
 import {setupExportDialog} from './customizer-png.js?v=39fec9bfe480';
 import {setupPosePanel} from './customizer-pose-menu.js?v=ff57c3cbed75';
 import {savePhoto,session as activeAccount} from './account.js?v=1e2a4621f8bd';
 import * as THREE from './vendor/three/build/three.module.min.js';
-import {facialControls, portraitCameras, actionCamera, squarePng} from './customizer-portrait.js?v=844fbd7e3e2e';
-import {lookAction} from './look-state.js?v=8d1e143a7064';
-import {mountSavedLooks, readStored, writeStored} from './saved-looks.js?v=845c8b827b7c';
+import {facialControls, portraitCameras, actionCamera, framedPng} from './customizer-portrait.js?v=1ef06ecffa11';
+import {lookAction} from './look-state.js?v=3c244321ec1b';
+import {mountSavedLooks, readStored, writeStored} from './saved-looks.js?v=cd101a8df46c';
 
 const $ = id => document.getElementById(id);
 const headgearControls=mountHeadgearControls($('outfits'),$('headgear-style'),value=>change({headgearAdjustment:value}));
 const cameraModes=new Set(['head','bust','free']);
-const faceNames=['neutral','smile','pout','brow'];
+const faceNames=['neutral','smile','pout','brow','squint'];
 const defaults={yaw:0,pitch:0,zoom:1,panX:0,panY:0};
+const cropRatios={'1:1':1,'16:9':16/9,'21:9':21/9,'2:3':2/3,'3:4':3/4};
 const paperColors=[['米白','#eee9df'],['天蓝','#99cbea'],['浅粉','#e8b3c1'],['薄荷','#b5d9c3'],['白色','#ffffff'],['炭黑','#252525']];
 const gearLabels={clothes:'衣服',bottoms:'裤子',headgear:'发饰',shoes:'鞋子',outfits:'套装'};
 const gearKeys={clothes:'outfit',outfits:'outfit',bottoms:'bottom',headgear:'headgear',shoes:'shoes'};
@@ -55,17 +56,19 @@ if(fromCustomizer){
   $('back').lastChild.textContent=' 返回奇迹鱿鱿';
 }
 let mode='head',face='neutral',pose='stand',editorSource=null,editorPose=null;
+let crop='1:1',cropRotated=false;
 const settings={...defaults};
 let activePanel='camera',feature='hair',gear='clothes';
 let renderer,scene,model,core,catalog,state,bases,applyFace,shot;
 let modelTicket=0,poseTicket=0,built=false,ready=false,saving=false,retryAction;
 let stageWidth=0,stageHeight=0,edge=0,raf=0;
 const display=new THREE.OrthographicCamera();
+const exportCamera=new THREE.OrthographicCamera();
 const drafts=new Map();
 const draftKey=game=>projectKey+'-'+game;
 function photoSettings(){
   const backdrop=background.settings;
-  return {mode,face,pose,weapon,paper:backdrop.solid,backdrop,camera:{...settings}};
+  return {mode,face,pose,weapon,crop,cropRotated,paper:backdrop.solid,backdrop,camera:{...settings}};
 }
 function persistDraft(){
   if(!state)return;
@@ -77,6 +80,8 @@ function persistDraft(){
 function frameFromDraft(draft){
   mode=cameraModes.has(draft.mode)?draft.mode:'head';
   face=faceNames.includes(draft.face)?draft.face:(faceNames[recipe.face]||'neutral');
+  crop=Object.hasOwn(cropRatios,draft.crop)?draft.crop:'1:1';
+  cropRotated=crop!=='1:1'&&draft.cropRotated===true;
   pose=draft.pose||'stand';
   weapon=compatibleWeapon(pose,draft.weapon);
   Object.assign(settings,defaults);
@@ -86,6 +91,7 @@ function frameFromDraft(draft){
   background.restore(draft,recipe.paper);
   present();
   showModes();
+  showCrop();
 }
 function pressed(element,value){element.setAttribute('aria-pressed',String(value));}
 function buttons(selector,attr,value){for(const button of document.querySelectorAll(selector))pressed(button,button.dataset[attr]===value);}
@@ -122,9 +128,22 @@ function scheduleShot(){
 function resize(){
   const stage=$('stage');
   stageWidth=stage.clientWidth;stageHeight=stage.clientHeight;
-  edge=Math.min(stageWidth,stageHeight)*.84;
-  stage.style.setProperty('--frame',edge+'px');
+  const ratio=cropRotated?1/cropRatios[crop]:cropRatios[crop];
+  const frameWidth=Math.min(stageWidth,stageHeight*ratio)*.84;
+  const frameHeight=frameWidth/ratio;
+  edge=Math.min(frameWidth,frameHeight);
+  stage.style.setProperty('--frame',frameWidth+'px');
+  stage.style.setProperty('--frame-ratio',ratio);
   if(renderer&&edge){renderer.setSize(stageWidth,stageHeight,false);present();}
+}
+function showCrop(){
+  buttons('[data-crop]','crop',crop);
+  for(const button of document.querySelectorAll('[data-crop]')){
+    const ratio=button.dataset.crop;
+    button.textContent=ratio===crop&&cropRotated?ratio.split(':').reverse().join(':'):ratio;
+  }
+  $('crop-rotate').disabled=crop==='1:1';
+  resize();
 }
 function showModes(){
   buttons('[data-mode]','mode',mode);
@@ -346,6 +365,18 @@ for(const b of document.querySelectorAll('[data-face]'))b.onclick=()=>{
   face=b.dataset.face;showModes();persistDraft();
   if(ready){applyFace(face);updateShot();}
 };
+for(const button of document.querySelectorAll('[data-crop]'))button.onclick=()=>{
+  if(crop===button.dataset.crop)return;
+  crop=button.dataset.crop;
+  cropRotated=false;
+  showCrop();
+  persistDraft();
+};
+$('crop-rotate').onclick=()=>{
+  cropRotated=!cropRotated;
+  showCrop();
+  persistDraft();
+};
 for(const b of document.querySelectorAll('[data-feature]'))b.onclick=()=>{feature=b.dataset.feature;showGallery();};
 $('game').onchange=()=>loadGame($('game').value);
 for(const id of ['species','gender'])$(id).onchange=()=>change({[id]:$(id).value});
@@ -435,8 +466,17 @@ setupExportDialog($('open-export'),$('export-options'),async (_format,transparen
   saving=true;actionState();$('download-status').textContent='正在导出 PNG…';
   try{
     updateShot();
-    background.frame(1,1);
-    const blob=await squarePng(renderer,scene,shot,present,transparent);
+    const dimensions=crop.split(':').map(Number);
+    if(cropRotated)dimensions.reverse();
+    const [width,height]=dimensions;
+    const shortSide=Math.min(width,height),longSide=Math.max(width,height);
+    exportCamera.copy(shot);
+    exportCamera.left*=width/shortSide;exportCamera.right*=width/shortSide;
+    exportCamera.top*=height/shortSide;exportCamera.bottom*=height/shortSide;
+    exportCamera.updateProjectionMatrix();
+    background.frame(width/shortSide,height/shortSide);
+    const pixelScale=Math.floor(1024/longSide);
+    const blob=await framedPng(renderer,scene,exportCamera,present,transparent,width*pixelScale,height*pixelScale);
     const link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download=interfaceText('奇迹鱿鱿-头像.png').replace(/\.png$/,transparent?'-transparent.png':'.png');
     document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(link.href),30000);
     $('download-status').textContent=`已生成 PNG · ${(blob.size/1048576).toFixed(1)} MB`;

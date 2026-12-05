@@ -1,4 +1,4 @@
-import {createWeaponMount} from '../pose-weapons.js?v=66aaeffd07e1';
+import {createWeaponMount} from '../pose-weapons.js?v=bf5ada928323';
 import * as THREE from '../vendor/three/build/three.module.min.js';
 import {OrbitControls} from '../vendor/three/examples/jsm/controls/OrbitControls.js';
 import {GLTFLoader} from '../vendor/three/examples/jsm/loaders/GLTFLoader.js';

@@ -8,6 +8,7 @@ import {fileURLToPath} from 'node:url';
 
 const root=fileURLToPath(new URL('../dist/',import.meta.url)).replace(/\/$/,'');
 const cdn='https://ink-armory-aisaka-1010.cater-dcy.chatgpt.site';
+const liveGear='https://caterrr.github.io/spl3-xiaoyu-resources-pack/gear-materials/';
 const originPath='/__models/library/';
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   '.json':'application/json','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.svg':'image/svg+xml',
@@ -34,7 +35,8 @@ const server=createServer(async(req,res)=>{
     res.setHeader('Content-Type',mime[ext]||'application/octet-stream');
     if(req.method==='HEAD'){res.end();return;}
     if(['.js','.mjs','.json','.html'].includes(ext)){
-      res.end((await readFile(file,'utf8')).replaceAll(cdn+'/library/',originPath));return;
+      const local='http://127.0.0.1:'+server.address().port;
+      res.end((await readFile(file,'utf8')).replaceAll(cdn+'/library/',local+originPath).replaceAll(liveGear,local+'/gear-materials/'));return;
     }
     createReadStream(file).on('error',()=>res.destroy()).pipe(res);
   }catch(err){

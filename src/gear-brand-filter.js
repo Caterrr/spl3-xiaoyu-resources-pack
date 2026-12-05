@@ -22,7 +22,12 @@ export function createGearBrandFilter(onChange) {
     if (optionKey !== previousOptions) {
       select.replaceChildren(
         new Option('全部品牌', ''),
-        ...options.map(code => new Option(gearBrandLabels.get(code), code))
+        ...options.map(code => {
+          const option = new Option(gearBrandLabels.get(code), code);
+          const icon = code === 'None' ? 'NoBrand' : code;
+          option.dataset.icon = new URL('./assets/gear-brands/' + icon + '.png', import.meta.url);
+          return option;
+        })
       );
       previousOptions = optionKey;
     }

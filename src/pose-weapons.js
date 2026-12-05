@@ -111,6 +111,9 @@ export function createWeaponMount() {
       const tints = attachWeaponTints(gltf, surfaces);
       tint(tints, model.state.color);
       const next = weaponParts(scene, item);
+      // In the dualie pose the left palm closes along the opposite local Y/Z
+      // axes. The paired model already supplies the left-hand mesh.
+      if (hands.length === 2) next[1].rotateX(Math.PI);
       discard();
       parts = next;
       parts.forEach((part, i) => sockets[i].add(part));

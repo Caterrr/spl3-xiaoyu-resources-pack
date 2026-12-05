@@ -9,12 +9,64 @@ const resolution = 1024;
 const expressions = {
   neutral: {},
   smile: {corner:[.022,.027,0], cheek:[.004,.011,0], brow:[0,.007,0]},
+  squint: {corner:[.023,.031,0], cheek:[.004,.013,0], brow:[0,-.004,0]},
   pout: {corner:[-.029,-.006,.014], cheek:[.012,.004,.008], brow:[-.006,-.009,0]},
   brow: {leftBrow:[0,.034,0], rightBrow:[0,-.010,0], leftCorner:[.013,.012,0]}
 };
 
+function squintEyes(character) {
+  const tracks = [];
+  const eyes = character.getObjectByName('Eye_Model__M_Eye');
+  if (!eyes?.isMesh) return () => {};
+  const eyePosition = eyes.geometry.attributes.position;
+  const centers = [-1, 1].map(side => {
+    const bounds = new THREE.Box3();
+    for (let i = 0; i < eyePosition.count; i++) {
+      const point = new THREE.Vector3().fromBufferAttribute(eyePosition, i);
+      if (Math.sign(point.x) === side) bounds.expandByPoint(point);
+    }
+    return {center:bounds.getCenter(new THREE.Vector3()), span:bounds.getSize(new THREE.Vector3())};
+  });
+  character.traverse(mesh => {
+    if (!mesh.isMesh) return;
+    const face = /^(face|faceNoEars)$/.test(mesh.userData.role);
+    const eye = /^(Eye_Model|Eyelids_Model)__/.test(mesh.name);
+    if (!face && !eye) return;
+    const position = mesh.geometry.attributes.position;
+    const base = position.array.slice();
+    const closed = base.slice();
+    for (let i = 0; i < base.length; i += 3) {
+      const {center,span} = centers[base[i] < 0 ? 0 : 1];
+      if (!span.x || !span.y) continue;
+      const x = (base[i] - center.x) / span.x;
+      const y = base[i + 1] - center.y;
+      const curve = Math.max(0, 1 - 4 * x * x) * span.y * .22;
+      const influence = face
+        ? (1 - THREE.MathUtils.smoothstep(Math.abs(x), .26, .86))
+          * (1 - THREE.MathUtils.smoothstep(Math.abs(y), span.y * .33, span.y * .92))
+          * THREE.MathUtils.smoothstep(base[i + 2], .10, .17)
+        : 1;
+      closed[i + 1] += influence * (curve - y * (face ? .62 : .86));
+      if (eye) closed[i + 2] += span.y * .09;
+    }
+    tracks.push({position, base, closed});
+  });
+  const eyeColor = eyes.material.color.clone();
+  let closed = false;
+  return next => {
+    if (closed === next) return;
+    closed = next;
+    eyes.material.color.copy(eyeColor).multiplyScalar(closed ? .035 : 1);
+    for (const track of tracks) {
+      track.position.array.set(closed ? track.closed : track.base);
+      track.position.needsUpdate = true;
+    }
+  };
+}
+
 function facialControls(character) {
   const tracked = [];
+  const squint = squintEyes(character);
   character.traverse(object => {
     if (!object.isBone) return;
     // The separate eyebrow armature receives a numeric suffix from GLTFLoader.
@@ -25,7 +77,8 @@ function facialControls(character) {
     tracked.push({bone:object, start:object.position.clone(), part, side});
   });
   return expression => {
-    const settings = expressions[expression];
+    const settings = expressions[expression] || expressions.neutral;
+    squint(expression === 'squint');
     for (const {bone, start, part, side} of tracked) {
       bone.position.copy(start);
       const offset = settings[side + part[0].toUpperCase() + part.slice(1)] || settings[part];
@@ -93,17 +146,18 @@ function actionCamera(character,standCameras,framing,settings) {
   return camera;
 }
 
-function squarePng(renderer, scene, camera, restore, transparent=false) {
+export function framedPng(renderer, scene, camera, restore, transparent=false, width=resolution, height=resolution) {
   const size = renderer.getSize(new THREE.Vector2());
   const ratio = renderer.getPixelRatio();
   try {
-    renderer.setDrawingBufferSize(resolution, resolution, 1);
+    renderer.setDrawingBufferSize(width, height, 1);
     return capturePng(renderer,scene,camera,transparent);
   } finally {
     renderer.setDrawingBufferSize(size.x, size.y, ratio);
     restore();
   }
 }
+const squarePng=framedPng;
 
 export async function openPortrait({model, renderer, sourceScene, render, gameName, currentPose, poses, camera:editorCamera, initialShot}) {
   const dialog = document.querySelector('#portrait-dialog');

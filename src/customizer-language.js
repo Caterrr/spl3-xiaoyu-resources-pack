@@ -1,7 +1,7 @@
 import weaponNamesZh from './weapon-display-names.js?v=64ab2533d74d';
 import {weaponNames, splatoonGear, raidersGear} from './customizer-names-en.js?v=7ea76c11ccc1';
-import japaneseStrings from './customizer-language-ja.js?v=f74d7dfff3e4';
-import koreanStrings from './customizer-language-ko.js?v=8c9a047d042b';
+import japaneseStrings from './customizer-language-ja.js?v=a05c7cf171c9';
+import koreanStrings from './customizer-language-ko.js?v=6034fff59972';
 
 const strings = Object.fromEntries(`
 奇迹鱿鱿|Inkling Customizer
@@ -274,6 +274,9 @@ T 字站姿|T-pose
 自由|Free Camera
 表情|Expression
 自然|Neutral
+眯眼笑|Squinting smile
+裁切比例|Crop ratio
+横竖切换|Swap portrait / landscape
 微笑|Smile
 嘟嘴|Pout
 挑眉|Raised Brow

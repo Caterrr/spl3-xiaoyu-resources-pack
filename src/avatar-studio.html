@@ -10,20 +10,22 @@
 <title>捏头像 · 奇迹鱿鱿</title>
 <link rel="icon" href="./assets/site-icon.ico">
 <link rel="stylesheet" href="./typography.css?v=a554d1e98007">
-<link rel="stylesheet" href="./avatar-studio.css?v=96f61f615833">
+<link rel="stylesheet" href="./avatar-studio.css?v=8174e712407c">
 <link rel="stylesheet" href="./pose-grid.css?v=f041fec4e372">
 <link rel="stylesheet" href="./saved-looks.css?v=c9a58a911425">
 <link rel="stylesheet" href="./customizer-credit.css?v=8de65ae5260e">
 <script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.min.js"}}</script>
 <link rel="stylesheet" href="./account.css?v=015a20ad961a">
-<script type="module" src="./account-ui.js?v=11b6eb7ba658"></script>
+<script type="module" src="./account-ui.js?v=93bd2830610f"></script>
 <link rel="stylesheet" href="./loading-failure.css?v=888ebf88cde7">
 <link rel="stylesheet" href="./customizer-language.css?v=9260c9828fd4">
-<script type="module" src="./customizer-language.js?v=6f8152ed5159"></script>
+<script type="module" src="./customizer-language.js?v=02ba2ef2940e"></script>
 <link rel="stylesheet" href="./preview-actions.css?v=a0a48a8f1834">
 <link rel="stylesheet" href="./customizer-png.css?v=0552deebe6a2">
 <link rel="stylesheet" href="./hair-gradient.css?v=37b83aca3a38">
 <link rel="stylesheet" href="./customizer-headgear-controls.css?v=c1693fd61426">
+<link rel="stylesheet" href="./site-select.css?v=b052cc6be4fb">
+<script type="module" src="./site-select.js?v=eac130f1f60d"></script>
 </head>
 <body>
 <main class="studio">
@@ -47,19 +49,34 @@
       </nav>
       <div class="panel" id="camera">
         <fieldset><legend>取景</legend><div class="segments" id="modes"><button data-mode="head" aria-pressed="true">正脸</button><button data-mode="bust" aria-pressed="false">半身</button><button data-mode="free" aria-pressed="false">自由</button></div></fieldset>
-        <fieldset><legend>表情</legend><div class="chips" id="faces"><button data-face="neutral">自然</button><button data-face="smile">微笑</button><button data-face="pout">嘟嘴</button><button data-face="brow">挑眉</button></div></fieldset>
+        <fieldset><legend>表情</legend><div class="chips" id="faces"><button data-face="neutral">自然</button><button data-face="smile">微笑</button><button data-face="squint">眯眼笑</button><button data-face="pout">嘟嘴</button><button data-face="brow">挑眉</button></div></fieldset>
+        <fieldset>
+          <legend>裁切比例</legend>
+          <div class="crop-controls">
+            <div class="segments">
+              <button type="button" data-crop="1:1" aria-pressed="true">1:1</button>
+              <button type="button" data-crop="16:9" aria-pressed="false">16:9</button>
+              <button type="button" data-crop="21:9" aria-pressed="false">21:9</button>
+              <button type="button" data-crop="2:3" aria-pressed="false">2:3</button>
+              <button type="button" data-crop="3:4" aria-pressed="false">3:4</button>
+            </div>
+            <button type="button" id="crop-rotate" title="横竖切换" aria-label="横竖切换" disabled>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V4h4M3 4l4 4m2-2a7 7 0 0 1 10 5m2 5v4h-4m4 0-4-4m-2 2a7 7 0 0 1-10-5"/><rect x="9" y="9" width="6" height="6" rx="1"/></svg>
+            </button>
+          </div>
+        </fieldset>
         <div id="free-tools" hidden>
+          <div class="range-list">
+            <label>旋转<input type="range" id="yaw" min="-180" max="180"><output for="yaw"></output></label>
+            <label>俯仰<input type="range" id="pitch" min="-75" max="75"><output for="pitch"></output></label>
+            <label>缩放<input type="range" id="zoom" min="0.5" max="2.5" step=".01"><output for="zoom"></output></label>
+          </div>
           <fieldset id="studio-poses"><legend>动作</legend><div class="pose-tools"><select class="pose-category" aria-label="姿势分类"></select><button type="button" class="weapon-open" aria-controls="weapon-picker" aria-expanded="false" hidden>选武器</button></div><section id="weapon-picker" class="weapon-picker" aria-label="选择武器" hidden>
     <div class="weapon-heading"><button class="weapon-back" type="button">‹ 返回动作</button><strong class="weapon-title"></strong><button class="weapon-remove" type="button">卸下</button></div>
     <div class="weapon-sources" role="group" aria-label="武器来源"></div>
     <div class="weapon-grid" role="group" aria-label="可选武器"></div>
   </section>
   <div class="pose-list" role="group" aria-label="姿势列表"></div></fieldset>
-          <div class="range-list">
-            <label>旋转<input type="range" id="yaw" min="-180" max="180"><output for="yaw"></output></label>
-            <label>俯仰<input type="range" id="pitch" min="-75" max="75"><output for="pitch"></output></label>
-            <label>缩放<input type="range" id="zoom" min="0.5" max="2.5" step=".01"><output for="zoom"></output></label>
-          </div>
           <span id="pan-help" hidden>拖动画面移动角色，方向键可微调。</span>
         </div>
       </div>
@@ -203,6 +220,6 @@
   document.body.append(credit);
 })();
 </script>
-<script type="module" src="./avatar-studio.js?v=cefa3ee9b5bf"></script>
+<script type="module" src="./avatar-studio.js?v=965ca601fa90"></script>
 </body>
 </html>
