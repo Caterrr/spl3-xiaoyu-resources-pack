@@ -1,4 +1,10 @@
-.changelog-stream h2 { margin: 0 0 10px; font-size: 1rem; }
-#ink-guestbook .changelog-stream time { color: var(--gb-fg); font-size: inherit; font-variant-numeric: tabular-nums; }
-.changelog-stream ul { margin: 0; padding-inline-start: 1.2em; line-height: 1.6; }
+.changelog-stream .gb-post > ul { margin: 12px 0 4px; padding-inline-start: 1.2em; line-height: 1.6; }
 .changelog-stream li + li { margin-top: 6px; }
+.changelog-stream time { font-variant-numeric: tabular-nums; }
+#ink-guestbook .changelog-actions [aria-expanded="true"] { color: var(--site-accent-text, var(--gb-accent)); }
+#ink-guestbook .changelog-status { margin: 0; }
+.changelog-discussion { padding-top: 10px; }
+.changelog-form { display: grid; gap: 10px; margin-top: 10px; }
+.changelog-form textarea { resize: vertical; }
+.changelog-form input { max-width: 18em; }
+.changelog-form .gb-send { justify-self: end; }

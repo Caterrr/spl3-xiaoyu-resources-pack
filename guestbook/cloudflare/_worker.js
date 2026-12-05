@@ -1,5 +1,7 @@
 const site='https://caterrr.github.io';
 const prefix='/api/guestbook/';
+const changelogSource=site+'/spl3-xiaoyu-resources-pack/changelog-data.json';
+const changelogViewer='system:changelog';
 const schema=[
   'CREATE TABLE IF NOT EXISTS avatars(id TEXT PRIMARY KEY,png BLOB NOT NULL)',
   'CREATE TABLE IF NOT EXISTS accounts(id TEXT PRIMARY KEY,login TEXT UNIQUE NOT NULL,name TEXT NOT NULL,salt TEXT NOT NULL,verifier TEXT NOT NULL,avatar TEXT NOT NULL REFERENCES avatars(id))',
@@ -47,7 +49,7 @@ function feedPage(rows,thread){
   return {items,next};
 }
 const moderatorCheck='EXISTS(SELECT 1 FROM moderators WHERE viewer=?1)';
-const availableMessage="EXISTS(SELECT 1 FROM messages WHERE id=?2 AND thread IS NULL AND avatar!='removed')";
+const availableMessage="EXISTS(SELECT 1 FROM messages WHERE id=?2 AND thread IS NULL AND avatar!='removed' AND viewer!='"+changelogViewer+"')";
 function pinStatements(db,viewer,message,pinned){
   const allowed=moderatorCheck+' AND '+availableMessage;
   const write=pinned?'INSERT OR IGNORE INTO guestbook_pins(message) SELECT ?2 WHERE '+allowed:
@@ -61,7 +63,7 @@ function pinReceipt(row){
   return json({pinOrder:row.pinOrder});
 }
 
-const visibleThread="m.thread IS NULL AND (m.avatar!='removed' OR EXISTS(SELECT 1 FROM messages r WHERE r.thread=m.id AND r.avatar!='removed'))";
+const visibleThread="m.thread IS NULL AND m.viewer!='"+changelogViewer+"' AND (m.avatar!='removed' OR EXISTS(SELECT 1 FROM messages r WHERE r.thread=m.id AND r.avatar!='removed'))";
 const token=/^[0-9a-f]{32}$/;
 const dbReady=new WeakMap();
 const json=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store'}});
@@ -205,6 +207,33 @@ async function accountAPI(req,db,path,url) {
   fail(404,'找不到这个操作。');
 }
 
+async function changelogThreads(url,db,viewer) {
+  const days=[...new Set((url.searchParams.get('days')||'').split(','))];
+  if(days.length>32||days.some(day=>!/^\d{4}-\d{2}-\d{2}$/.test(day)))fail(400,'更新日期无效。');
+  const query=db.prepare(
+    'SELECT m.id,m.ticket AS day,('+liveReplies+') AS replies,'+
+    '(SELECT count(*) FROM likes WHERE message=m.id) AS likes,'+
+    'EXISTS(SELECT 1 FROM likes WHERE message=m.id AND viewer=?) AS liked '+
+    'FROM messages m WHERE m.viewer=? AND m.ticket IN ('+days.map(()=>'?').join(',')+')'
+  ).bind(viewer,changelogViewer,...days);
+  const {results}=await query.all();
+  if(results.length===days.length)return json({items:results});
+
+  // Each published date has a private root in the existing discussion store.
+  const existing=new Set(results.map(row=>row.day));
+  const response=await fetch(changelogSource,{cf:{cacheTtl:30}});
+  if(!response.ok)fail(503,'更新日志互动暂时不可用。');
+  const published=await response.json();
+  const missing=days.filter(day=>!existing.has(day)&&Object.hasOwn(published,day));
+  if(!missing.length)return json({items:results});
+  await db.batch([
+    db.prepare("INSERT OR IGNORE INTO avatars(id,png) VALUES('changelog',X'')"),
+    ...missing.map(day=>db.prepare(
+      "INSERT OR IGNORE INTO messages(author,avatar,body,created,viewer,ticket) VALUES('小鱼','changelog','',?,?,?)"
+    ).bind(Date.parse(day),changelogViewer,day))
+  ]);
+  return json({items:(await query.all()).results});
+}
 async function dispatch(req,env,url){
   if(!url.pathname.startsWith(prefix))return env.ASSETS ? env.ASSETS.fetch(req) : json({error:'找不到这个页面。'},404);
   const path=url.pathname.slice(prefix.length),db=env.DB;
@@ -228,10 +257,11 @@ async function dispatch(req,env,url){
     const admin=await db.prepare('SELECT 1 AS yes FROM moderators WHERE viewer=?').bind(device).first();
     return json({fingerprint:device,moderator:!!admin});
   }
+  if(req.method==='GET' && path==='changelog')return changelogThreads(url,db,viewer);
   const deletion=/^messages\/(\d+)$/.exec(path);
   if(req.method==='DELETE' && deletion){
     const message=id(deletion[1]);
-    const row=await db.prepare('SELECT m.avatar,'+permission+' AS allowed FROM messages m WHERE m.id=?2 AND ?3=1').bind(viewer,message,1,device).first();
+    const row=await db.prepare('SELECT m.avatar,'+permission+' AS allowed FROM messages m WHERE m.id=?2 AND m.viewer!=?3').bind(viewer,message,changelogViewer,device).first();
     if(!row)fail(404,'这条留言已不存在。');
     if(!row.allowed)fail(403,'你没有删除这条留言的权限。');
     if(row.avatar===removed)return json({deleted:true});
@@ -259,8 +289,8 @@ async function dispatch(req,env,url){
     const author=profile?.name||word(data.author,24,'请输入 1–24 个字符的昵称。'),body=word(data.body,500,'留言长度为 1–500 个字符。');
     const parent=id(data.parent,true);if(!token.test(data.ticket||''))fail(400,'发送标记无效。');
     const bytes=profile?null:avatarPng(data.avatar),avatar=profile?.avatar||await digest(bytes);
-    const lookup=db.prepare('SELECT id,thread,parent,author,body,avatar FROM messages WHERE viewer=? AND ticket=?').bind(viewer,data.ticket);
-    const receipt=(row,status)=>{if(!row||row.parent!==parent||row.author!==author||row.body!==body||(!profile&&row.avatar!==avatar))fail(409,'同一次发送的内容已更改。');return json({id:row.id,thread:row.thread},status);};
+    const lookup=db.prepare('SELECT id,thread,parent,author,body,avatar,created,(SELECT count(*) FROM messages r WHERE r.thread=m.thread AND r.avatar!=\'removed\') AS replies FROM messages m WHERE viewer=? AND ticket=?').bind(viewer,data.ticket);
+    const receipt=(row,status)=>{if(!row||row.parent!==parent||row.author!==author||row.body!==body||(!profile&&row.avatar!==avatar))fail(409,'同一次发送的内容已更改。');return json({id:row.id,thread:row.thread,author:row.author,avatar:row.avatar,created:row.created,replies:row.replies},status);};
     const old=await lookup.first();if(old)return receipt(old,200);
     const target=parent&&await db.prepare("SELECT COALESCE(thread,id) AS thread FROM messages WHERE id=? AND avatar!='removed'").bind(parent).first();
     if(parent&&!target)fail(404,'原留言已不存在。');

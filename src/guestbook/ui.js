@@ -1,4 +1,5 @@
 import {loadingFailure} from '../loading-failure.js?v=69a02a24ac31';
+import {boardIcon as icon} from './icons.js?v=e235c2fe9312';
 export function mountBoard(root, {api,avatarURL,store,profile=()=>null,refresh=true}) {
   const $ = selector => root.querySelector(selector);
   const form=$('.gb-compose'), name=form.elements.nickname, body=form.elements.message;
@@ -17,12 +18,6 @@ export function mountBoard(root, {api,avatarURL,store,profile=()=>null,refresh=t
   let confirming=null, removing=null, pinBusy=false;
   const make=(tag,cls,value)=>{const node=document.createElement(tag);if(cls)node.className=cls;if(value!=null)node.textContent=value;return node;};
   const btn=(cls,label,handler)=>{const b=make('button',cls,label);b.type='button';b.addEventListener('click',handler);return b;};
-  function icon(kind) {
-    const ns='http://www.w3.org/2000/svg', svg=document.createElementNS(ns,'svg'), path=document.createElementNS(ns,'path');
-    svg.setAttribute('class','gb-icon');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');
-    path.setAttribute('d',kind==='heart' ? 'M20.5 4.8a5.2 5.2 0 0 0-7.4 0L12 6l-1.1-1.2a5.2 5.2 0 0 0-7.4 7.4l1.2 1.2L12 21l7.3-7.6 1.2-1.2a5.2 5.2 0 0 0 0-7.4Z' : 'M20 11a8 8 0 0 1-8 8H9l-5 3 1.5-5A8 8 0 1 1 20 11Z');
-    svg.append(path);return svg;
-  }
   function setAvatar(photo) {
     avatar=photo;avatarImg.hidden=!photo;edit.querySelector('.gb-avatar-empty').hidden=!!photo;
     if(photo) avatarImg.src=photo;

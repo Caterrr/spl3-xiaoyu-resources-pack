@@ -42,9 +42,8 @@
     const section = customizerPage ? 'customizer' : params.get('section') || 'weapons';
     for (const control of controls) {
       if (control.menu.classList.contains('feature-menu')) {
-        for (const link of control.items.filter(item => item.matches('[data-editor-game], [data-updates-link]'))) {
-          const current = link.hasAttribute('data-updates-link') ? location.pathname.endsWith('/changelog.html')
-            : customizerPage && link.dataset.editorGame === gameKey;
+        for (const link of control.items.filter(item => item.hasAttribute('data-updates-link'))) {
+          const current = location.pathname.endsWith('/changelog.html');
           if (current) link.setAttribute('aria-current', 'page');
           else link.removeAttribute('aria-current');
         }
