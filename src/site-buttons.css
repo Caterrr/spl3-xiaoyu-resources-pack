@@ -61,7 +61,8 @@
   position: relative;
 }
 
-:is(button.swatch, button.ink-swatch, .theme-presets button)::before {
+:is(button.swatch, button.ink-swatch, .theme-presets button)::before,
+:is(button.swatch, .theme-presets button)[aria-pressed=true]::before {
   border: 0;
   outline: none;
   box-shadow: none;
