@@ -64,7 +64,7 @@
 .portrait-controls fieldset input:checked + span {background: var(--accent, #deff00); color: #151515}
 .portrait-controls fieldset input:focus-visible + span {outline: 2px solid #fff; outline-offset: 2px}
 .portrait-label {gap: 6px; font-size: 13px; color: #ddd}
-.portrait-label select {
+.portrait-label :is(select,button.site-select) {
   font: inherit; border: 1px solid #626262; border-radius: 4px; padding: 6px 4px; background: #282828; color: #fff;
 }
 .portrait-label input[type=color] {width: 32px; height: 32px; padding: 2px; border: 1px solid #666; border-radius: 3px; background: transparent; cursor: pointer}
@@ -87,8 +87,8 @@
 .portrait-pose-tools:not([hidden]) {display:grid;gap:10px;margin:0 0 12px}
 .portrait-pose-choice,.portrait-pose-choice label,.portrait-adjust {display:flex;gap:8px;align-items:center}
 .portrait-pose-choice label {flex:1;min-width:0;font-size:13px}
-.portrait-pose-choice select {flex:1;min-width:0}
-.portrait-pose-choice select,.portrait-pose-tools button {background:#303030;color:#eee;border:1px solid #555;border-radius:4px;padding:6px;font:inherit}
+.portrait-pose-choice :is(select,button.site-select) {flex:1;min-width:0}
+.portrait-pose-choice :is(select,button.site-select),.portrait-pose-tools button {background:#303030;color:#eee;border:1px solid #555;border-radius:4px;padding:6px;font:inherit}
 .portrait-pose-tools button {cursor:pointer}
 .portrait-pose-choice [data-roll] {width:40px;font-size:20px;line-height:1}
 .portrait-lenses {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}

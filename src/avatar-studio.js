@@ -1,22 +1,22 @@
-import {bindColorInput, inkChanged, mountHairGradient} from './hair-gradient-control.js?v=6eadfae9738b';
+import {bindColorInput, inkChanged, mountHairGradient} from './hair-gradient-control.js?v=e9aba515f137';
 import {loadProfile} from './look-profiles.js?v=b306cfcef1b5';
-import {mountHeadgearControls} from './customizer-headgear-controls.js?v=9d547fde835f';
+import {mountHeadgearControls} from './customizer-headgear-controls.js?v=31e879bd804b';
 import {setupAvatarBackground} from './avatar-background.js?v=a97a3ea5a0c3';
-import {interfaceText} from './customizer-language.js?v=dc7d0a3e0a8a';
-import {compatibleWeapon, createWeaponMount, setupWeaponPicker} from './pose-weapons.js?v=89969a1f3bf3';
+import {interfaceText} from './customizer-language.js?v=23359eb69a67';
+import {compatibleWeapon, createWeaponMount, setupWeaponPicker} from './pose-weapons.js?v=fab42d4668f3';
 import {loadingFailure} from './loading-failure.js?v=69a02a24ac31';
 import {setupExportDialog} from './customizer-png.js?v=39fec9bfe480';
 import {setupPosePanel} from './customizer-pose-menu.js?v=ff57c3cbed75';
 import {savePhoto,session as activeAccount} from './account.js?v=1e2a4621f8bd';
 import * as THREE from './vendor/three/build/three.module.min.js';
-import {facialControls, portraitCameras, actionCamera, framedPng} from './customizer-portrait.js?v=96e82abe0ee0';
-import {lookAction} from './look-state.js?v=cd373540eac0';
-import {mountSavedLooks, readStored, writeStored} from './saved-looks.js?v=a467ddf1a8bf';
+import {facialControls, portraitCameras, actionCamera, framedPng} from './customizer-portrait.js?v=a233a93612fd';
+import {lookAction} from './look-state.js?v=0f4c4f41a1dd';
+import {mountSavedLooks, readStored, writeStored} from './saved-looks.js?v=b843a6716712';
 
 const $ = id => document.getElementById(id);
 const headgearControls=mountHeadgearControls($('outfits'),$('headgear-style'),value=>change({headgearAdjustment:value}));
 const cameraModes=new Set(['head','bust','free']);
-const faceNames=['neutral','smile','pout','brow','squint'];
+const faceNames=['neutral','smile','pout','brow'];
 const defaults={yaw:0,pitch:0,zoom:1,panX:0,panY:0};
 const cropRatios={'1:1':1,'16:9':16/9,'21:9':21/9,'2:3':2/3,'3:4':3/4};
 const paperColors=[['米白','#eee9df'],['天蓝','#99cbea'],['浅粉','#e8b3c1'],['薄荷','#b5d9c3'],['白色','#ffffff'],['炭黑','#252525']];
@@ -79,7 +79,9 @@ function persistDraft(){
 }
 function frameFromDraft(draft){
   mode=cameraModes.has(draft.mode)?draft.mode:'head';
-  face=faceNames.includes(draft.face)?draft.face:(faceNames[recipe.face]||'neutral');
+  const storedFace=draft.face==='squint'?'smile':draft.face;
+  const recipeFace=Number(recipe.face)===4?'smile':faceNames[recipe.face];
+  face=faceNames.includes(storedFace)?storedFace:(recipeFace||'neutral');
   crop=Object.hasOwn(cropRatios,draft.crop)?draft.crop:'1:1';
   cropRotated=crop!=='1:1'&&draft.cropRotated===true;
   pose=draft.pose||'stand';

@@ -7,7 +7,7 @@
 .contest label {display:block;font-weight:650;margin:18px 0 6px}.contest fieldset>label:first-child {margin-top:0}
 .contest label span,.contest .muted {color:#c0bbb5;font-size:.93rem;font-weight:400}
 .contest label span {margin-left:6px}.contest .muted,.contest [role=status] {line-height:1.55}.contest [role=status]:empty{display:none}
-.contest input,.contest textarea,.contest select {box-sizing:border-box;width:100%;font:inherit;font-size:1rem;color:inherit;border:1px solid #565656;background:#202020;border-radius:9px;padding:11px 13px}.contest textarea{resize:vertical}
+.contest input,.contest textarea,.contest :is(select,button.site-select) {box-sizing:border-box;width:100%;font:inherit;font-size:1rem;color:inherit;border:1px solid #565656;background:#202020;border-radius:9px;padding:11px 13px}.contest textarea{resize:vertical}
 .contest input[type=file] {border-style:dashed;padding:17px 12px}
 .contest input::file-selector-button,.contest button {font:inherit;font-weight:650;border:none;background:#343434;color:white;border-radius:99px;padding:9px 16px;min-height:44px;cursor:pointer}
 .contest input::file-selector-button {margin-right:8px}.contest button.primary{color:var(--site-accent-ink,#14100c);background:var(--site-accent,#ff733a)}.contest button:disabled {opacity:.5;cursor:default}

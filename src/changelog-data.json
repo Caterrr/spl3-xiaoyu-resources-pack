@@ -3,28 +3,28 @@
     "zh": [
       "武器库可以按类型筛选。下拉菜单统一悬停展开，图标靠右对齐。",
       "按钮去掉描边，发型、穿搭和武器缩略图简化为一层。",
-      "摄影棚新增眯眼笑和五种裁切比例，支持横竖切换。镜头调节移到动作上方。",
+      "摄影棚新增五种裁切比例，支持横竖切换。镜头调节移到动作上方。",
       "头饰微调可以隐藏耳朵。校正双枪动作的左手持握，结拜绳恢复为单脚佩戴。",
       "更新日志新增点赞和评论。"
     ],
     "en": [
       "Filter the weapon library by type. Dropdowns open on hover and align icons to the right.",
       "Removed button outlines and simplified hairstyle, gear and weapon thumbnails to a single surface.",
-      "The photo studio adds a squinting smile, five crop ratios and a portrait/landscape switch. Camera controls now sit above poses.",
+      "The photo studio adds five crop ratios and a portrait/landscape switch. Camera controls now sit above poses.",
       "Headgear adjustments can hide the ears. Corrected the left-hand dualie grip and restored the Friendship Bracelet to one ankle.",
       "You can now like and comment on changelog entries."
     ],
     "ja": [
       "ブキ一覧を種類で絞り込めるようになりました。メニューはホバーで開き、アイコンは右揃えです。",
       "ボタンの枠線を取り除き、髪型・ギア・ブキのサムネイルを一層にしました。",
-      "撮影スタジオに目を細めた笑顔、5種類の切り抜き比率、縦横の切り替えを追加しました。カメラ設定はポーズの上に移動しました。",
+      "撮影スタジオに5種類の切り抜き比率、縦横の切り替えを追加しました。カメラ設定はポーズの上に移動しました。",
       "アタマギアの調整で耳を隠せるようになりました。マニューバーの左手の握り方を修正し、ミサンガを片足に戻しました。",
       "更新履歴にいいねとコメントを追加しました。"
     ],
     "ko": [
       "무기 모음을 종류별로 필터링할 수 있습니다. 메뉴는 마우스를 올리면 열리고 아이콘은 오른쪽으로 정렬됩니다.",
       "버튼 테두리를 없애고 헤어스타일, 기어, 무기 미리보기를 한 겹으로 정리했습니다.",
-      "촬영 스튜디오에 눈웃음, 다섯 가지 자르기 비율, 가로·세로 전환을 추가했습니다. 카메라 조작은 포즈 위로 옮겼습니다.",
+      "촬영 스튜디오에 다섯 가지 자르기 비율, 가로·세로 전환을 추가했습니다. 카메라 조작은 포즈 위로 옮겼습니다.",
       "머리 기어를 조정할 때 귀를 숨길 수 있습니다. 머누버 포즈에서 왼손의 무기 위치를 바로잡고 우정 팔찌를 한쪽 발목에만 착용하도록 수정했습니다.",
       "업데이트 기록에 좋아요와 댓글을 추가했습니다."
     ]

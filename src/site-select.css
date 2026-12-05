@@ -1,4 +1,6 @@
-select.site-select {
+select.site-select-source, button.site-select[hidden] { display: none !important; }
+
+button.site-select {
   --select-accent: var(--site-accent, var(--accent, #ff6a2e));
   --caret-start: 45deg;
   --caret-end: -45deg;
@@ -14,13 +16,15 @@ select.site-select {
               linear-gradient(var(--select-accent), var(--select-accent)) left bottom 2px / 0 2px no-repeat;
   color: #bbb;
   text-align: start;
+  font: inherit;
+  touch-action: manipulation;
   cursor: pointer;
   transition: color 260ms var(--ease, cubic-bezier(.22,1,.36,1)), background-size 420ms var(--ease, cubic-bezier(.22,1,.36,1));
 }
 
-select.site-select:is(:hover, :focus-visible, [aria-expanded=true]) { color: #fff; }
-select.site-select:is(:focus-visible, [aria-expanded=true], .is-filtered) { background-size: 5px 5px, 5px 5px, 100% 2px; }
-select.site-select[aria-expanded=true] {
+button.site-select:is(:hover, :focus-visible, [aria-expanded=true]) { color: #fff; }
+button.site-select:is(:focus-visible, [aria-expanded=true], .is-filtered) { background-size: 5px 5px, 5px 5px, 100% 2px; }
+button.site-select[aria-expanded=true] {
   --caret-start: -45deg;
   --caret-end: 45deg;
   --caret-color: var(--select-accent);
@@ -133,7 +137,7 @@ select.site-select[aria-expanded=true] {
   }
 }
 @media (prefers-reduced-motion:reduce) {
-  select.site-select,.site-select-menu button,.site-select-menu button span,.site-select-menu button span::after { transition: none; }
+  button.site-select,.site-select-menu button,.site-select-menu button span,.site-select-menu button span::after { transition: none; }
   .site-select-menu button:is(:hover,:focus-visible) span { transform: none; }
 }
 @keyframes site-select-enter {

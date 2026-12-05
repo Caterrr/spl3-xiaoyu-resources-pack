@@ -6,7 +6,7 @@
   margin-bottom:10px;
 }
 .headgear-toolbar[hidden],.headgear-adjustment[hidden] {display:none}
-.headgear-toolbar #headgear-style {flex:1;width:auto;margin:0}
+.headgear-toolbar :is(#headgear-style, [data-select-source="headgear-style"]) {flex:1;width:auto;margin:0}
 .headgear-toolbar .headgear-edit {
   display:inline-flex;
   align-items:center;

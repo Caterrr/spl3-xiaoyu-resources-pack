@@ -234,7 +234,10 @@ export function setupWeaponPicker(panel, onChoose) {
       const moveFocus = !picker.hidden && picker.contains(document.activeElement);
       ++revision;
       display(false);
-      if (moveFocus) (family ? trigger : panel.querySelector('.pose-category')).focus({preventScroll:true});
+      if (moveFocus) {
+        const category = panel.querySelector('button.site-select.pose-category, select.pose-category:not(.site-select-source)');
+        (family ? trigger : category)?.focus({preventScroll:true});
+      }
     } else if (redraw && !picker.hidden) {
       draw();
     }

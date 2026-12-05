@@ -43,7 +43,7 @@ legend{margin:0 0 10px;padding:0}
 .chips button[aria-pressed=true]{border-color:var(--accent);color:var(--site-accent-text,var(--accent));background:#2a1c16}
 #free-tools,.range-list{display:grid;gap:15px}
 #free-tools{border-top:1px solid var(--edge);padding-top:18px}
-select{min-width:0;width:100%;min-height:44px;padding:8px;background:#222;border:1px solid var(--edge);border-radius:9px}
+:is(select,button.site-select){min-width:0;width:100%;min-height:44px;padding:8px;background:#222;border:1px solid var(--edge);border-radius:9px}
 .range-list label{display:grid;grid-template-columns:2.6em 1fr 3.6em;gap:9px;align-items:center;font-size:14px}
 .range-list input{min-width:0;width:100%;accent-color:var(--accent)}
 output{color:var(--muted);text-align:right;font-variant-numeric:tabular-nums}
