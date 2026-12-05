@@ -10,7 +10,7 @@ if(game==='spl3'&&(requested==='old'||requested==='new')){
 const section=urls[game+':'+requested]?requested:'weapons',key=game+':'+section;window.libraryCatalogUrls=urls;const promise=fetch(urls[key]).then(r=>{if(!r.ok)throw Error(r.status);return r.json();});promise.catch(()=>{});window.libraryCatalogRequest={game,section,promise};const base=document.querySelector('meta[name=resource-base]').content;for(const path of posters[key]||[]){const link=document.createElement('link');link.rel='preload';link.as='image';link.href=new URL(path,base).href;link.fetchPriority='high';document.head.append(link);}})();</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#000000">
-<script src="./site-theme.js?v=fccf4bdba883"></script>
+<script src="./site-theme.js?v=6d6535262071"></script>
 <link rel="stylesheet" href="./site-theme.css?v=ddcef8eee672">
 
 <link rel="preconnect" href="https://ink-armory-aisaka-1010.cater-dcy.chatgpt.site" crossorigin>

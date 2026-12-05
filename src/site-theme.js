@@ -1,8 +1,9 @@
 (() => {
   const storageKey = 'ink-site-theme-v1';
-  const presets = ['default', '#ca2c8b', '#555097', '#c7ff35', '#7d3bec', '#ed35f9', '#81feff', '#f6008a'];
+  const defaultColor = '#81feff';
   const originalColor = '#ff5d1c';
-  const previousPresets = {blue: '#6bc3ff', pink: '#ff88c2', mint: '#64ddb6', violet: '#b7a0ff'};
+  const presets = [defaultColor, '#ca2c8b', '#555097', '#c7ff35', '#7d3bec', '#ed35f9', originalColor, '#f6008a'];
+  const previousPresets = {default: originalColor, blue: '#6bc3ff', pink: '#ff88c2', mint: '#64ddb6', violet: '#b7a0ff'};
   const root = document.documentElement;
   const hex = /^#[0-9a-f]{6}$/i;
   let dialog, opener, picker, code, swatches;
@@ -45,23 +46,17 @@
 
   function apply(value, persist = false) {
     const previous = Object.hasOwn(previousPresets, value) ? previousPresets[value] : value;
-    selection = hex.test(previous) ? previous.toLowerCase() : 'default';
-    const color = selection === 'default' ? originalColor : selection;
+    const color = hex.test(previous) ? previous.toLowerCase() : defaultColor;
+    selection = color;
 
-    if (selection === 'default') {
-      for (const name of ['accent', 'accent-fade', 'accent-hover', 'accent-ink', 'accent-text']) {
-        root.style.removeProperty('--site-' + name);
-      }
-    } else {
-      const rgb = toRGB(color);
-      const lightInk = luminance(rgb) < .179;
-      const hoverEdge = lightInk ? [0, 0, 0] : [255, 255, 255];
-      root.style.setProperty('--site-accent', color);
-      root.style.setProperty('--site-accent-fade', color + '30');
-      root.style.setProperty('--site-accent-hover', toHex(mix(rgb, hoverEdge, .16)));
-      root.style.setProperty('--site-accent-ink', lightInk ? '#fff' : '#000');
-      root.style.setProperty('--site-accent-text', toHex(readableAccent(rgb)));
-    }
+    const rgb = toRGB(color);
+    const lightInk = luminance(rgb) < .179;
+    const hoverEdge = lightInk ? [0, 0, 0] : [255, 255, 255];
+    root.style.setProperty('--site-accent', color);
+    root.style.setProperty('--site-accent-fade', color + '30');
+    root.style.setProperty('--site-accent-hover', toHex(mix(rgb, hoverEdge, .16)));
+    root.style.setProperty('--site-accent-ink', lightInk ? '#fff' : '#000');
+    root.style.setProperty('--site-accent-text', toHex(readableAccent(rgb)));
 
     if (persist) {
       try { localStorage.setItem(storageKey, selection); }
@@ -96,11 +91,7 @@
         <form method="dialog"><button class="theme-close" aria-label="关闭">×</button></form>
       </header>
       <div class="theme-presets" role="group" aria-label="主题预设">
-        ${presets.map(preset => {
-          const isDefault = preset === 'default';
-          const color = isDefault ? originalColor : preset;
-          return `<button type="button" data-preset="${preset}" style="--swatch:${color}" aria-label="${isDefault ? '恢复默认' : color.toUpperCase()}"></button>`;
-        }).join('')}
+        ${presets.map(color => `<button type="button" data-preset="${color}" style="--swatch:${color}" aria-label="${color.toUpperCase()}"></button>`).join('')}
       </div>
       <div class="theme-custom">
         <label for="site-theme-color">自选颜色</label>
