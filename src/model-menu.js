@@ -32,6 +32,11 @@
     control.menu.dataset.open = String(open);
     control.trigger.setAttribute('aria-expanded', String(open));
     control.panel.inert = !open;
+    if (!open) {
+      for (const group of control.groups) {
+        if (group.dataset.open === 'true') setGroupOpen(group, false);
+      }
+    }
   }
 
   function syncActive() {
@@ -61,7 +66,6 @@
       for (const group of control.groups) {
         const current = active && [...group.querySelectorAll('a')].some(link => link.dataset.section === section);
         group.dataset.active = String(current);
-        if (current) setGroupOpen(group, true);
       }
     }
   }
@@ -70,32 +74,16 @@
     const {menu, trigger, panel, items, groups} = control;
     for (const group of groups) {
       const button = group.querySelector('.gear-menu-trigger');
-      let closeGroupTimer, groupPointer;
-      button.addEventListener('pointerdown', event => { groupPointer = event.pointerType; });
-      button.addEventListener('click', event => {
-        clearTimeout(closeGroupTimer);
-        const mouseClick = event.detail > 0 && hover.matches && (event.pointerType || groupPointer) === 'mouse';
-        setGroupOpen(group, mouseClick || group.dataset.open !== 'true');
-      });
-      group.addEventListener('pointerenter', event => {
-        if (!hover.matches || event.pointerType !== 'mouse') return;
-        clearTimeout(closeGroupTimer);
-        setGroupOpen(group, true);
-      });
-      group.addEventListener('pointerleave', event => {
-        if (!hover.matches || event.pointerType !== 'mouse') return;
-        closeGroupTimer = setTimeout(() => {
-          const focus = document.activeElement;
-          if (!group.contains(focus) || !focus.matches(':focus-visible')) setGroupOpen(group, false);
-        }, 200);
+      button.addEventListener('click', () => {
+        setGroupOpen(group, group.dataset.open !== 'true');
       });
       group.addEventListener('keydown', event => {
+        if (group.dataset.open !== 'true') return;
         if (event.key === 'ArrowRight') {
           event.preventDefault();
           event.stopPropagation();
-          setGroupOpen(group, true);
           group.querySelector('a').focus();
-        } else if (event.key === 'ArrowLeft' || event.key === 'Escape' && group.dataset.open === 'true') {
+        } else if (event.key === 'ArrowLeft' || event.key === 'Escape') {
           event.preventDefault();
           event.stopPropagation();
           setGroupOpen(group, false);
