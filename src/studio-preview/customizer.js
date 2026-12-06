@@ -2,14 +2,14 @@ import {bindColorInput, inkChanged, mountHairGradient} from '../hair-gradient-co
 import {mountHeadgearControls} from '../customizer-headgear-controls.js?v=31e879bd804b';
 import {catalogEnglish, interfaceText} from '../customizer-language.js?v=23359eb69a67';
 import {createGearBrandFilter} from '../gear-brand-filter.js?v=464715626e68';
-import {compatibleWeapon, createWeaponMount, setupWeaponPicker} from '../pose-weapons.js?v=d78a24780711';
+import {compatibleWeapon, createWeaponMount, setupWeaponPicker} from '../pose-weapons.js?v=84461fee2be7';
 import {loadingFailure} from '../loading-failure.js?v=69a02a24ac31';
 import {capturePng, setupExportDialog} from '../customizer-png.js?v=39fec9bfe480';
 import * as THREE from '../vendor/three/build/three.module.min.js';
 import {OrbitControls} from '../vendor/three/examples/jsm/controls/OrbitControls.js';
 import {setupPosePanel} from '../customizer-pose-menu.js?v=ff57c3cbed75';
-import {lookAction} from '../look-state.js?v=866bbc0a8926';
-import {mountSavedLooks} from '../saved-looks.js?v=fe4c5be3cefa';
+import {lookAction} from '../look-state.js?v=de5b5cabcead';
+import {mountSavedLooks} from '../saved-looks.js?v=4c1ea2e7e98d';
 const gameKey=new URLSearchParams(location.search).get('game')==='spl3'?'spl3':'raiders';
 const gameName=gameKey==='spl3'?'喷3':'涂击队';
 import {profiles} from './customizer-profiles.js?v=9f9066f7fea5';

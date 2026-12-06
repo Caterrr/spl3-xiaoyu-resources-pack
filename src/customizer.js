@@ -2,7 +2,7 @@ import {bindColorInput, inkChanged, mountHairGradient} from './hair-gradient-con
 import {mountHeadgearControls} from './customizer-headgear-controls.js?v=31e879bd804b';
 import {catalogEnglish, interfaceText} from './customizer-language.js?v=23359eb69a67';
 import {createGearBrandFilter} from './gear-brand-filter.js?v=464715626e68';
-import {compatibleWeapon, createWeaponMount, setupWeaponPicker} from './pose-weapons.js?v=d78a24780711';
+import {compatibleWeapon, createWeaponMount, setupWeaponPicker} from './pose-weapons.js?v=84461fee2be7';
 import {loadingFailure} from './loading-failure.js?v=69a02a24ac31';
 import {capturePng, setupExportDialog} from './customizer-png.js?v=39fec9bfe480';
 import * as THREE from './vendor/three/build/three.module.min.js';
@@ -10,8 +10,8 @@ import {OrbitControls} from './vendor/three/examples/jsm/controls/OrbitControls.
 import {setupPosePanel} from './customizer-pose-menu.js?v=ff57c3cbed75';
 import {savedLooks} from './account.js?v=1e2a4621f8bd';
 import {takeSharedLook} from './look-share-data.js?v=89630afd86fc';
-import {lookAction} from './look-state.js?v=866bbc0a8926';
-import {mountSavedLooks} from './saved-looks.js?v=fe4c5be3cefa';
+import {lookAction} from './look-state.js?v=de5b5cabcead';
+import {mountSavedLooks} from './saved-looks.js?v=4c1ea2e7e98d';
 const gameKey=new URLSearchParams(location.search).get('game')==='spl3'?'spl3':'raiders';
 const gameName=gameKey==='spl3'?'喷3':'涂击队';
 const profiles={raiders:{catalog:'./catalog/raiders/customizer.json?v=afa33936a92f',core:'./customizer-core.js?v=a71dcf08b5b7'},spl3:{catalog:'./catalog/spl3/customizer.json?v=c662621acc70',core:'./customizer-spl3-core.js?v=9b413e60c8b3'}};

@@ -1,7 +1,7 @@
 import {interfaceText} from '../customizer-language.js?v=0373200b3d3b';
 let profiles;
 function getProfiles() {
-  return profiles??=fetch(new URL('./materials.json?v=9a6209640033',import.meta.url)).then(r=>{
+  return profiles??=fetch(new URL('./materials.json?v=e67a294bc2df',import.meta.url)).then(r=>{
     if(!r.ok) throw Error('Ink profiles unavailable');
     return r.json();
   }).catch(error=>{profiles=undefined;throw error;});

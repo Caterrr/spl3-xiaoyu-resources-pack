@@ -1,6 +1,6 @@
 import {openLookShare} from './look-share-ui.js?v=9d8164cb384f';
 import {savedLooks} from './account.js?v=1e2a4621f8bd';
-import {createLookPreview} from './look-preview.js?v=3ffa407c8d8d';
+import {createLookPreview} from './look-preview.js?v=32b114e0c21f';
 import {loadProfile} from './look-profiles.js?v=b306cfcef1b5';
 
 import {editorURL} from './look-library.js?v=ebd05beb2b03';

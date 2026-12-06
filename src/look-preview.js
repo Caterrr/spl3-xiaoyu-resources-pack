@@ -1,6 +1,6 @@
 import {loadingFailure} from './loading-failure.js?v=69a02a24ac31';
-import {lookAction} from './look-state.js?v=866bbc0a8926';
-import {createWeaponMount} from './pose-weapons.js?v=d78a24780711';
+import {lookAction} from './look-state.js?v=de5b5cabcead';
+import {createWeaponMount} from './pose-weapons.js?v=84461fee2be7';
 import * as THREE from './vendor/three/build/three.module.min.js';
 import {OrbitControls} from './vendor/three/examples/jsm/controls/OrbitControls.js';
 import {capturePng} from './customizer-png.js?v=39fec9bfe480';

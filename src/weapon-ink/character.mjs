@@ -3,7 +3,7 @@ import {loadModelFile} from '../model-files.js?v=a8179dcb47a1';
 
 let profiles;
 function getProfiles() {
-  if (!profiles) profiles = fetch(new URL('./materials.json?v=9a6209640033', import.meta.url)).then(response => {
+  if (!profiles) profiles = fetch(new URL('./materials.json?v=e67a294bc2df', import.meta.url)).then(response => {
     if (!response.ok) throw Error('武器墨水遮罩目录加载失败');
     return response.json();
   }).catch(error => { profiles = undefined; throw error; });

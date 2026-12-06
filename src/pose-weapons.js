@@ -3,7 +3,7 @@ import {frameWeaponPoster} from './weapon-poster.js?v=4a9077c8a383';
 import {Group} from 'three';
 import {GLTFLoader} from './vendor/three/examples/jsm/loaders/GLTFLoader.js';
 import {loadModelFile} from './model-files.js?v=a8179dcb47a1';
-import {loadWeaponSurfaces, attachWeaponTints} from './weapon-ink/character.mjs?v=b5a3a945052b';
+import {loadWeaponSurfaces, attachWeaponTints} from './weapon-ink/character.mjs?v=1452637d8e68';
 import {dispose, tint} from './customizer-core.js?v=a71dcf08b5b7';
 import displayNames from './weapon-display-names.js?v=64ab2533d74d';
 import closedBrellas from './closed-brellas.js?v=730c5369eb27';
@@ -24,7 +24,7 @@ export function compatibleWeapon(pose, key) {
 function catalog(game) {
   if (!catalogs.has(game)) {
     const url = new URL('./catalog/' + game + '/weapons.json', import.meta.url);
-    catalogs.set(game, fetch(url).then(async response => {
+    catalogs.set(game, fetch(url, {cache:'no-cache'}).then(async response => {
       if (!response.ok) throw Error('武器目录加载失败');
       const {items} = await response.json();
       return items.map(item => {
