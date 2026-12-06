@@ -11,7 +11,7 @@ function getProfiles() {
 }
 
 export async function loadWeaponSurfaces(item, glb, signal) {
-  const profile = (await getProfiles())[item.id];
+  const profile = item.inkProfile === undefined ? (await getProfiles())[item.id] : item.inkProfile;
   signal.throwIfAborted();
   if (!profile || profile.glb !== item.glbSha256 || profile.blend !== item.blendSha256) return [];
   const blend = await loadModelFile(item, 'blend', {signal});

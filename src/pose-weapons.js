@@ -3,9 +3,10 @@ import {frameWeaponPoster} from './weapon-poster.js?v=4a9077c8a383';
 import {Group} from 'three';
 import {GLTFLoader} from './vendor/three/examples/jsm/loaders/GLTFLoader.js';
 import {loadModelFile} from './model-files.js?v=a8179dcb47a1';
-import {loadWeaponSurfaces, attachWeaponTints} from './weapon-ink/character.mjs?v=4fab2ea0634f';
+import {loadWeaponSurfaces, attachWeaponTints} from './weapon-ink/character.mjs?v=b5a3a945052b';
 import {dispose, tint} from './customizer-core.js?v=a71dcf08b5b7';
 import displayNames from './weapon-display-names.js?v=64ab2533d74d';
+import closedBrellas from './closed-brellas.js?v=730c5369eb27';
 
 const classes = {Blst:'Blaster', Brsh:'Brush', Chrg:'Charger', Mnvr:'Maneuver', Rllr:'Roller',
   Sber:'Saber', Shlt:'Shelter', Shtr:'Shooter', Slsh:'Slosher', Spnr:'Spinner', Strn:'Stringer'};
@@ -61,8 +62,24 @@ export function weaponParts(scene, item) {
   return pair;
 }
 
+// Other libraries include both canopies in the same model.
+function showClosedBrella(scene) {
+  const openParts = [];
+  let hasCanopy = false;
+  scene.traverse(mesh => {
+    if (!mesh.isMesh) return;
+    const name = mesh.userData.name || mesh.name;
+    const closed = /__M_Umbrella[A-Z]?_Close(?:\.\d+)?$/.test(name);
+    hasCanopy ||= closed;
+    if (!closed && !/^(?:Gun(?:_Body)?|bottlebody_1)__/.test(name)) openParts.push(mesh);
+  });
+  if (!hasCanopy) throw Error('收伞模型缺失');
+  for (const mesh of openParts) mesh.removeFromParent();
+  return openParts;
+}
+
 export function createWeaponMount() {
-  let controller, holder, currentKey = '', parts = [], bindings = [];
+  let controller, holder, currentKey = '', currentClosed = false, parts = [], unused = [], bindings = [];
   function discard() {
     if (bindings.length) {
       const removed = new Set(bindings);
@@ -75,10 +92,12 @@ export function createWeaponMount() {
     }
     holder = undefined;
     currentKey = '';
+    currentClosed = false;
     const discarded = new Group();
-    for (const part of parts) discarded.add(part);
+    for (const part of [...parts, ...unused]) discarded.add(part);
     dispose(discarded);
     parts = [];
+    unused = [];
   }
   function clear() {
     controller?.abort();
@@ -89,7 +108,8 @@ export function createWeaponMount() {
     key = compatibleWeapon(pose, key);
     controller?.abort();
     if (!model || !key) { clear(); return; }
-    if (model === holder && key === currentKey && parts.length) return;
+    const closed = pose === 'Emote_Win_Shlt01_EdWait';
+    if (model === holder && key === currentKey && closed === currentClosed && parts.length) return;
     if (model !== holder) discard();
     const request = controller = new AbortController();
     const [, game] = key.split('/');
@@ -98,13 +118,17 @@ export function createWeaponMount() {
     if (request.signal.aborted) return;
     const item = items.find(item => item.key === key);
     if (!item) throw Error('武器不存在');
-    const blob = await loadModelFile(item, 'glb', {signal:request.signal});
-    const surfaces = await loadWeaponSurfaces(item, blob, request.signal);
+    const variant = closed && closedBrellas[item.id];
+    const asset = variant ? {...item, ...variant, glb:new URL(variant.glb, import.meta.url).href} : item;
+    const blob = await loadModelFile(asset, 'glb', {signal:request.signal});
+    const surfaces = await loadWeaponSurfaces(asset, blob, request.signal);
     if (request.signal.aborted) return;
     const gltf = await new GLTFLoader().parseAsync(await blob.arrayBuffer(), '');
     const {scene} = gltf;
     if (request.signal.aborted) { dispose(scene); return; }
+    let openParts = [];
     try {
+      if (closed) openParts = showClosedBrella(scene);
       const hands = item.family === 'Maneuver' ? ['R','L'] : ['R'];
       const sockets = hands.map(hand => model.rig.getObjectByName('Weapon_' + hand));
       if (sockets.some(socket => !socket)) throw Error('角色武器挂点缺失');
@@ -116,13 +140,19 @@ export function createWeaponMount() {
       if (hands.length === 2) next[1].rotateX(Math.PI);
       discard();
       parts = next;
+      unused = openParts;
       parts.forEach((part, i) => sockets[i].add(part));
       model.character.updateMatrixWorld(true);
       holder = model;
       currentKey = key;
+      currentClosed = closed;
       bindings = tints;
       model.tints.push(...tints);
-    } catch (error) { dispose(scene); throw error; }
+    } catch (error) {
+      if (openParts.length) scene.add(...openParts);
+      dispose(scene);
+      throw error;
+    }
   }
   return {set, clear, get equipped() { return currentKey; }};
 }
