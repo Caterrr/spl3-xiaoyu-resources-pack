@@ -1,8 +1,8 @@
-import {bindColorInput, inkChanged, mountHairGradient} from './hair-gradient-control.js?v=e9aba515f137';
-import {mountHeadgearControls} from './customizer-headgear-controls.js?v=31e879bd804b';
-import {catalogEnglish, interfaceText} from './customizer-language.js?v=23359eb69a67';
+import {bindColorInput, inkChanged, mountHairGradient} from './hair-gradient-control.js?v=e80100f063fd';
+import {mountHeadgearControls} from './customizer-headgear-controls.js?v=72609fe07881';
+import {catalogEnglish, interfaceText} from './customizer-language.js?v=c4f41ca04ff9';
 import {createGearBrandFilter} from './gear-brand-filter.js?v=464715626e68';
-import {compatibleWeapon, createWeaponMount, setupWeaponPicker} from './pose-weapons.js?v=84461fee2be7';
+import {compatibleWeapon, createWeaponMount, setupWeaponPicker} from './pose-weapons.js?v=d22b62f20797';
 import {loadingFailure} from './loading-failure.js?v=69a02a24ac31';
 import {capturePng, setupExportDialog} from './customizer-png.js?v=39fec9bfe480';
 import * as THREE from './vendor/three/build/three.module.min.js';
@@ -10,11 +10,11 @@ import {OrbitControls} from './vendor/three/examples/jsm/controls/OrbitControls.
 import {setupPosePanel} from './customizer-pose-menu.js?v=ff57c3cbed75';
 import {savedLooks} from './account.js?v=1e2a4621f8bd';
 import {takeSharedLook} from './look-share-data.js?v=89630afd86fc';
-import {lookAction} from './look-state.js?v=de5b5cabcead';
-import {mountSavedLooks} from './saved-looks.js?v=4c1ea2e7e98d';
+import {lookAction} from './look-state.js?v=30331442cd11';
+import {mountSavedLooks} from './saved-looks.js?v=6a32e230c705';
 const gameKey=new URLSearchParams(location.search).get('game')==='spl3'?'spl3':'raiders';
 const gameName=gameKey==='spl3'?'喷3':'涂击队';
-const profiles={raiders:{catalog:'./catalog/raiders/customizer.json?v=afa33936a92f',core:'./customizer-core.js?v=a71dcf08b5b7'},spl3:{catalog:'./catalog/spl3/customizer.json?v=c662621acc70',core:'./customizer-spl3-core.js?v=9b413e60c8b3'}};
+const profiles={raiders:{catalog:'./catalog/raiders/customizer.json?v=afa33936a92f',core:'./customizer-core.js?v=5bb8dbd90e16'},spl3:{catalog:'./catalog/spl3/customizer.json?v=c662621acc70',core:'./customizer-spl3-core.js?v=b45fd68ca231'}};
 let DEFAULTS,setSkinColor,restoreSkinSave,normalize,assemble,dispose,tintCharacter,setEye,exportCharacter,supports,headgearAvailable,wearFlags;
 
 const $=s=>document.querySelector(s),stage=$('#character-stage'),status=$('#stage-message'),overlay=$('#stage-status'),retry=$('#retry-character'),download=$('#download-character'),previewFeedback=$('#preview-feedback'),downloadStatus=$('#download-status');

@@ -1,7 +1,7 @@
 import weaponNamesZh from './weapon-display-names.js?v=64ab2533d74d';
 import {weaponNames, splatoonGear, raidersGear} from './customizer-names-en.js?v=7ea76c11ccc1';
-import japaneseStrings from './customizer-language-ja.js?v=3ee1db121e70';
-import koreanStrings from './customizer-language-ko.js?v=e287ba7b1a22';
+import japaneseStrings from './customizer-language-ja.js?v=305b5338f49a';
+import koreanStrings from './customizer-language-ko.js?v=997af9a4a275';
 
 const strings = Object.fromEntries(`
 奇迹鱿鱿|Inkling Customizer
@@ -341,6 +341,7 @@ NSO 背景预设|NSO background presets
 保存账号头像|Save Profile Picture
 经典短裤|Classic Shorts
 紧身长裤|Skinny Pants
+破洞紧身裤|Ripped Black Leggings
 哈伦裤|Harem Pants
 跑步短裤|Running Shorts
 休闲长裤|Casual Pants

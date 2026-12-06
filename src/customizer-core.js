@@ -56,18 +56,21 @@ function loadSkinMask(key) {
   return maskImages.get(key);
 }
 
-export async function prepareSkin(avatar, state, game) {
+export async function prepareSkin(avatar, state, game, legwear = null) {
   const materials = new Set();
   avatar.traverse(mesh => {
     if (mesh.isMesh && /_M_(Body|Face)$/.test(mesh.material?.name)) materials.add(mesh.material);
   });
-  return Promise.all([...materials].map(async material => {
+  const surfaces = [...materials].map(material => {
     const face = material.name.endsWith('_M_Face');
     const maskKey = face ? state.species :
       (game === 'raiders' && state.species === 'octopus' && state.gender === 'male' ? 'raidersOctopusMale' : state.gender);
-    const mask = await loadSkinMask(maskKey);
+    return {material, face, mask:loadSkinMask(maskKey)};
+  });
+  if (legwear) surfaces.push({material:legwear.material, face:false, mask:image(legwear.mask)});
+  return Promise.all(surfaces.map(async ({material, face, mask}) => {
     const sourceMap = material.map;
-    const surface = {material, face, mask, sourceMap, workingMap:null, color:BASE_SKIN, preset:null};
+    const surface = {material, face, mask:await mask, sourceMap, workingMap:null, color:BASE_SKIN, preset:null};
     material.addEventListener('dispose', () => {
       const inactive = material.map === sourceMap ? surface.workingMap : sourceMap;
       inactive?.dispose();

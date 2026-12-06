@@ -3,7 +3,7 @@ import {DEFAULT_HAIR_GRADIENT, hairGradientMaps, normalizeHairGradient} from './
 import * as THREE from './vendor/three/build/three.module.min.js';
 import {GLTFExporter} from './vendor/three/examples/jsm/exporters/GLTFExporter.js';
 import {clone} from './vendor/three/examples/jsm/utils/SkeletonUtils.js';
-import {loadAsset,joinAsset,prepareTints,dispose,tint,tintCharacter,setEye,SKIN_PRESETS,BASE_SKIN,normalizeHairTip,normalizeSkinSelection,restoreSkinSave,prepareSkin,setSkinColor} from './customizer-core.js?v=a71dcf08b5b7';
+import {loadAsset,joinAsset,prepareTints,dispose,tint,tintCharacter,setEye,SKIN_PRESETS,BASE_SKIN,normalizeHairTip,normalizeSkinSelection,restoreSkinSave,prepareSkin,setSkinColor} from './customizer-core.js?v=5bb8dbd90e16';
 import {loadHeadgearFit,applyHeadgearFit,mountLibraryHeadgear,hasAlternateHeadgear,standardHeadgearPlacement,alternateHeadgearStyle,headgearPlacementMatrix,applyHeadgearPlacement,createHeadgearAdjustment} from './customizer-spl3-headgear.js?v=1ad62f5d6f0b';
 import {defaultAdjustment,hideEarsIndex,readHeadgearAdjustment,saveHeadgearAdjustment} from './customizer-headgear-adjustment.js?v=6d0f40c15ff3';
 import {exportPoseAnimations} from './customizer-spl3-poses.js?v=2cc0602d0e25';
@@ -137,6 +137,13 @@ export async function assemble(catalog,input){
       : null;
     const headgearPlacement=headgearPlacementMatrix(rig,nativePlacement);
     const headgearMeshes=[];
+    let legwearSkin=null;
+    if(entries.bottom?.skinMask){
+      assets.bottom.scene.traverse(mesh=>{
+        if(mesh.isSkinnedMesh&&mesh.userData.role==='bottom')legwearSkin={material:mesh.material,mask:entries.bottom.skinMask};
+      });
+      if(!legwearSkin)throw Error('裤子肤色材质缺失');
+    }
     let mountedHeadgear;
     for(const [key,asset] of Object.entries(assets)){
       if(key==='body')continue;
@@ -159,7 +166,7 @@ export async function assemble(catalog,input){
     await maskBody(roles.body,masks);
     const eyeImages=await Promise.all(assets.body.scene.userData.eyes.map(image));
     const eyeCanvas=canvasImage(eyeImages[state.eye],Math.max(...eyeImages.map(im=>im.width)),Math.max(...eyeImages.map(im=>im.height)));replaceMap(roles.eye.material,eyeCanvas.canvas);
-    const skin=await prepareSkin(assets.body.scene,state,'spl3');setSkinColor(skin,state.skinColor,state.skinPreset);
+    const skin=await prepareSkin(assets.body.scene,state,'spl3',legwearSkin);setSkinColor(skin,state.skinColor,state.skinPreset);
     const inkMasks=headgearInkMasks(assets.headgear?.scene,entries.headgear);
     const tints=await prepareTints(character,inkMasks,hairMaps);tintCharacter(tints,state);character.updateMatrixWorld(true);
     const adjustmentKey=headgearAdjustmentKey(catalog,state);

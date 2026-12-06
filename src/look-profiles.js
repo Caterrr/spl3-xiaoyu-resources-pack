@@ -1,6 +1,6 @@
 const profiles = {
-  spl3:{core:'./customizer-spl3-core.js?v=9b413e60c8b3',catalog:'./catalog/spl3/customizer.json?v=c662621acc70'},
-  raiders:{core:'./customizer-core.js?v=a71dcf08b5b7',catalog:'./catalog/raiders/customizer.json?v=afa33936a92f'}
+  spl3:{core:'./customizer-spl3-core.js?v=b45fd68ca231',catalog:'./catalog/spl3/customizer.json?v=c662621acc70'},
+  raiders:{core:'./customizer-core.js?v=5bb8dbd90e16',catalog:'./catalog/raiders/customizer.json?v=afa33936a92f'}
 };
 const catalogs = new Map();
 

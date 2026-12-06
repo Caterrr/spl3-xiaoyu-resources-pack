@@ -1,5 +1,5 @@
 import {frameWeaponPoster} from './weapon-poster.js?v=4a9077c8a383';
-import {bindCatalogLabel} from './customizer-language.js?v=23359eb69a67';
+import {bindCatalogLabel} from './customizer-language.js?v=c4f41ca04ff9';
 import {createCatalogFilter} from './catalog-filter.js?v=02862b94c2a1';
 import {weaponType, weaponTypeIcon, weaponTypeLabels} from './weapon-types.js?v=d7cc4ac98aa7';
 import {createGearBrandFilter} from './gear-brand-filter.js?v=464715626e68';

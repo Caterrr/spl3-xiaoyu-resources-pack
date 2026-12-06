@@ -1,8 +1,8 @@
 import {frameWeaponPoster} from '../weapon-poster.js?v=4a9077c8a383';
-import {interfaceText, bindCatalogLabel, catalogEnglish} from '../customizer-language.js?v=23359eb69a67';
-import {compatibleWeapon} from '../pose-weapons.js?v=84461fee2be7';
+import {interfaceText, bindCatalogLabel, catalogEnglish} from '../customizer-language.js?v=c4f41ca04ff9';
+import {compatibleWeapon} from '../pose-weapons.js?v=d22b62f20797';
 import {loadingFailure} from '../loading-failure.js?v=69a02a24ac31';
-import {StudioStage,characterSource,dimensions,paintBackground} from './studio-stage.js?v=dfc903a2fd47';
+import {StudioStage,characterSource,dimensions,paintBackground} from './studio-stage.js?v=3f97e9ecf0d3';
 import {actor,project,records,writeProject,lightPresets,handoff,handoffURL} from './studio-store.js';
 
 const el=id=>document.getElementById(id);
