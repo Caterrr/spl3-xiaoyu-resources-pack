@@ -58,6 +58,13 @@ export function addExtraEquipment(dist, library, customizer) {
       continue;
     }
 
+    if (gear.kind === 'shoes') {
+      if (!customizer.masks[gear.maskTexture]) throw Error('Shoe body mask missing: ' + gear.maskTexture);
+      const shoe = wearable(primary.source, 'wear.glb.gz', {maskTexture:gear.maskTexture});
+      customizer.shoes.push({id:shoe.id, name:gear.name, poster:shoe.poster, variants:{female:shoe, male:shoe}});
+      continue;
+    }
+
     for (const style of ['', 'V1']) {
       const variants = {};
       for (const [gender, key] of [['female','F'], ['male','M']]) {

@@ -1094,5 +1094,47 @@
       "M": "Clt_36_Opa",
       "V1": null
     }
+  },
+  {
+    "id": "Shs_AMB006",
+    "name": "姬伴运动鞋",
+    "kind": "shoes",
+    "defaultSource": "Shs_AMB006",
+    "variants": [
+      {
+        "source": "Shs_AMB006",
+        "label": "标准款",
+        "key": "base"
+      }
+    ],
+    "maskTexture": "Shs_02_Opa"
+  },
+  {
+    "id": "Shs_AMB008",
+    "name": "魔力靴",
+    "kind": "shoes",
+    "defaultSource": "Shs_AMB008",
+    "variants": [
+      {
+        "source": "Shs_AMB008",
+        "label": "标准款",
+        "key": "base"
+      }
+    ],
+    "maskTexture": "Shs_03_Opa"
+  },
+  {
+    "id": "Shs_AMB010",
+    "name": "鱼奇奇鞋",
+    "kind": "shoes",
+    "defaultSource": "Shs_AMB010",
+    "variants": [
+      {
+        "source": "Shs_AMB010",
+        "label": "标准款",
+        "key": "base"
+      }
+    ],
+    "maskTexture": "Shs_01_Opa"
   }
 ]

@@ -57,4 +57,5 @@ export function addOrderGear(dist, library, customizer) {
   customizer.clothes.push({id:'spl3:' + outfit, name:'秩序装', poster:defaultItem.poster, variants});
   const shoe = wearable('Shs_SDODR000', 'wear.glb.gz', {maskTexture:'Shs_03_Opa'});
   customizer.shoes.push({id:shoe.id, name:'秩序鞋', poster:asset(shoe.source,'webp').url, variants:{female:shoe, male:shoe}});
+  library.shoes.items.push(download(shoe.source, 'shoes', '秩序鞋'));
 }
