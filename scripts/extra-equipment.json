@@ -1,0 +1,1098 @@
+[
+  {
+    "id": "Hed_HAP001",
+    "name": "海蛞蝓角发箍",
+    "kind": "headgear",
+    "defaultSource": "Hed_HAP001",
+    "variants": [
+      {
+        "source": "Hed_HAP001",
+        "label": "标准款",
+        "key": "base",
+        "headMount": [
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          1.8708474769368877e-08,
+          1.2523000240325928,
+          -3.27827365254052e-09,
+          1.0
+        ]
+      }
+    ]
+  },
+  {
+    "id": "Hed_AMB008",
+    "name": "魔力圆边帽",
+    "kind": "headgear",
+    "defaultSource": "Hed_AMB008",
+    "variants": [
+      {
+        "source": "Hed_AMB008",
+        "label": "标准款",
+        "key": "base",
+        "headMount": [
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          1.8708474769368877e-08,
+          1.2523000240325928,
+          -3.27827365254052e-09,
+          1.0
+        ]
+      }
+    ]
+  },
+  {
+    "id": "Hed_AMB010",
+    "name": "鱼奇奇",
+    "kind": "headgear",
+    "defaultSource": "Hed_AMB010",
+    "variants": [
+      {
+        "source": "Hed_AMB010",
+        "label": "标准款",
+        "key": "base",
+        "headMount": [
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          1.8708474769368877e-08,
+          1.2523000240325928,
+          -3.27827365254052e-09,
+          1.0
+        ]
+      }
+    ],
+    "coversHair": true
+  },
+  {
+    "id": "Hed_COP020",
+    "name": "打工头盔 棱镜",
+    "kind": "headgear",
+    "defaultSource": "Hed_COP020",
+    "variants": [
+      {
+        "source": "Hed_COP020",
+        "label": "标准款",
+        "key": "base",
+        "headMount": [
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          1.8708474769368877e-08,
+          1.2523000240325928,
+          -3.27827365254052e-09,
+          1.0
+        ]
+      }
+    ]
+  },
+  {
+    "id": "Hed_COP110",
+    "name": "金线鱼帽",
+    "kind": "headgear",
+    "defaultSource": "Hed_COP110",
+    "variants": [
+      {
+        "source": "Hed_COP110",
+        "label": "标准款",
+        "key": "base",
+        "headMount": [
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          1.8708474769368877e-08,
+          1.2523000240325928,
+          -3.27827365254052e-09,
+          1.0
+        ]
+      }
+    ]
+  },
+  {
+    "id": "Hed_EYE017",
+    "name": "防墨护目镜",
+    "kind": "headgear",
+    "defaultSource": "Hed_EYE017",
+    "variants": [
+      {
+        "source": "Hed_EYE017",
+        "label": "标准款",
+        "key": "base",
+        "headMount": [
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          1.8708474769368877e-08,
+          1.2523000240325928,
+          -3.27827365254052e-09,
+          1.0
+        ]
+      }
+    ]
+  },
+  {
+    "id": "Hed_FST000",
+    "name": "头带 白色",
+    "kind": "headgear",
+    "defaultSource": "Hed_FST000",
+    "variants": [
+      {
+        "source": "Hed_FST000",
+        "label": "标准款",
+        "key": "base",
+        "headMount": [
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          1.8708474769368877e-08,
+          1.2523000240325928,
+          -3.27827365254052e-09,
+          1.0
+        ]
+      }
+    ]
+  },
+  {
+    "id": "Hed_HAP015",
+    "name": "正义之脑",
+    "kind": "headgear",
+    "defaultSource": "Hed_HAP015",
+    "variants": [
+      {
+        "source": "Hed_HAP015",
+        "label": "标准款",
+        "key": "base",
+        "headMount": [
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          1.8708474769368877e-08,
+          1.2523000240325928,
+          -3.27827365254052e-09,
+          1.0
+        ]
+      }
+    ],
+    "coversHair": true
+  },
+  {
+    "id": "Hed_HBD001",
+    "name": "篮球头带",
+    "kind": "headgear",
+    "defaultSource": "Hed_HBD001",
+    "variants": [
+      {
+        "source": "Hed_HBD001",
+        "label": "标准款",
+        "key": "base",
+        "headMount": [
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          1.8708474769368877e-08,
+          1.2523000240325928,
+          -3.27827365254052e-09,
+          1.0
+        ]
+      }
+    ]
+  },
+  {
+    "id": "Hed_HBD002",
+    "name": "壁球头带",
+    "kind": "headgear",
+    "defaultSource": "Hed_HBD002",
+    "variants": [
+      {
+        "source": "Hed_HBD002",
+        "label": "标准款",
+        "key": "base",
+        "headMount": [
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          1.8708474769368877e-08,
+          1.2523000240325928,
+          -3.27827365254052e-09,
+          1.0
+        ]
+      }
+    ]
+  },
+  {
+    "id": "Hed_HBD003",
+    "name": "网球头带",
+    "kind": "headgear",
+    "defaultSource": "Hed_HBD003",
+    "variants": [
+      {
+        "source": "Hed_HBD003",
+        "label": "标准款",
+        "key": "base",
+        "headMount": [
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          1.8708474769368877e-08,
+          1.2523000240325928,
+          -3.27827365254052e-09,
+          1.0
+        ]
+      }
+    ]
+  },
+  {
+    "id": "Hed_HBD004",
+    "name": "跑步头带",
+    "kind": "headgear",
+    "defaultSource": "Hed_HBD004",
+    "variants": [
+      {
+        "source": "Hed_HBD004",
+        "label": "标准款",
+        "key": "base",
+        "headMount": [
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          1.8708474769368877e-08,
+          1.2523000240325928,
+          -3.27827365254052e-09,
+          1.0
+        ]
+      }
+    ]
+  },
+  {
+    "id": "Hed_HBD009",
+    "name": "乒乓头带",
+    "kind": "headgear",
+    "defaultSource": "Hed_HBD009",
+    "variants": [
+      {
+        "source": "Hed_HBD009",
+        "label": "标准款",
+        "key": "base",
+        "headMount": [
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          1.8708474769368877e-08,
+          1.2523000240325928,
+          -3.27827365254052e-09,
+          1.0
+        ]
+      }
+    ]
+  },
+  {
+    "id": "Hed_MSK010",
+    "name": "越野摩托车连鼻防护面罩",
+    "kind": "headgear",
+    "defaultSource": "Hed_MSK010",
+    "variants": [
+      {
+        "source": "Hed_MSK010",
+        "label": "标准款",
+        "key": "base",
+        "headMount": [
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          1.8708474769368877e-08,
+          1.2523000240325928,
+          -3.27827365254052e-09,
+          1.0
+        ]
+      }
+    ]
+  },
+  {
+    "id": "Hed_MSN301",
+    "name": "生存耳朵",
+    "kind": "headgear",
+    "defaultSource": "Hed_MSN301",
+    "variants": [
+      {
+        "source": "Hed_MSN301",
+        "label": "标准款",
+        "key": "base",
+        "headMount": [
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          1.8708474769368877e-08,
+          1.2523000240325928,
+          -3.27827365254052e-09,
+          1.0
+        ]
+      }
+    ]
+  },
+  {
+    "id": "Hed_MSN302",
+    "name": "英雄头饰装备Lv1",
+    "kind": "headgear",
+    "defaultSource": "Hed_MSN302",
+    "variants": [
+      {
+        "source": "Hed_MSN302",
+        "label": "标准款",
+        "key": "base",
+        "headMount": [
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          1.8708474769368877e-08,
+          1.2523000240325928,
+          -3.27827365254052e-09,
+          1.0
+        ]
+      }
+    ]
+  },
+  {
+    "id": "Hed_MSN303",
+    "name": "英雄头饰装备Lv2",
+    "kind": "headgear",
+    "defaultSource": "Hed_MSN303",
+    "variants": [
+      {
+        "source": "Hed_MSN303",
+        "label": "标准款",
+        "key": "base",
+        "headMount": [
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          1.8708474769368877e-08,
+          1.2523000240325928,
+          -3.27827365254052e-09,
+          1.0
+        ]
+      }
+    ],
+    "coversHair": true
+  },
+  {
+    "id": "Hed_MSN304",
+    "name": "英雄头饰装备Lv3",
+    "kind": "headgear",
+    "defaultSource": "Hed_MSN304",
+    "variants": [
+      {
+        "source": "Hed_MSN304",
+        "label": "标准款",
+        "key": "base",
+        "headMount": [
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          1.8708474769368877e-08,
+          1.2523000240325928,
+          -3.27827365254052e-09,
+          1.0
+        ]
+      }
+    ],
+    "coversHair": true
+  },
+  {
+    "id": "Hed_MSN305",
+    "name": "英雄头饰装备ST",
+    "kind": "headgear",
+    "defaultSource": "Hed_MSN305",
+    "variants": [
+      {
+        "source": "Hed_MSN305",
+        "label": "标准款",
+        "key": "base",
+        "headMount": [
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          1.8708474769368877e-08,
+          1.2523000240325928,
+          -3.27827365254052e-09,
+          1.0
+        ]
+      }
+    ]
+  },
+  {
+    "id": "Hed_MSN306",
+    "name": "英雄头饰装备 复制",
+    "kind": "headgear",
+    "defaultSource": "Hed_MSN306",
+    "variants": [
+      {
+        "source": "Hed_MSN306",
+        "label": "标准款",
+        "key": "base",
+        "headMount": [
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          1.8708474769368877e-08,
+          1.2523000240325928,
+          -3.27827365254052e-09,
+          1.0
+        ]
+      }
+    ]
+  },
+  {
+    "id": "Hed_MSN307",
+    "name": "英雄耳挂 复制",
+    "kind": "headgear",
+    "defaultSource": "Hed_MSN307",
+    "variants": [
+      {
+        "source": "Hed_MSN307",
+        "label": "标准款",
+        "key": "base",
+        "headMount": [
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          1.8708474769368877e-08,
+          1.2523000240325928,
+          -3.27827365254052e-09,
+          1.0
+        ]
+      }
+    ]
+  },
+  {
+    "id": "Hed_NCP005",
+    "name": "北欧鱿鱼帽",
+    "kind": "headgear",
+    "defaultSource": "Hed_NCP005",
+    "variants": [
+      {
+        "source": "Hed_NCP005",
+        "label": "标准款",
+        "key": "base",
+        "headMount": [
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          1.8708474769368877e-08,
+          1.2523000240325928,
+          -3.27827365254052e-09,
+          1.0
+        ]
+      }
+    ]
+  },
+  {
+    "id": "Hed_SDODR001",
+    "name": "秩序呼吸面罩",
+    "kind": "headgear",
+    "defaultSource": "Hed_SDODR001",
+    "variants": [
+      {
+        "source": "Hed_SDODR001",
+        "label": "剧情版",
+        "key": "base",
+        "headMount": [
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          1.8708474769368877e-08,
+          1.2523000240325928,
+          -3.27827365254052e-09,
+          1.0
+        ]
+      }
+    ]
+  },
+  {
+    "id": "Hed_SDODR201",
+    "name": "秩序呼吸调节器 复制",
+    "kind": "headgear",
+    "defaultSource": "Hed_SDODR201",
+    "variants": [
+      {
+        "source": "Hed_SDODR201",
+        "label": "标准款",
+        "key": "base",
+        "headMount": [
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          1.8708474769368877e-08,
+          1.2523000240325928,
+          -3.27827365254052e-09,
+          1.0
+        ]
+      }
+    ]
+  },
+  {
+    "id": "Clt_AMB008",
+    "name": "魔力长袍S",
+    "kind": "clothes",
+    "pairedHeadgear": "Hed_AMB008",
+    "extraMaskTexture": "Shs_03_Opa",
+    "defaultSource": "Clt_AMB008_M",
+    "variants": [
+      {
+        "source": "Clt_AMB008_F",
+        "label": "女款",
+        "key": "F",
+        "flags": {
+          "hidePants": false,
+          "integratedShoes": true
+        }
+      },
+      {
+        "source": "Clt_AMB008_M",
+        "label": "男款",
+        "key": "M",
+        "flags": {
+          "hidePants": false,
+          "integratedShoes": true
+        }
+      }
+    ],
+    "masks": {
+      "F": "Clt_17_Opa",
+      "M": "Clt_17_Opa",
+      "V1": null
+    }
+  },
+  {
+    "id": "Clt_AMB010",
+    "name": "鱼奇奇手套",
+    "kind": "clothes",
+    "defaultSource": "Clt_AMB010",
+    "pairedHeadgear": "Hed_AMB010",
+    "extraMaskTexture": "Shs_01_Opa",
+    "variants": [
+      {
+        "source": "Clt_AMB010",
+        "label": "标准款",
+        "key": "base",
+        "flags": {
+          "hidePants": false,
+          "integratedShoes": true
+        }
+      }
+    ],
+    "masks": {
+      "F": "Clt_09_Opa",
+      "M": "Clt_09_Opa",
+      "V1": null
+    }
+  },
+  {
+    "id": "Clt_AMB017",
+    "name": "魔力长袍L",
+    "kind": "clothes",
+    "defaultSource": "Clt_AMB017",
+    "pairedHeadgear": "Hed_AMB008",
+    "extraMaskTexture": "Shs_03_Opa",
+    "variants": [
+      {
+        "source": "Clt_AMB017",
+        "label": "标准款",
+        "key": "base",
+        "flags": {
+          "hidePants": true,
+          "integratedShoes": true
+        }
+      }
+    ],
+    "masks": {
+      "F": "Clt_18_Opa",
+      "M": "Clt_18_Opa",
+      "V1": null
+    }
+  },
+  {
+    "id": "Clt_COP020",
+    "name": "打工连身工作服 棱镜",
+    "kind": "clothes",
+    "defaultSource": "Clt_COP020",
+    "pairedHeadgear": "Hed_COP020",
+    "variants": [
+      {
+        "source": "Clt_COP020",
+        "label": "标准款",
+        "key": "base",
+        "flags": {
+          "hidePants": true,
+          "integratedShoes": true
+        }
+      }
+    ],
+    "masks": {
+      "F": "Clt_20_Opa",
+      "M": "Clt_20_Opa",
+      "V1": null
+    }
+  },
+  {
+    "id": "Clt_JKT024",
+    "name": "鸟儿天鹅绒飞行外套",
+    "kind": "clothes",
+    "defaultSource": "Clt_JKT024",
+    "variants": [
+      {
+        "source": "Clt_JKT024",
+        "label": "标准款",
+        "key": "base",
+        "flags": {
+          "hidePants": false,
+          "integratedShoes": false
+        }
+      }
+    ],
+    "masks": {
+      "F": "Clt_02_Opa",
+      "M": "Clt_02_Opa",
+      "V1": null
+    }
+  },
+  {
+    "id": "Clt_TES001",
+    "name": "鱿鱼眼T恤 黑色",
+    "kind": "clothes",
+    "defaultSource": "Clt_TES001_M",
+    "variants": [
+      {
+        "source": "Clt_TES001_F",
+        "label": "女款",
+        "key": "F",
+        "flags": {
+          "hidePants": false,
+          "integratedShoes": false
+        }
+      },
+      {
+        "source": "Clt_TES001_M",
+        "label": "男款",
+        "key": "M",
+        "flags": {
+          "hidePants": false,
+          "integratedShoes": false
+        }
+      },
+      {
+        "source": "Clt_TES001_V1",
+        "label": "穿法 2",
+        "key": "V1",
+        "flags": {
+          "hidePants": false,
+          "integratedShoes": false
+        }
+      }
+    ],
+    "masks": {
+      "F": "Clt_00_Opa",
+      "M": "Clt_30_Opa",
+      "V1": "Clt_31_Opa"
+    }
+  },
+  {
+    "id": "Clt_TES003",
+    "name": "鱿鱼眼T恤 浅蓝色",
+    "kind": "clothes",
+    "defaultSource": "Clt_TES003_M",
+    "variants": [
+      {
+        "source": "Clt_TES003_F",
+        "label": "女款",
+        "key": "F",
+        "flags": {
+          "hidePants": false,
+          "integratedShoes": false
+        }
+      },
+      {
+        "source": "Clt_TES003_M",
+        "label": "男款",
+        "key": "M",
+        "flags": {
+          "hidePants": false,
+          "integratedShoes": false
+        }
+      },
+      {
+        "source": "Clt_TES003_V1",
+        "label": "穿法 2",
+        "key": "V1",
+        "flags": {
+          "hidePants": false,
+          "integratedShoes": false
+        }
+      }
+    ],
+    "masks": {
+      "F": "Clt_00_Opa",
+      "M": "Clt_30_Opa",
+      "V1": "Clt_31_Opa"
+    }
+  },
+  {
+    "id": "Clt_TES028",
+    "name": "章鱼T恤",
+    "kind": "clothes",
+    "defaultSource": "Clt_TES028_M",
+    "variants": [
+      {
+        "source": "Clt_TES028_F",
+        "label": "女款",
+        "key": "F",
+        "flags": {
+          "hidePants": false,
+          "integratedShoes": false
+        }
+      },
+      {
+        "source": "Clt_TES028_M",
+        "label": "男款",
+        "key": "M",
+        "flags": {
+          "hidePants": false,
+          "integratedShoes": false
+        }
+      },
+      {
+        "source": "Clt_TES028_V1",
+        "label": "穿法 2",
+        "key": "V1",
+        "flags": {
+          "hidePants": false,
+          "integratedShoes": false
+        }
+      }
+    ],
+    "masks": {
+      "F": "Clt_00_Opa",
+      "M": "Clt_30_Opa",
+      "V1": "Clt_31_Opa"
+    }
+  },
+  {
+    "id": "Clt_TES059",
+    "name": "章鱼皇HKT恤 绒面黑",
+    "kind": "clothes",
+    "defaultSource": "Clt_TES059_M",
+    "variants": [
+      {
+        "source": "Clt_TES059_F",
+        "label": "女款",
+        "key": "F",
+        "flags": {
+          "hidePants": false,
+          "integratedShoes": false
+        }
+      },
+      {
+        "source": "Clt_TES059_M",
+        "label": "男款",
+        "key": "M",
+        "flags": {
+          "hidePants": false,
+          "integratedShoes": false
+        }
+      },
+      {
+        "source": "Clt_TES059_V1",
+        "label": "穿法 2",
+        "key": "V1",
+        "flags": {
+          "hidePants": false,
+          "integratedShoes": false
+        }
+      }
+    ],
+    "masks": {
+      "F": "Clt_00_Opa",
+      "M": "Clt_30_Opa",
+      "V1": "Clt_31_Opa"
+    }
+  },
+  {
+    "id": "Clt_TES060",
+    "name": "章鱼皇HKT恤 绒面绿",
+    "kind": "clothes",
+    "defaultSource": "Clt_TES060_M",
+    "variants": [
+      {
+        "source": "Clt_TES060_F",
+        "label": "女款",
+        "key": "F",
+        "flags": {
+          "hidePants": false,
+          "integratedShoes": false
+        }
+      },
+      {
+        "source": "Clt_TES060_M",
+        "label": "男款",
+        "key": "M",
+        "flags": {
+          "hidePants": false,
+          "integratedShoes": false
+        }
+      },
+      {
+        "source": "Clt_TES060_V1",
+        "label": "穿法 2",
+        "key": "V1",
+        "flags": {
+          "hidePants": false,
+          "integratedShoes": false
+        }
+      }
+    ],
+    "masks": {
+      "F": "Clt_00_Opa",
+      "M": "Clt_30_Opa",
+      "V1": "Clt_31_Opa"
+    }
+  },
+  {
+    "id": "Clt_TES095",
+    "name": "王者透明T恤",
+    "kind": "clothes",
+    "defaultSource": "Clt_TES095",
+    "variants": [
+      {
+        "source": "Clt_TES095",
+        "label": "标准款",
+        "key": "base",
+        "flags": {
+          "hidePants": false,
+          "integratedShoes": false
+        }
+      }
+    ],
+    "masks": {
+      "F": "Clt_36_Opa",
+      "M": "Clt_36_Opa",
+      "V1": null
+    }
+  }
+]

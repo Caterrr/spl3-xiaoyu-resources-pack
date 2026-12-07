@@ -37,10 +37,17 @@ const freshFishHeadgear = {
 
 export function expandCatalog(catalog) {
   const headgear=[], outfitHeadgear=new Map();
-  for (const item of [...catalog.headgear, freshFishHeadgear, ...libraryHeadgear]) {
+  const allHeadgear=[...catalog.headgear, ...libraryHeadgear];
+  if(!allHeadgear.some(entry=>entry.id===freshFishHeadgear.id))allHeadgear.push(freshFishHeadgear);
+  const explicitPairs=new Map(catalog.clothes.filter(entry=>entry.pairedHeadgear).map(entry=>[entry.id,entry.pairedHeadgear]));
+  for (const item of allHeadgear) {
     const outfitId=salmonRunWorkwear.get(item.id);
-    if (outfitId) outfitHeadgear.set(outfitId,item);
+    if (outfitId&&!explicitPairs.has(outfitId)) outfitHeadgear.set(outfitId,item);
     else headgear.push(item);
+  }
+  for(const [outfitId,headgearId] of explicitPairs){
+    const item=allHeadgear.find(entry=>entry.id===headgearId);
+    if(item)outfitHeadgear.set(outfitId,item);
   }
   return {...catalog, headgear, outfitHeadgear};
 }
@@ -127,6 +134,7 @@ export async function assemble(catalog,input){
     const rig=rigOf(assets.body.scene),roles={};assets.body.scene.traverse(o=>{if(o.userData.role)roles[o.userData.role]=o;});
     if(!roles.body||!roles.eye||!roles.face||!roles.faceNoEars)throw Error('角色部件不完整');
     const hideEarsByDefault=style?.hideEars??headRule.hideEars;
+    if(entries.headgear?.coversHair)assets.hair.scene.visible=false;
     function showEars(hidden) {
       roles.face.visible=!hidden;roles.faceNoEars.visible=!!hidden;
     }
@@ -161,6 +169,11 @@ export async function assemble(catalog,input){
     }
     const maskFor=entry=>{const key=entry?.maskTexture;if(!key)return null;if(!catalog.masks[key])throw Error('服装遮罩缺失');return catalog.masks[key];};
     const masks=[maskFor(entries.wear)];
+    if(entries.wear.extraMaskTexture){
+      const mask=catalog.masks[entries.wear.extraMaskTexture];
+      if(!mask)throw Error('套装鞋子遮罩缺失');
+      masks.push(mask);
+    }
     if(entries.bottom)masks.push(maskFor(entries.bottom));
     if(entries.shoes)masks.push(maskFor(entries.shoes));
     await maskBody(roles.body,masks);
