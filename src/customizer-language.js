@@ -1,7 +1,7 @@
 import weaponNamesZh from './weapon-display-names.js?v=64ab2533d74d';
 import {weaponNames, splatoonGear, raidersGear} from './customizer-names-en.js?v=7ea76c11ccc1';
-import japaneseStrings from './customizer-language-ja.js?v=305b5338f49a';
-import koreanStrings from './customizer-language-ko.js?v=997af9a4a275';
+import japaneseStrings from './customizer-language-ja.js?v=2f6781e8d34f';
+import koreanStrings from './customizer-language-ko.js?v=98350a2492c1';
 
 const strings = Object.fromEntries(`
 奇迹鱿鱿|Inkling Customizer
@@ -137,6 +137,8 @@ PNG 透明底|Transparent PNG
 常用姿势|Common Poses
 拍照与表情|Photo poses and expressions
 武器动作|Weapon poses
+武器姿势 尚兴广场|The Square Show-Off
+武器姿势|Flip Out
 胜利动作|Victory poses
 广场日常|Plaza activities
 祭典|Splatfest

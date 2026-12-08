@@ -3,8 +3,8 @@ import * as THREE from './vendor/three/build/three.module.min.js';
 import {GLTFLoader} from './vendor/three/examples/jsm/loaders/GLTFLoader.js';
 import {GLTFExporter} from './vendor/three/examples/jsm/exporters/GLTFExporter.js';
 import {clone} from './vendor/three/examples/jsm/utils/SkeletonUtils.js';
-import {exportPoseAnimations} from './customizer-spl3-poses.js?v=2cc0602d0e25';
-export {previewPoses,loadPreviewPose,setPreviewPose} from './customizer-spl3-poses.js?v=2cc0602d0e25';
+import {exportPoseAnimations} from './customizer-spl3-poses.js?v=6289de83490a';
+export {previewPoses,loadPreviewPose,setPreviewPose} from './customizer-spl3-poses.js?v=6289de83490a';
 
 import {skinFrames, skinMasks, scatteringRate} from './customizer-skin-data.js?v=2db9b079d4eb';
 

@@ -1,7 +1,7 @@
 import {capturePng} from './customizer-png.js?v=39fec9bfe480';
 import * as THREE from './vendor/three/build/three.module.min.js';
 import {clone} from './vendor/three/examples/jsm/utils/SkeletonUtils.js';
-import {restoreExportPose, setPreviewPose, loadPreviewPose} from './customizer-spl3-poses.js?v=2cc0602d0e25';
+import {restoreExportPose, setPreviewPose, loadPreviewPose} from './customizer-spl3-poses.js?v=6289de83490a';
 
 const resolution = 1024;
 

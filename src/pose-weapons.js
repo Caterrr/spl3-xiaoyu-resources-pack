@@ -4,7 +4,7 @@ import {Group} from 'three';
 import {GLTFLoader} from './vendor/three/examples/jsm/loaders/GLTFLoader.js';
 import {loadModelFile} from './model-files.js?v=a8179dcb47a1';
 import {loadWeaponSurfaces, attachWeaponTints} from './weapon-ink/character.mjs?v=1452637d8e68';
-import {dispose, tint} from './customizer-core.js?v=5bb8dbd90e16';
+import {dispose, tint} from './customizer-core.js?v=da202eb84f08';
 import displayNames from './weapon-display-names.js?v=64ab2533d74d';
 import closedBrellas from './closed-brellas.js?v=730c5369eb27';
 
@@ -79,7 +79,7 @@ function showClosedBrella(scene) {
 }
 
 export function createWeaponMount() {
-  let controller, holder, currentKey = '', currentClosed = false, parts = [], unused = [], bindings = [];
+  let controller, holder, currentKey = '', currentClosed = false, currentHand = '', parts = [], unused = [], bindings = [];
   function discard() {
     if (bindings.length) {
       const removed = new Set(bindings);
@@ -93,6 +93,7 @@ export function createWeaponMount() {
     holder = undefined;
     currentKey = '';
     currentClosed = false;
+    currentHand = '';
     const discarded = new Group();
     for (const part of [...parts, ...unused]) discarded.add(part);
     dispose(discarded);
@@ -108,8 +109,9 @@ export function createWeaponMount() {
     key = compatibleWeapon(pose, key);
     controller?.abort();
     if (!model || !key) { clear(); return; }
-    const closed = pose === 'Emote_Win_Shlt01_EdWait';
-    if (model === holder && key === currentKey && closed === currentClosed && parts.length) return;
+    const closed = /^Emote_Win_Shlt0[13]_EdWait$/.test(pose);
+    const hand = /^Emote_Win_Strn0[23]_EdWait$/.test(pose) ? 'L' : 'R';
+    if (model === holder && key === currentKey && closed === currentClosed && hand === currentHand && parts.length) return;
     if (model !== holder) discard();
     const request = controller = new AbortController();
     const [, game] = key.split('/');
@@ -129,7 +131,7 @@ export function createWeaponMount() {
     let openParts = [];
     try {
       if (closed) openParts = showClosedBrella(scene);
-      const hands = item.family === 'Maneuver' ? ['R','L'] : ['R'];
+      const hands = item.family === 'Maneuver' ? ['R','L'] : [hand];
       const sockets = hands.map(hand => model.rig.getObjectByName('Weapon_' + hand));
       if (sockets.some(socket => !socket)) throw Error('角色武器挂点缺失');
       const tints = attachWeaponTints(gltf, surfaces);
@@ -146,6 +148,7 @@ export function createWeaponMount() {
       holder = model;
       currentKey = key;
       currentClosed = closed;
+      currentHand = hand;
       bindings = tints;
       model.tints.push(...tints);
     } catch (error) {

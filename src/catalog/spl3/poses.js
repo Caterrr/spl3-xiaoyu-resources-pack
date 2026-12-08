@@ -1,6 +1,6 @@
 // Generated from the original player skeletons and animation packs.
 export const batchSize=32;
-export const poseFiles=["./pose-data/holds-377edf6ed14b.json.gz","./pose-data/holds-abe23c80c24d.json.gz","./pose-data/holds-7f11eceed04a.json.gz","./pose-data/holds-b953fbc26958.json.gz","./pose-data/holds-c52852913f9f.json.gz"];
+export const poseFiles=["./pose-data/holds-377edf6ed14b.json.gz","./pose-data/holds-abe23c80c24d.json.gz","./pose-data/holds-7f11eceed04a.json.gz","./pose-data/holds-b953fbc26958.json.gz","./pose-data/holds-1ac193549407.json.gz","./pose-data/holds-7b628119a147.json.gz"];
 export const poses=[
 {"id":"stand","group":"拍照与表情","clip":"amiibo_Pose_Wait","label":"自然站立","frame":0},
 {"id":"Emote_Win_Blst01_EdWait","group":"武器动作","clip":"Emote_Win_Blst01_EdWait","label":"爆破枪","frame":0},
@@ -155,5 +155,27 @@ export const poses=[
 {"id":"AW_PoseCollectionA@0","group":"宣传造型","clip":"AW_PoseCollectionA","label":"宣传 A","frame":0},
 {"id":"TestPose_Wait","group":"开发测试","clip":"TestPose_Wait","label":"待机测试","frame":240},
 {"id":"Test_amiiboPose00","group":"开发测试","clip":"Test_amiiboPose00","label":"amiibo 测试","frame":60},
-{"id":"Tstance","group":"开发测试","clip":"Tstance","label":"T 字站姿","frame":1}
+{"id":"Tstance","group":"开发测试","clip":"Tstance","label":"T 字站姿","frame":1},
+{"id":"Emote_Win_Blst02_EdWait","group":"武器姿势 尚兴广场","clip":"Emote_Win_Blst02_EdWait","label":"爆破枪","frame":0},
+{"id":"Emote_Win_Brsh02_EdWait","group":"武器姿势 尚兴广场","clip":"Emote_Win_Brsh02_EdWait","label":"笔刷","frame":0},
+{"id":"Emote_Win_Sber02_EdWait","group":"武器姿势 尚兴广场","clip":"Emote_Win_Sber02_EdWait","label":"刮水刀","frame":0},
+{"id":"Emote_Win_Rllr02_EdWait","group":"武器姿势 尚兴广场","clip":"Emote_Win_Rllr02_EdWait","label":"滚筒","frame":0},
+{"id":"Emote_Win_Strn02_EdWait","group":"武器姿势 尚兴广场","clip":"Emote_Win_Strn02_EdWait","label":"猎鱼弓","frame":0},
+{"id":"Emote_Win_Slsh02_EdWait","group":"武器姿势 尚兴广场","clip":"Emote_Win_Slsh02_EdWait","label":"泼桶","frame":0},
+{"id":"Emote_Win_Shlt02_EdWait","group":"武器姿势 尚兴广场","clip":"Emote_Win_Shlt02_EdWait","label":"伞","frame":0},
+{"id":"Emote_Win_Shtr02_EdWait","group":"武器姿势 尚兴广场","clip":"Emote_Win_Shtr02_EdWait","label":"射击枪","frame":0},
+{"id":"Emote_Win_Mnvr02_EdWait","group":"武器姿势 尚兴广场","clip":"Emote_Win_Mnvr02_EdWait","label":"双枪","frame":0},
+{"id":"Emote_Win_Chrg02_EdWait","group":"武器姿势 尚兴广场","clip":"Emote_Win_Chrg02_EdWait","label":"蓄力狙击枪","frame":0},
+{"id":"Emote_Win_Spnr02_EdWait","group":"武器姿势 尚兴广场","clip":"Emote_Win_Spnr02_EdWait","label":"旋转枪","frame":0},
+{"id":"Emote_Win_Blst03_EdWait","group":"武器姿势","clip":"Emote_Win_Blst03_EdWait","label":"爆破枪","frame":0},
+{"id":"Emote_Win_Brsh03_EdWait","group":"武器姿势","clip":"Emote_Win_Brsh03_EdWait","label":"笔刷","frame":0},
+{"id":"Emote_Win_Sber03_EdWait","group":"武器姿势","clip":"Emote_Win_Sber03_EdWait","label":"刮水刀","frame":0},
+{"id":"Emote_Win_Rllr03_EdWait","group":"武器姿势","clip":"Emote_Win_Rllr03_EdWait","label":"滚筒","frame":0},
+{"id":"Emote_Win_Strn03_EdWait","group":"武器姿势","clip":"Emote_Win_Strn03_EdWait","label":"猎鱼弓","frame":0},
+{"id":"Emote_Win_Slsh03_EdWait","group":"武器姿势","clip":"Emote_Win_Slsh03_EdWait","label":"泼桶","frame":0},
+{"id":"Emote_Win_Shlt03_EdWait","group":"武器姿势","clip":"Emote_Win_Shlt03_EdWait","label":"伞","frame":0},
+{"id":"Emote_Win_Shtr03_EdWait","group":"武器姿势","clip":"Emote_Win_Shtr03_EdWait","label":"射击枪","frame":0},
+{"id":"Emote_Win_Mnvr03_EdWait","group":"武器姿势","clip":"Emote_Win_Mnvr03_EdWait","label":"双枪","frame":0},
+{"id":"Emote_Win_Chrg03_EdWait","group":"武器姿势","clip":"Emote_Win_Chrg03_EdWait","label":"蓄力狙击枪","frame":0},
+{"id":"Emote_Win_Spnr03_EdWait","group":"武器姿势","clip":"Emote_Win_Spnr03_EdWait","label":"旋转枪","frame":0}
 ];

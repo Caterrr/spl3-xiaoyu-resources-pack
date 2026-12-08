@@ -1,17 +1,17 @@
-import {bindColorInput, inkChanged, mountHairGradient} from './hair-gradient-control.js?v=e80100f063fd';
-import {loadProfile} from './look-profiles.js?v=47e65312e7a3';
-import {mountHeadgearControls} from './customizer-headgear-controls.js?v=72609fe07881';
+import {bindColorInput, inkChanged, mountHairGradient} from './hair-gradient-control.js?v=af3bf2aa2802';
+import {loadProfile} from './look-profiles.js?v=157c398dd95c';
+import {mountHeadgearControls} from './customizer-headgear-controls.js?v=46bedd9b4238';
 import {setupAvatarBackground} from './avatar-background.js?v=a97a3ea5a0c3';
-import {interfaceText} from './customizer-language.js?v=c4f41ca04ff9';
-import {compatibleWeapon, createWeaponMount, setupWeaponPicker} from './pose-weapons.js?v=d22b62f20797';
+import {interfaceText} from './customizer-language.js?v=8c229722443c';
+import {compatibleWeapon, createWeaponMount, setupWeaponPicker} from './pose-weapons.js?v=1f9a694bc28b';
 import {loadingFailure} from './loading-failure.js?v=69a02a24ac31';
 import {setupExportDialog} from './customizer-png.js?v=39fec9bfe480';
-import {setupPosePanel} from './customizer-pose-menu.js?v=ff57c3cbed75';
+import {setupPosePanel} from './customizer-pose-menu.js?v=f747b1bf894e';
 import {savePhoto,session as activeAccount} from './account.js?v=1e2a4621f8bd';
 import * as THREE from './vendor/three/build/three.module.min.js';
-import {facialControls, portraitCameras, actionCamera, framedPng} from './customizer-portrait.js?v=a233a93612fd';
-import {lookAction} from './look-state.js?v=30331442cd11';
-import {mountSavedLooks, readStored, writeStored} from './saved-looks.js?v=6a32e230c705';
+import {facialControls, portraitCameras, actionCamera, framedPng} from './customizer-portrait.js?v=8114399722a9';
+import {lookAction} from './look-state.js?v=5706a2c7cc46';
+import {mountSavedLooks, readStored, writeStored} from './saved-looks.js?v=36f6c125f646';
 
 const $ = id => document.getElementById(id);
 const headgearControls=mountHeadgearControls($('outfits'),$('headgear-style'),value=>change({headgearAdjustment:value}));

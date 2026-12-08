@@ -1,4 +1,4 @@
-import {poseThumbnail} from './pose-thumbnails.js?v=009ddd3ecd7b';
+import {poseThumbnail} from './pose-thumbnails.js?v=11877890c988';
 
 const favorites = ['rest', 'stand', 'crouch', 'Emote_WaveHands_EdWait', 'Emote_BlowKiss_EdWait',
   'Emote_SittingCrossedLegs_EdWait', 'Wait_Plaza_LeanWall00', 'win15'];
@@ -13,7 +13,15 @@ export function setupPosePanel(panel, poses, onChoose, {includeRest = true} = {}
   if (includeRest) records.set('rest', {id: 'rest', label: '初始姿势', group: ''});
   const common = favorites.map(id => records.get(id)).filter(Boolean);
   category.replaceChildren(new Option('常用姿势', ''));
-  for (const group of new Set(poses.map(pose => pose.group))) category.add(new Option(group, group));
+  const groups = new Set(poses.map(pose => pose.group));
+  const weaponGroups = ['武器动作', '武器姿势 尚兴广场', '武器姿势'];
+  for (const group of groups) {
+    if (weaponGroups.includes(group)) {
+      for (const weaponGroup of weaponGroups) {
+        if (groups.delete(weaponGroup)) category.add(new Option(weaponGroup, weaponGroup));
+      }
+    } else category.add(new Option(group, group));
+  }
 
   let selected = includeRest ? 'rest' : 'stand';
 

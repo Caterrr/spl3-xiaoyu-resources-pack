@@ -53,6 +53,14 @@ const sheets = [
     "AW_BrandPoseCollectionC@0", "AW_BrandPoseCollectionD@0", "AW_MissionPlayer@0", "AW_PoseCollectionA@0",
     "TestPose_Wait", "Test_amiiboPose00", "Tstance"
   ]},
+  {url: new URL('./assets/pose-icons/poses-0a0c62d85eaa.webp', import.meta.url).href, ids: [
+    "Emote_Win_Blst02_EdWait", "Emote_Win_Brsh02_EdWait", "Emote_Win_Sber02_EdWait", "Emote_Win_Rllr02_EdWait",
+    "Emote_Win_Strn02_EdWait", "Emote_Win_Slsh02_EdWait", "Emote_Win_Shlt02_EdWait", "Emote_Win_Shtr02_EdWait",
+    "Emote_Win_Mnvr02_EdWait", "Emote_Win_Chrg02_EdWait", "Emote_Win_Spnr02_EdWait", "Emote_Win_Blst03_EdWait",
+    "Emote_Win_Brsh03_EdWait", "Emote_Win_Sber03_EdWait", "Emote_Win_Rllr03_EdWait", "Emote_Win_Strn03_EdWait",
+    "Emote_Win_Slsh03_EdWait", "Emote_Win_Shlt03_EdWait", "Emote_Win_Shtr03_EdWait", "Emote_Win_Mnvr03_EdWait",
+    "Emote_Win_Chrg03_EdWait", "Emote_Win_Spnr03_EdWait"
+  ]},
 ];
 
 const tiles = new Map();

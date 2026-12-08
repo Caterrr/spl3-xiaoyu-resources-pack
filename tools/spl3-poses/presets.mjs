@@ -2,6 +2,7 @@ const weapons = {Blst:'爆破枪',Brsh:'笔刷',Chrg:'蓄力狙击枪',Chgr:'蓄
 const actions = {Crouching:'蹲姿',FeelingWarm:'取暖',NwBtl:'占地斗士',Shivering:'发抖',SittingCrossedLegs:'盘腿坐',WaveHands:'挥手',BlowKiss:'飞吻',IkachanDance:'鱿鱼舞',TransformationPose:'变身',BigJump:'大跳',Yancha:'调皮',Idol:'偶像',Wait:'自然站立',Tricol:'三色夺宝',IkaPose:'鱿鱼招牌姿势',Vss:'对战',Talk:'交谈',Stretch:'伸懒腰',Relax:'放松',Greeting:'问候',WaitFreeze:'静候'};
 const plaza = {Badguy:'耍酷',Brave:'挺胸',Chair:'坐椅子',Dance:'跳舞',DanceHigh:'热舞',HarleyQuinn:'俏皮站姿',Insert:'待机变化',LeanWall:'倚墙',Wall:'靠墙',LookingAtPhone:'看手机',LookAround:'环顾四周',LookImportant:'神气站姿',LookShop:'看商店',PhoneGame:'玩手机',Pitching:'投球',PlayingCard:'打牌',Pondering:'思考',Rhythm:'打节拍',RunwayModel:'走秀',ScratchFace:'挠脸',ScratchHead:'挠头',SittingDangling:'悬腿坐',SittingGround:'席地坐',SittingGroupTalk:'围坐聊天',SittingStairs:'坐台阶',SittingStairsCorner:'坐台阶转角',SquareGirl:'广场站姿',Surprise:'吃惊',TakingPhoto:'拍照',TalkChair:'坐着交谈',TalkOnPhone:'打电话',TeenageHooligan:'街头站姿',WipingAwayDust:'掸灰',Yawn:'打哈欠',CraneGame:'抓娃娃',IdolFan:'应援',TableBook:'桌前看书',TablePhone:'桌前看手机',CheckChoreography:'练习舞步',DanceVideoShooting:'录制舞蹈',VideoShooting:'录像',WaveATowel:'挥毛巾',Drink:'喝饮料',Flag:'挥旗',HeadJelly:'头顶水母',Mosh:'跟着人群跳',Selfy:'自拍',UpHand:'举手',RidingMikoshi:'祭典花车',Making:'角色造型',Clt:'上衣',Hed:'头饰',Shs:'鞋子',Cstm:'自选',Chrg:'蓄力狙击枪',Glng:'旋转枪',Umbrella:'伞',Change:'换装',Transition:'过渡',St:'起始',Sitting:'坐姿',Waiting:'等候',Train:'列车',Disappear:'离场'};
 const groups = {photo:'amiibo 拍照',emote:'表情动作',win:'胜利姿势',weapon:'武器胜利姿势',bump:'碰拳',plaza:'广场日常',fes:'祭典',shop:'试穿与造型',art:'宣传造型',test:'开发测试'};
+const weaponPoseGroups = { '02':'武器姿势 尚兴广场', '03':'武器姿势' };
 const oldIds = {amiibo_Pose_Wait:'stand',amiibo_Pose_Crouching00_EdWait:'crouch',amiibo_Pose_FeelingWarm00_EdWait:'warm',amiibo_Pose_Win13_EdWait:'win13',amiibo_Pose_Win15_EdWait:'win15'};
 const terms = {...plaza,...weapons,...actions};
 function word(s){
@@ -33,6 +34,7 @@ function actionOf({clip,label,group}) {
 // Prefer the authored end hold. For actions without one, use the first regular pose in catalog order.
 function representativePoses(entries){
   const actions=new Map();
+  const newWeaponSets = { '02':[], '03':[] };
   for(const pose of entries){
     const [group,label]=actionOf(pose);
     const transitional=/_FistBump_[LR]$|_StWait$|_St$/.test(pose.clip)||pose.label.includes(' · 动作中');
@@ -41,8 +43,11 @@ function representativePoses(entries){
     else if(transitional)priority=2;
     const previous=actions.get(label);
     if(!previous||priority<previous.priority)actions.set(label,{priority,pose:{...pose,group,label}});
+    const series=pose.clip.match(/^Emote_Win_[A-Z][a-z]{3}(02|03)_EdWait$/)?.[1];
+    if(series) newWeaponSets[series].push({...pose,group:weaponPoseGroups[series],label});
+
   }
-  return Array.from(actions.values(),entry=>entry.pose);
+  return [...Array.from(actions.values(),entry=>entry.pose),...newWeaponSets['02'],...newWeaponSets['03']];
 }
 export function presets(clips) {
   const out=[];

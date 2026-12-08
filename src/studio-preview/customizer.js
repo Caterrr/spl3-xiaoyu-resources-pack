@@ -1,18 +1,18 @@
-import {bindColorInput, inkChanged, mountHairGradient} from '../hair-gradient-control.js?v=e80100f063fd';
-import {mountHeadgearControls} from '../customizer-headgear-controls.js?v=72609fe07881';
-import {catalogEnglish, interfaceText} from '../customizer-language.js?v=c4f41ca04ff9';
+import {bindColorInput, inkChanged, mountHairGradient} from '../hair-gradient-control.js?v=af3bf2aa2802';
+import {mountHeadgearControls} from '../customizer-headgear-controls.js?v=46bedd9b4238';
+import {catalogEnglish, interfaceText} from '../customizer-language.js?v=8c229722443c';
 import {createGearBrandFilter} from '../gear-brand-filter.js?v=464715626e68';
-import {compatibleWeapon, createWeaponMount, setupWeaponPicker} from '../pose-weapons.js?v=d22b62f20797';
+import {compatibleWeapon, createWeaponMount, setupWeaponPicker} from '../pose-weapons.js?v=1f9a694bc28b';
 import {loadingFailure} from '../loading-failure.js?v=69a02a24ac31';
 import {capturePng, setupExportDialog} from '../customizer-png.js?v=39fec9bfe480';
 import * as THREE from '../vendor/three/build/three.module.min.js';
 import {OrbitControls} from '../vendor/three/examples/jsm/controls/OrbitControls.js';
-import {setupPosePanel} from '../customizer-pose-menu.js?v=ff57c3cbed75';
-import {lookAction} from '../look-state.js?v=30331442cd11';
-import {mountSavedLooks} from '../saved-looks.js?v=6a32e230c705';
+import {setupPosePanel} from '../customizer-pose-menu.js?v=f747b1bf894e';
+import {lookAction} from '../look-state.js?v=5706a2c7cc46';
+import {mountSavedLooks} from '../saved-looks.js?v=36f6c125f646';
 const gameKey=new URLSearchParams(location.search).get('game')==='spl3'?'spl3':'raiders';
 const gameName=gameKey==='spl3'?'喷3':'涂击队';
-import {profiles} from './customizer-profiles.js?v=c0178366506e';
+import {profiles} from './customizer-profiles.js?v=16ded016e7cd';
 import {handoff,handoffURL} from './studio-store.js';
 const transfer=handoff();
 const studioEdit=typeof transfer?.edit==='string' && typeof transfer.project==='string' ? transfer : null;
@@ -397,7 +397,7 @@ async function init(){
         if(format==='png'){
           blob=await capturePng(renderer,scene,camera,transparent);
         }else if(format==='vrm'){
-          const {exportVRM}=await import('../customizer-vrm.js?v=3b679ecf838e');
+          const {exportVRM}=await import('../customizer-vrm.js?v=8cd58a4a9b86');
           blob=await exportVRM(selected,title);
         }else{
           const bytes=await exportCharacter(selected,format==='blend'?poseData:null);

@@ -4,7 +4,7 @@ import {
 } from './vendor/three/build/three.module.min.js';
 import {clone} from './vendor/three/examples/jsm/utils/SkeletonUtils.js';
 import {GLTFExporter} from './vendor/three/examples/jsm/exporters/GLTFExporter.js';
-import {restoreExportPose} from './customizer-spl3-poses.js?v=2cc0602d0e25';
+import {restoreExportPose} from './customizer-spl3-poses.js?v=6289de83490a';
 
 function humanoid(bodyBones, nodeIndex) {
   const byName = new Map(bodyBones.map(bone => [bone.name, bone]));
