@@ -169,7 +169,8 @@ const showWeapon = setupWeaponPicker($('studio-poses'), key => {
 });
 let poseMenu;
 function chooseStudioPose(id, reveal=false){
-  if(mode!=='free'||!core)return;
+  if(!core)return;
+  if(mode!=='free'){mode='free';showModes();}
   pose=id;weapon=compatibleWeapon(id,weapon);poseMenu.select(id,reveal);showWeapon(id,weapon);persistDraft();applyPose();
 }
 function pickPoseOptions(){
@@ -358,6 +359,7 @@ for(const b of document.querySelectorAll('[data-panel]'))b.onclick=()=>{
   activePanel=b.dataset.panel;
   buttons('[data-panel]','panel',activePanel);
   for(const p of document.querySelectorAll('.panel'))p.hidden=p.id!==activePanel;
+  if(activePanel==='pose')poseMenu?.showSelected();
   showGallery();
 };
 for(const b of document.querySelectorAll('[data-mode]'))b.onclick=()=>{

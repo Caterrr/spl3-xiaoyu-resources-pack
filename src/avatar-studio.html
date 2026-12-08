@@ -46,7 +46,7 @@
     </div>
     <section class="tools" aria-label="头像设置">
       <nav class="sections" aria-label="设置分类">
-        <button data-panel="camera" aria-pressed="true">镜头</button><button data-panel="actor" aria-pressed="false">角色</button><button data-panel="wear" aria-pressed="false">穿搭</button><button data-panel="paper" aria-pressed="false">背景</button>
+        <button data-panel="camera" aria-pressed="true">镜头</button><button data-panel="actor" aria-pressed="false">角色</button><button data-panel="wear" aria-pressed="false">穿搭</button><button data-panel="pose" aria-pressed="false" aria-controls="pose">动作</button><button data-panel="paper" aria-pressed="false">背景</button>
       </nav>
       <div class="panel" id="camera">
         <fieldset><legend>取景</legend><div class="segments" id="modes"><button data-mode="head" aria-pressed="true">正脸</button><button data-mode="bust" aria-pressed="false">半身</button><button data-mode="free" aria-pressed="false">自由</button></div></fieldset>
@@ -72,12 +72,6 @@
             <label>俯仰<input type="range" id="pitch" min="-75" max="75"><output for="pitch"></output></label>
             <label>缩放<input type="range" id="zoom" min="0.5" max="2.5" step=".01"><output for="zoom"></output></label>
           </div>
-          <fieldset id="studio-poses"><legend>动作</legend><div class="pose-tools"><select class="pose-category" aria-label="姿势分类"></select><button type="button" class="weapon-open" aria-controls="weapon-picker" aria-expanded="false" hidden>选武器</button></div><section id="weapon-picker" class="weapon-picker" aria-label="选择武器" hidden>
-    <div class="weapon-heading"><button class="weapon-back" type="button">‹ 返回动作</button><strong class="weapon-title"></strong><button class="weapon-remove" type="button">卸下</button></div>
-    <div class="weapon-sources" role="group" aria-label="武器来源"></div>
-    <div class="weapon-grid" role="group" aria-label="可选武器"></div>
-  </section>
-  <div class="pose-list" role="group" aria-label="姿势列表"></div></fieldset>
           <span id="pan-help" hidden>拖动画面移动角色，方向键可微调。</span>
         </div>
       </div>
@@ -119,6 +113,14 @@
         </select>
         <p id="wear-note" class="muted" hidden></p>
         <div class="choices" id="outfits" aria-label="服装选项"></div>
+      </div>
+      <div class="panel" id="pose" hidden>
+        <fieldset id="studio-poses" aria-label="动作"><div class="pose-tools"><select class="pose-category" aria-label="姿势分类"></select><button type="button" class="weapon-open" aria-controls="weapon-picker" aria-expanded="false" hidden>选武器</button></div><section id="weapon-picker" class="weapon-picker" aria-label="选择武器" hidden>
+    <div class="weapon-heading"><button class="weapon-back" type="button">‹ 返回动作</button><strong class="weapon-title"></strong><button class="weapon-remove" type="button">卸下</button></div>
+    <div class="weapon-sources" role="group" aria-label="武器来源"></div>
+    <div class="weapon-grid" role="group" aria-label="可选武器"></div>
+  </section>
+  <div class="pose-list" role="group" aria-label="姿势列表"></div></fieldset>
       </div>
       <div class="panel" id="paper" hidden>
         <div class="segments paper-modes" role="group" aria-label="背景类型">
