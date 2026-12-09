@@ -1,4 +1,4 @@
-import {attachLanguagePicker,confirmLanguageNotice,languageNeedsNotice,acknowledgeLanguage} from './language-notice.js?v=b57b4adc7c89';
+import {attachLanguagePicker,confirmLanguageNotice,languageNeedsNotice,acknowledgeLanguage} from './language-notice.js?v=2fe1a95f6522';
 import weaponNamesZh from './weapon-display-names.js?v=64ab2533d74d';
 import {weaponNames, splatoonGear, raidersGear} from './customizer-names-en.js?v=7ea76c11ccc1';
 import japaneseStrings from './customizer-language-ja.js?v=8500e2dcf58c';
@@ -1246,3 +1246,21 @@ if (switcher) attachLanguagePicker(switcher, () => language, async next => {
     changingLanguage = false;
   }
 });
+
+
+// Don't stack the daily notice over another dialog, such as the customizer's credit.
+function showInitialChineseNotice() {
+  if (language !== 'zh' || changingLanguage || !languageNeedsNotice('zh')) return;
+  const openDialog = document.querySelector('dialog[open]');
+  if (openDialog) {
+    openDialog.addEventListener('close', showInitialChineseNotice, {once:true});
+    return;
+  }
+  void confirmLanguageNotice('zh', languageTags.zh).catch(error =>
+    console.warn('Could not open the language notice.', error));
+}
+if (!location.pathname.startsWith(rootPath.pathname + 'previews/')) {
+  const showAfterStartup = () => setTimeout(showInitialChineseNotice, 0);
+  if (document.readyState === 'complete') showAfterStartup();
+  else document.addEventListener('DOMContentLoaded', showAfterStartup, {once:true});
+}

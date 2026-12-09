@@ -106,11 +106,27 @@ export function attachLanguagePicker(switcher, getLanguage, choose) {
 }
 
 const accepted = new Set();
+const dailyChineseKey = 'ink-language-notice-zh-day';
+let chineseDayShown;
+function localDay() {
+  const now = new Date();
+  return [now.getFullYear(), now.getMonth() + 1, now.getDate()].join('-');
+}
+function markChineseNoticeShown() {
+  chineseDayShown = localDay();
+  try { localStorage.setItem(dailyChineseKey, chineseDayShown); } catch {}
+}
 export function languageNeedsNotice(language) {
+  if (language === 'zh') {
+    const day = localDay();
+    if (chineseDayShown === day) return false;
+    try { return localStorage.getItem(dailyChineseKey) !== day; } catch { return true; }
+  }
   if(!Object.hasOwn(copy,language)||accepted.has(language))return false;
   try { return localStorage.getItem('ink-language-notice-v1:'+language)!=='1'; } catch { return true; }
 }
 export function acknowledgeLanguage(language) {
+  if (language === 'zh') return;
   accepted.add(language);
   try { localStorage.setItem('ink-language-notice-v1:'+language,'1'); } catch {}
 }
@@ -184,6 +200,9 @@ export function confirmLanguageNotice(language, languageTag) {
     });
     accept.addEventListener('click', () => finish(true));
     document.body.append(dialog);
-    try { dialog.showModal(); } catch (error) { dialog.remove(); reject(error); }
+    try {
+      dialog.showModal();
+      if (language === 'zh') markChineseNoticeShown();
+    } catch (error) { dialog.remove(); reject(error); }
   });
 }
