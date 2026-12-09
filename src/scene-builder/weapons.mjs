@@ -1,7 +1,7 @@
 import {weaponType} from '../weapon-types.js';
 import {compatibleWeapon} from '../pose-weapons.js?v=9fc1ba01f73b';
 import names from '../weapon-display-names.js';
-import {listModels} from './render.mjs?v=f4af887f1dc7';
+import {listModels} from './render.mjs?v=660f0b0a1d5f';
 export {compatibleWeapon};
 export async function listWeapons(pose){
  if(!/^Emote_Win_/.test(pose))return [];

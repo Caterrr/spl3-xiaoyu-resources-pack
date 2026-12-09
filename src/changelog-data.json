@@ -4,25 +4,33 @@
       "喷3新增墨色紧身裤和墨色花纹紧身裤。到「穿搭 → 裤子」试穿，两款都会跟随墨色。",
       "模型预览的墨水颜色面板采用统一的圆角和悬停样式。鼠标移上去自动展开，触屏仍可点按。",
       "「？」菜单新增「场景搭建（维护中）」，可以让多个角色和模型同框、布光、制作壁纸和运镜。",
-      "服装库和武器库可以按名称或编号搜索，搜索结果可与已有筛选一起使用。"
+      "服装库和武器库可以按名称或编号搜索，搜索结果可与已有筛选一起使用。",
+      "场景搭建把舞台放在首位。模型、视角和姿势更好找，支持锁轴拖动，手机也能调整舞台高度。",
+      "留言板更新了卡片和回复样式；语言可从小地球菜单直接选择。"
     ],
     "en": [
       "Added Ink-Colored Leggings and Patterned Ink Leggings to Splatoon 3. Both follow your ink color in the customizer.",
       "The model preview’s ink picker now matches the rest of the site. Hover to open it with a mouse, or tap on a touch screen.",
       "The ? menu now includes Scene Builder (under maintenance) for arranging characters and props, lighting scenes, and exporting wallpapers and camera moves.",
-      "Search clothing and weapons by name or ID alongside existing filters."
+      "Search clothing and weapons by name or ID alongside existing filters.",
+      "Scene Builder puts the stage first, with easier model selection, camera and pose tools, axis-locked dragging, and a resizable mobile preview.",
+      "Refreshed guestbook cards and replies. Pick a language directly from the globe menu."
     ],
     "ja": [
       "スプラトゥーン3にインク色で変わる無地と柄入りのスパッツを追加しました。",
       "モデルプレビューのインク色パネルの見た目を統一しました。マウスを重ねるか、タッチ画面でタップすると開きます。",
       "「？」に「シーン作成（メンテナンス中）」を追加しました。キャラクターやモデルを並べて、照明・壁紙・カメラ演出を設定できます。",
-      "ギアやブキを名前・IDで検索でき、既存のフィルターと併用できます。"
+      "ギアやブキを名前・IDで検索でき、既存のフィルターと併用できます。",
+      "シーン作成はステージ中心の画面になりました。モデル・視点・ポーズを切り替えやすくなり、軸を固定したドラッグやスマートフォンでの表示サイズ調整に対応しました。",
+      "掲示板のカードと返信の表示を更新しました。地球儀のメニューから言語を直接選べます。"
     ],
     "ko": [
       "스플래툰 3에 잉크색을 따라 바뀌는 무지 및 무늬 레깅스를 추가했습니다.",
       "모델 미리보기의 잉크 색상 패널 디자인을 통일했습니다. 마우스를 올리거나 터치 화면에서 누르면 열립니다.",
       "물음표 메뉴에 장면 구성(유지보수 중)을 추가했습니다. 캐릭터와 모델을 배치하고 조명, 배경화면, 카메라 연출을 설정할 수 있습니다.",
-      "의상과 무기를 이름이나 ID로 검색하고 기존 필터와 함께 사용할 수 있습니다."
+      "의상과 무기를 이름이나 ID로 검색하고 기존 필터와 함께 사용할 수 있습니다.",
+      "장면 구성에서 무대를 중심에 배치했습니다. 모델, 시점, 포즈 도구를 쉽게 찾고, 축을 고정해 끌거나 모바일에서 미리보기 높이를 조절할 수 있습니다.",
+      "방명록 카드와 답글 디자인을 새롭게 바꿨습니다. 지구본 메뉴에서 언어를 직접 선택할 수 있습니다."
     ]
   },
   "2026-12-08": {

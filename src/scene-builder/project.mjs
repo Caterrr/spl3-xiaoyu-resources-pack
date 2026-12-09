@@ -21,9 +21,9 @@ const color=(v,f)=>HEX.test(v)?v:f;
 const tuple=(x,f)=>Array.isArray(x)&&x.length===3?x.map((v,i)=>num(v,-3000,3000,f[i])):[...f];
 export const initialCamera={position:[.25,1.03,3.8],target:[0,.65,0],fov:34,locked:false};
 export const initialWallpaper={preset:'phone',width:1600,height:2000,scale:1,landscape:false,quality:'standard',format:'png',exportOverlay:false,lock:true,clock:true,shortcuts:true,clockHeight:1,background:'gradient',solid:'#191a32',colors:['#1e2b53','#685a95','#d9969a'],angle:135,radial:false,pattern:'ink',foreground:'#f6dfed',patternBase:'#276d79',patternScale:1,seed:7,photo:null,blur:0,dim:0};
-export function actor(game,name,x=0){return {id:uuid(),kind:'character',game,name,state:{},pose:'stand',x,y:0,z:0,rotation:0,scale:1,hidden:false,joints:{},hands:{},attach:null,ownLight:null};}
+export function actor(game,name,x=0){return {id:uuid(),kind:'character',game,name,state:{},pose:'stand',x,y:0,z:0,rotation:0,pitch:0,roll:0,scale:1,hidden:false,anchored:false,joints:{},hands:{},attach:null,ownLight:null};}
 export function project(name='未命名场景',withActor=true){return {id:uuid(),name,updated:Date.now(),actors:withActor?[actor('spl3','角色 1')]:[],selected:null,camera:copy(initialCamera),lighting:{...lights.studio,preset:'studio'},wallpaper:copy(initialWallpaper),animation:{keys:[],seconds:4,fps:30,loop:true,smooth:true,move:'orbit'}};}
-export function transform(a){return {x:num(a.x,-500,500,0),y:num(a.y,-500,500,0),z:num(a.z,-500,500,0),rotation:num(a.rotation,-1440,1440,0),scale:num(a.scale,.03,20,1)};}
+export function transform(a){return {x:num(a.x,-500,500,0),y:num(a.y,-500,500,0),z:num(a.z,-500,500,0),rotation:num(a.rotation,-1440,1440,0),pitch:num(a.pitch,-180,180,0),roll:num(a.roll,-180,180,0),scale:num(a.scale,.03,20,1)};}
 export function camera(raw={}){return {position:tuple(raw.position,initialCamera.position),target:tuple(raw.target,initialCamera.target),fov:num(raw.fov,12,90,34),locked:!!raw.locked};}
 export function outputSize(w){
  const base=sizes[w.preset]||sizes.custom;
@@ -66,7 +66,7 @@ export function normalizeProject(input){
   if(kind==='import'&&!text(a.assetId,100))continue;
   const st=Object.fromEntries(Object.entries(a.state||{}).filter(([k,v])=>/^[\w-]{1,50}$/.test(k)&&!['constructor','__proto__','prototype'].includes(k)&&['number','string','boolean'].includes(typeof v)).slice(0,60));
   const joints=Object.fromEntries(Object.entries(a.joints||{}).slice(0,100).map(([k,v])=>[text(k,90),tuple(v,[0,0,0])]));
-  p.actors.push({id,kind,game,name:text(a.name,72)||'物件',...transform(a),state:st,pose:text(a.pose,110)||'rest',weapon:text(a.weapon,180),hidden:!!a.hidden,itemId:text(a.itemId,220),section:text(a.section,30),assetId:text(a.assetId,100),joints,hands:{left:text(a.hands?.left,14),right:text(a.hands?.right,14)},attach:a.attach&&typeof a.attach==='object'?{to:text(a.attach.to,90),bone:text(a.attach.bone,90)}:null,ownLight:a.ownLight?light(a.ownLight):null});
+  p.actors.push({id,kind,game,name:text(a.name,72)||'物件',...transform(a),state:st,pose:text(a.pose,110)||'rest',weapon:text(a.weapon,180),hidden:!!a.hidden,anchored:!!a.anchored,itemId:text(a.itemId,220),section:text(a.section,30),assetId:text(a.assetId,100),joints,hands:{left:text(a.hands?.left,14),right:text(a.hands?.right,14)},attach:a.attach&&typeof a.attach==='object'?{to:text(a.attach.to,90),bone:text(a.attach.bone,90)}:null,ownLight:a.ownLight?light(a.ownLight):null});
  }
  p.selected=p.actors.find(a=>a.id===input.selected)?.id||p.actors[0]?.id||null;
  p.camera=camera(input.camera);p.lighting=light(input.lighting);

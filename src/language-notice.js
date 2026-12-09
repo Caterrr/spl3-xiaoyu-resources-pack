@@ -1,13 +1,6 @@
 import {impactScales, shrinkFace, scatterSquares} from './credit-scatter.js?v=127cd67a3468';
 
 const copy = {
-  zh: {
-    title: '中国大陆以外的使用提醒',
-    reason: '出于版权顾虑，也因为我不熟悉其他地区的法律，我没有在中国大陆以外运营这个网站的计划。请不要在 REDnote 以外的平台（如 X、Threads、Instagram）发帖广泛传播本站。',
-    sharing: '可以私下分享给朋友，也请顺手提醒一句：低调使用，别公开扩散，免得我卷入版权纠纷。谢谢理解！',
-    contact: ['如果你有什么想法，可以在', '留言板', '留言，或在 ', 'Instagram', ' 私信我。'],
-    accept: '知道了', refuse: '不行！'
-  },
   en: {
     title: 'Using this site outside mainland China',
     reason: 'Because of copyright concerns and my unfamiliarity with local laws, I don’t plan to operate this site outside mainland China. Please don’t post about it for wide distribution on platforms other than REDnote, including X, Threads, and Instagram.',
@@ -31,6 +24,89 @@ const copy = {
   }
 };
 
+const languageNames = {zh:['zh-CN','简体中文'],en:['en','English'],ja:['ja','日本語'],ko:['ko','한국어']};
+
+export function attachLanguagePicker(switcher, getLanguage, choose) {
+  const picker = document.createElement('div');
+  picker.dataset.languageNotice = '';
+  picker.className = 'language-picker';
+  picker.id = 'site-language-picker';
+  picker.setAttribute('role','group');
+  picker.hidden=true;
+  switcher.setAttribute('aria-controls',picker.id);
+  switcher.setAttribute('aria-expanded','false');
+  let timer, pinned=false;
+  function position() {
+    if(picker.hidden)return;
+    const rect=switcher.getBoundingClientRect(), margin=8;
+    const edge=Math.min(window.innerWidth,document.documentElement.clientWidth);
+    const x=Math.max(margin,Math.min(rect.right-picker.offsetWidth,edge-picker.offsetWidth-margin));
+    const above=rect.bottom+picker.offsetHeight+7>window.innerHeight && rect.top>picker.offsetHeight+7;
+    picker.style.left=x+'px';
+    picker.style.top=(above?rect.top-picker.offsetHeight-4:rect.bottom+4)+'px';
+  }
+  function close() {
+    clearTimeout(timer);pinned=false;picker.hidden=true;switcher.setAttribute('aria-expanded','false');
+  }
+  function setCurrent(){
+    for(const b of picker.querySelectorAll('button')){
+      if(b.dataset.chooseLanguage===getLanguage())b.setAttribute('aria-current','true');else b.removeAttribute('aria-current');
+    }
+  }
+  function open() {
+    clearTimeout(timer);
+    if(!picker.hidden)return;
+    picker.setAttribute('aria-label',switcher.getAttribute('aria-label')||'Language');
+    setCurrent();picker.hidden=false;switcher.setAttribute('aria-expanded','true');position();
+    const globe=switcher.querySelector('svg');
+    if(globe?.animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
+      globe.animate([{transform:'rotate(0turn)'},{transform:'rotate(1turn)'}],{duration:350,easing:'cubic-bezier(.24,.6,.31,1)'});
+  }
+  function scheduleClose(){
+    clearTimeout(timer);
+    if(!pinned)timer=setTimeout(()=>{
+      if(!picker.matches(':hover, :focus-within')&&!switcher.matches(':hover'))close();
+    },180);
+  }
+  for(const [key,[lang,label]] of Object.entries(languageNames)){
+    const b=document.createElement('button');
+    b.type='button';b.lang=lang;b.textContent=label;b.dataset.chooseLanguage=key;
+    b.addEventListener('click',()=>{close();switcher.focus({preventScroll:true});void choose(key);});
+    picker.append(b);
+  }
+  const focusCurrent=()=>picker.querySelector('[aria-current]')?.focus({preventScroll:true});
+  switcher.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')open();});
+  switcher.addEventListener('pointerleave',scheduleClose);
+  picker.addEventListener('pointerenter',()=>clearTimeout(timer));
+  picker.addEventListener('pointerleave',scheduleClose);
+  for(const el of [switcher,picker])el.addEventListener('focusout',e=>{
+    if(e.relatedTarget!==switcher&&!picker.contains(e.relatedTarget)&&!picker.matches(':hover'))close();
+  });
+  switcher.addEventListener('click',e=>{
+    if(pinned){close();return;}
+    open();pinned=true;
+    if(e.detail===0)focusCurrent();
+  });
+  switcher.addEventListener('keydown',e=>{
+    if(e.key==='ArrowDown'){e.preventDefault();open();pinned=true;focusCurrent();}
+  });
+  for(const el of [switcher,picker])el.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&!picker.hidden){e.preventDefault();close();switcher.focus({preventScroll:true});}
+  });
+  document.addEventListener('pointerdown',e=>{if(!switcher.contains(e.target)&&!picker.contains(e.target))close();});
+  addEventListener('scroll',position,true);addEventListener('resize',position);
+  document.body.append(picker);
+}
+
+const accepted = new Set();
+export function languageNeedsNotice(language) {
+  if(!Object.hasOwn(copy,language)||accepted.has(language))return false;
+  try { return localStorage.getItem('ink-language-notice-v1:'+language)!=='1'; } catch { return true; }
+}
+export function acknowledgeLanguage(language) {
+  accepted.add(language);
+  try { localStorage.setItem('ink-language-notice-v1:'+language,'1'); } catch {}
+}
 export function confirmLanguageNotice(language, languageTag) {
   const strings = copy[language];
   const dialog = document.createElement('dialog');

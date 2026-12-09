@@ -1,4 +1,4 @@
-import {confirmLanguageNotice} from './language-notice.js?v=4d13ad6d8b49';
+import {attachLanguagePicker,confirmLanguageNotice,languageNeedsNotice,acknowledgeLanguage} from './language-notice.js?v=310c130f7ae2';
 import weaponNamesZh from './weapon-display-names.js?v=64ab2533d74d';
 import {weaponNames, splatoonGear, raidersGear} from './customizer-names-en.js?v=7ea76c11ccc1';
 import japaneseStrings from './customizer-language-ja.js?v=8500e2dcf58c';
@@ -930,7 +930,7 @@ const attributes = ['aria-label', 'title', 'placeholder', 'alt', 'content'];
 const attributeSources = new WeakMap();
 const languages = ['zh', 'en', 'ja', 'ko'];
 const languageTags = {zh:'zh-CN', en:'en', ja:'ja', ko:'ko'};
-const toggleLabels = {zh:'切换到英文', en:'Switch to Japanese', ja:'韓国語に切り替え', ko:'중국어로 전환'};
+const toggleLabels = {zh:'选择语言', en:'Choose language', ja:'言語を選ぶ', ko:'언어 선택'};
 const lookNamePlaceholders = new Set(['搭配名称', strings['搭配名称'], japaneseStrings['搭配名称'], koreanStrings['搭配名称']]);
 let language = 'zh';
 
@@ -1231,19 +1231,13 @@ function updateUrlLanguage() {
 // Library categories share one document and can restore older URLs via Back and Forward.
 if (document.body.classList.contains('library-page')) window.addEventListener('popstate', updateUrlLanguage);
 let changingLanguage = false;
-switcher?.addEventListener('click', async () => {
-  if (changingLanguage) return;
+if (switcher) attachLanguagePicker(switcher, () => language, async next => {
+  if (next===language || changingLanguage) return;
   changingLanguage = true;
-  const next = languages[(languages.indexOf(language) + 1) % languages.length];
   try {
-    if (!await confirmLanguageNotice(next, languageTags[next])) return;
-    const globe = switcher.querySelector('svg');
-    if (!document.hidden && globe?.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      const spin = globe.animate(
-        [{transform:'rotate(0turn)'},{transform:'rotate(1turn)'}],
-        {duration:380,easing:'ease-in-out'}
-      );
-      await spin.finished.catch(() => {});
+    if (languageNeedsNotice(next)) {
+      if (!await confirmLanguageNotice(next, languageTags[next])) return;
+      acknowledgeLanguage(next);
     }
     show(next);
     try { localStorage.setItem(languageKey, next); } catch {}

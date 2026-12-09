@@ -8,11 +8,12 @@ import {installSceneNavigation} from '../scripts/scene-navigation.mjs';
 
 test('a mixed scene preserves distinct outfits, pose, props, camera and background',()=>{
  const p=project();p.actors.push(actor('raiders','角色 2',1));
- const a=p.actors[0];a.pose='Emote_WaveHands_EdWait';a.state={bottom:'spl3:Btm_001_InkSolid',color:'#f0429d'};a.joints.Head=[10,20,30];
+ const a=p.actors[0];a.pose='Emote_WaveHands_EdWait';a.state={bottom:'spl3:Btm_001_InkSolid',color:'#f0429d'};a.joints.Head=[10,20,30];a.pitch=30;a.roll=-10;a.anchored=true;
  p.actors.push({...actor('phantom','地图'),kind:'prop',section:'maps',itemId:'Item_1',attach:{to:a.id,bone:'Wrist_L'}});
  p.wallpaper.background='transparent';p.camera.fov=56;p.selected=p.actors[1].id;
  const copy=normalizeProject(JSON.parse(JSON.stringify(p)));
  assert.equal(copy.actors[0].state.bottom,a.state.bottom);assert.equal(copy.actors[0].pose,a.pose);assert.deepEqual(copy.actors[0].joints.Head,[10,20,30]);
+ assert.equal(copy.actors[0].pitch,30);assert.equal(copy.actors[0].roll,-10);assert.equal(copy.actors[0].anchored,true);
  assert.equal(copy.actors[2].attach.bone,'Wrist_L');assert.equal(copy.actors[2].section,'maps');assert.equal(copy.selected,p.selected);assert.equal(copy.camera.fov,56);assert.equal(copy.wallpaper.background,'transparent');
 });
 test('rejects malformed projects and clamps oversize render dimensions',()=>{
@@ -23,8 +24,9 @@ test('rejects malformed projects and clamps oversize render dimensions',()=>{
 });
 test('timeline camera and object transforms interpolate without forcing the last pose early',()=>{
  const fixed=project(false).camera;
- const keys=[{hold:2,camera:fixed,actors:{a:transform({x:0})}},{hold:1,camera:{...fixed,fov:50},actors:{a:transform({x:4})}}];
+ const keys=[{hold:2,camera:fixed,actors:{a:transform({x:0})}},{hold:1,camera:{...fixed,fov:50},actors:{a:transform({x:4,pitch:36,roll:20})}}];
  assert.equal(poseAt(keys,1).actors.a.x,2);
+ assert.equal(poseAt(keys,1).actors.a.pitch,18);assert.equal(poseAt(keys,1).actors.a.roll,10);
  assert.equal(poseAt(keys,1).camera.fov,42);
  assert.equal(poseAt(keys,2).actors.a.x,4);
 });
