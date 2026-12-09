@@ -5,32 +5,26 @@
 <title>场景搭建（维护中） · 奇迹鱿鱿</title>
 <link rel="icon" href="./assets/site-icon.ico"><script src="./site-theme.js?v=6d6535262071"></script>
 <link rel="stylesheet" href="./site-theme.css?v=ddcef8eee672"><link rel="stylesheet" href="./styles.css?v=90d4168c5c24"><link rel="stylesheet" href="./typography.css?v=a554d1e98007"><link rel="stylesheet" href="./responsive.css?v=b825bf0f03c3"><link rel="stylesheet" href="./account.css?v=c55eead6082a">
-<link rel="stylesheet" href="./model-menu.css?v=85e07b3c5acc"><link rel="stylesheet" href="./scene-builder/studio.css?v=9fc337babcaf">
+<link rel="stylesheet" href="./model-menu.css?v=85e07b3c5acc"><link rel="stylesheet" href="./scene-builder/studio.css?v=cce9c03ce7b5">
 <script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.min.js"}}</script>
 <script src="./model-menu.js?v=48fe600b73f7" defer></script><script type="module" src="./account-ui.js?v=69a185fe6b5f"></script>
 <link rel="stylesheet" href="./customizer-language.css?v=070d43729ee7">
 <script type="module" src="./customizer-language.js?v=2012be9c5e16"></script>
 </head><body class="scene-page">
-<a class="skip-link" href="#scene-workspace">跳到场景工作区</a>
+<a class="skip-link" href="#scene-workspace" data-scene-copy="skip">跳到场景工作区</a>
 <!-- scene-site-header -->
 <main id="scene-workspace" class="sb">
 <header class="sb-title">
-  <button id="projects" type="button" aria-haspopup="dialog" aria-controls="scene-dialog">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>项目
+  <button id="projects" type="button" aria-haspopup="dialog" aria-controls="scene-dialog" aria-label="项目" data-scene-aria="projects">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span data-scene-copy="projects">项目</span>
   </button>
-  <h1>场景搭建 <span>维护中</span></h1>
-  <div class="sb-document">
-    <div class="sb-segment sb-workmodes" aria-label="工作模式">
-      <button data-workspace="create" type="button" aria-pressed="true">创作</button>
-      <button data-workspace="output" type="button" aria-pressed="false">输出</button>
-    </div>
-    <button id="download" class="sb-primary" type="button" aria-haspopup="dialog" aria-controls="scene-dialog">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m-4 4 4-4 4 4M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>导出
-    </button>
-  </div>
+  <h1><span data-scene-copy="builder">场景搭建</span><small data-scene-copy="beta">维护中</small></h1>
+  <button id="download" class="sb-primary" type="button" aria-haspopup="dialog" aria-controls="scene-dialog">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m-4 4 4-4 4 4M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg><span data-scene-copy="export">导出</span>
+  </button>
 </header>
 <div class="sb-workspace">
-  <section class="sb-stage" id="stage-panel" aria-label="场景预览，拖动旋转，双指或滚轮缩放">
+  <section class="sb-stage" id="stage-panel" aria-label="场景预览，拖动旋转，双指或滚轮缩放" data-scene-aria="preview">
     <div class="sb-stagebox" id="stage-box">
       <div class="sb-frame" id="frame">
         <canvas id="backdrop"></canvas><div id="surface"></div>
@@ -39,15 +33,15 @@
           <div class="sb-shortcuts" id="lock-shortcuts"><span>◉</span><span>▣</span></div>
         </div>
         <div id="scene-empty" class="sb-empty" hidden>
-          <strong>从一个模型开始</strong><button type="button" id="empty-add" class="sb-primary">＋ 添加模型</button>
+          <button type="button" id="empty-add" class="sb-primary" aria-haspopup="dialog" aria-controls="scene-dialog" data-scene-copy="firstAdd">＋ 添加模型</button>
         </div>
       </div>
       <div class="sb-stage-status"><span id="status" role="status" aria-live="polite">正在准备场景…</span><button id="retry-scene" type="button" hidden>重试</button></div>
       <div class="sb-frame-actions">
-        <button id="fit" type="button" aria-label="适配全景" title="适配全景">
+        <button id="fit" type="button" aria-label="适配全景" title="适配全景" data-scene-aria="fit">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3H4a1 1 0 0 0-1 1v6m11-7h6a1 1 0 0 1 1 1v6M3 14v6a1 1 0 0 0 1 1h6m11-7v6a1 1 0 0 1-1 1h-6"/><circle cx="12" cy="12" r="3"/></svg>
         </button>
-        <button id="fullscreen" type="button" aria-pressed="false" aria-label="全屏预览" title="全屏预览">
+        <button id="fullscreen" type="button" aria-pressed="false" aria-label="全屏预览" title="全屏预览" data-scene-aria="fullscreen">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V4a1 1 0 0 1 1-1h5m6 0h5a1 1 0 0 1 1 1v5m0 6v5a1 1 0 0 1-1 1h-5m-6 0H4a1 1 0 0 1-1-1v-5"/></svg>
         </button>
       </div>
@@ -55,61 +49,51 @@
     <div class="sb-stagebar">
       <div class="sb-tools">
         <div class="sb-history" aria-label="编辑历史">
-          <button id="undo" type="button" aria-label="撤销" title="撤销">
+          <button id="undo" type="button" aria-label="撤销" title="撤销" data-scene-aria="undo">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h10a5 5 0 0 1 0 10h-2"/></svg>
           </button>
-          <button id="redo" type="button" aria-label="重做" title="重做">
+          <button id="redo" type="button" aria-label="重做" title="重做" data-scene-aria="redo">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 14 5-5-5-5m5 5H10a5 5 0 0 0 0 10h2"/></svg>
           </button>
         </div>
-        <div class="sb-segment sb-stage-modes" aria-label="编辑模式">
-          <button type="button" data-tool="view" aria-pressed="true">视角</button>
-          <button type="button" data-tool="move" aria-pressed="false">移动</button>
-          <button type="button" data-tool="pose" aria-pressed="false">动作</button>
-        </div>
-        <div class="sb-direction">
-          <button id="axis-toggle" type="button" aria-expanded="false" aria-controls="axis-chips">方向
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
-          </button>
-          <div id="axis-chips" class="sb-segment sb-axis-picker" aria-label="方向" hidden></div>
+        <button class="sb-sheet-handle" id="sheet-handle" type="button" aria-label="调整预览高度" title="调整预览高度" data-scene-aria="resize"><span></span></button>
+        <div class="sb-stage-gestures">
+          <div class="sb-segment sb-stage-modes" aria-label="拖动画面时" data-scene-aria="gestures">
+            <button type="button" data-tool="view" aria-pressed="true" data-scene-copy="view">视角</button>
+            <button type="button" data-tool="move" aria-pressed="false" data-scene-copy="move">移动</button>
+          </div>
+          <div class="sb-direction">
+            <button id="axis-toggle" type="button" aria-expanded="false" aria-controls="axis-chips">
+              <span id="axis-label" data-scene-copy="axes">方向</span>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
+            </button>
+            <div id="axis-chips" class="sb-segment sb-axis-picker" aria-label="方向" data-scene-aria="axes" hidden></div>
+          </div>
         </div>
       </div>
     </div>
   </section>
-  <aside class="sb-inspector" id="inspector-panel" aria-label="摄影棚设置">
-    <button class="sb-sheet-handle" id="sheet-handle" type="button" aria-label="调整预览高度" title="调整预览高度"><span></span></button>
-    <div class="sb-objects">
-      <div class="sb-object-heading">
-        <h2>场景成员</h2>
-        <div id="selection-tools" class="sb-selection-tools">
-          <span id="selection-name"></span>
-          <details class="sb-more"><summary aria-label="模型操作" title="模型操作">⋯</summary>
-            <div class="sb-flyout"><button id="duplicate" type="button">复制</button><button id="rename" type="button">重命名</button><button id="remove" class="sb-danger" type="button">移除</button></div>
-          </details>
+  <aside class="sb-inspector" id="inspector-panel" aria-label="摄影棚设置" data-scene-aria="settings">
+    <div class="sb-objects" id="roster">
+      <ul id="objects" aria-label="场景模型" data-scene-aria="models"></ul>
+      <button id="add-model" class="sb-add-button" type="button" aria-haspopup="dialog" aria-controls="scene-dialog" aria-label="添加角色或道具" title="添加角色或道具" data-scene-aria="add">＋</button>
+      <details class="sb-more" id="selection-tools">
+        <summary aria-label="模型操作" title="模型操作" data-scene-aria="modelActions">⋯</summary>
+        <div class="sb-flyout">
+          <button id="duplicate" type="button" data-scene-copy="duplicate">复制</button>
+          <button id="rename" type="button" data-scene-copy="rename">重命名</button>
+          <button id="toggle-visible" type="button">隐藏模型</button><button id="toggle-locked" type="button">锁定位置</button><button id="remove" class="sb-danger" type="button" data-scene-copy="remove">移除</button>
         </div>
-      </div>
-      <div class="sb-objectline">
-        <ul id="objects" aria-label="场景模型"></ul>
-        <div class="sb-add-wrap">
-          <button id="add-model" class="sb-add-button" type="button" aria-expanded="false" aria-controls="add-options" aria-label="添加角色或道具" title="添加角色或道具">＋</button>
-          <div id="add-options" class="sb-flyout" hidden>
-            <button id="add-spl3" type="button">喷3角色</button><button id="add-raiders" type="button">涂击队角色</button>
-            <button id="open-library" type="button">从模型库添加</button><button id="import-trigger" type="button">导入 GLB</button>
-          </div>
-          <input id="import-model" type="file" accept=".glb,model/gltf-binary" hidden>
-        </div>
-      </div>
+      </details>
     </div>
-    <nav class="sb-tabs" data-panel="create" aria-label="创作工具">
-      <button type="button" data-tab="actor" aria-pressed="true" aria-controls="inspector">摆放</button>
-      <button type="button" data-tab="style" aria-pressed="false" aria-controls="inspector">穿搭</button>
-      <button type="button" data-tab="pose" aria-pressed="false" aria-controls="inspector">动作</button>
-      <button type="button" data-tab="camera" aria-pressed="false" aria-controls="inspector">镜头</button>
-      <button type="button" data-tab="light" aria-pressed="false" aria-controls="inspector">灯光</button>
-    </nav>
-    <nav class="sb-tabs" data-panel="output" aria-label="输出工具" hidden>
-      <button type="button" data-tab="wallpaper" aria-pressed="false" aria-controls="inspector">画布</button>
-      <button type="button" data-tab="animation" aria-pressed="false" aria-controls="inspector">动画</button>
+    <input id="import-model" type="file" accept=".glb,model/gltf-binary" hidden>
+    <nav class="sb-tabs" data-panel="tools" aria-label="场景设置" data-scene-aria="settings">
+      <button type="button" data-tab="actor" aria-pressed="true" aria-controls="inspector" data-scene-copy="place">摆放</button>
+      <button type="button" data-tab="style" aria-pressed="false" aria-controls="inspector" data-scene-copy="style">穿搭</button>
+      <button type="button" data-tab="pose" aria-pressed="false" aria-controls="inspector" data-scene-copy="pose">动作</button>
+      <button type="button" data-tab="camera" aria-pressed="false" aria-controls="inspector" data-scene-copy="camera">镜头</button>
+      <button type="button" data-tab="light" aria-pressed="false" aria-controls="inspector" data-scene-copy="light">灯光</button>
+      <button type="button" data-tab="wallpaper" aria-pressed="false" aria-controls="inspector" data-scene-copy="canvas">画布</button>
     </nav>
     <div class="sb-fields" id="inspector" tabindex="-1"></div>
   </aside>
@@ -118,5 +102,5 @@
 </main>
 <dialog id="scene-dialog" class="sb-dialog" aria-labelledby="dialog-title"><form method="dialog" class="sb-dialog-header"><h2 id="dialog-title"></h2><button value="cancel" aria-label="关闭">×</button></form><div id="dialog-body"></div></dialog>
 <!-- scene-social-dialog -->
-<script type="module" src="./social.js?v=7c1153169a03"></script><script type="module" src="./scene-builder/studio.mjs?v=8acc5049b465"></script>
+<script type="module" src="./social.js?v=7c1153169a03"></script><script type="module" src="./scene-builder/studio.mjs?v=312bde644c1a"></script>
 </body></html>
