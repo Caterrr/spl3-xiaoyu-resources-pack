@@ -213,7 +213,7 @@ async function prepareInkMask(material, mask) {
   replaceMap(material, result.canvas);
   return {material, base, inkWeights, ...result, usesOriginalAlbedo:mask.usesOriginalAlbedo};
 }
-export async function prepareTints(root, inkMasks, hairMaps){
+export async function prepareTints(root, inkMasks, hairMaps, complementMaterials){
   const mats=new Set();root.traverse(o=>{for(const m of o.material?(Array.isArray(o.material)?o.material:[o.material]):[])if(m.userData.tintBlack||inkMasks?.has(m))mats.add(m);});
   return Promise.all([...mats].map(async material=>{
     const mask=inkMasks?.get(material);
@@ -221,7 +221,7 @@ export async function prepareTints(root, inkMasks, hairMaps){
     const [a,b]=await Promise.all([image(material.userData.tintBlack),image(material.userData.tintWhite)]);
     const black=canvasImage(a),white=canvasImage(b),result=canvasImage(a);
     replaceMap(material,result.canvas);
-    return {material,makeHairDepths:hairMaps?.get(material),black:black.pixels.data,white:white.pixels.data,...result};
+    return {material,makeHairDepths:hairMaps?.get(material),hueComplement:complementMaterials?.has(material),black:black.pixels.data,white:white.pixels.data,...result};
   }));
 }
 // Library headgear albedo was exported with this team color in its masked areas.
@@ -275,8 +275,12 @@ export function tint(tints,color,hairTipColor='',range=DEFAULT_HAIR_GRADIENT){
     if(tipKey)tintGradient(t,rgb,tip,start,length);
     else if(t.inkWeights) tintMasked(t,rgb);
     else {
+      // A half-turn in HSV keeps saturation/value. Work in linear RGB, as the
+      // game's my_team_color_hue_complement does; this is not 1 - RGB.
+      const sum = t.hueComplement && Math.max(...rgb) + Math.min(...rgb);
+      const surfaceRGB = t.hueComplement ? rgb.map(channel => sum - channel) : rgb;
       const d=t.pixels.data;
-      for(let i=0;i<d.length;i+=4)for(let c=0;c<3;c++)d[i+c]=srgb(linear[t.black[i+c]]+(linear[t.white[i+c]]-linear[t.black[i+c]])*rgb[c]);
+      for(let i=0;i<d.length;i+=4)for(let c=0;c<3;c++)d[i+c]=srgb(linear[t.black[i+c]]+(linear[t.white[i+c]]-linear[t.black[i+c]])*surfaceRGB[c]);
     }
     t.ctx.putImageData(t.pixels,0,0);t.material.map.needsUpdate=true;
     t.lastColor=color;t.lastTip=tipKey;

@@ -3,13 +3,13 @@ import {DEFAULT_HAIR_GRADIENT, hairGradientMaps, normalizeHairGradient} from './
 import * as THREE from './vendor/three/build/three.module.min.js';
 import {GLTFExporter} from './vendor/three/examples/jsm/exporters/GLTFExporter.js';
 import {clone} from './vendor/three/examples/jsm/utils/SkeletonUtils.js';
-import {loadAsset,joinAsset,prepareTints,dispose,tint,tintCharacter,setEye,SKIN_PRESETS,BASE_SKIN,normalizeHairTip,normalizeSkinSelection,restoreSkinSave,prepareSkin,setSkinColor} from './customizer-core.js?v=da202eb84f08';
+import {loadAsset,joinAsset,prepareTints,dispose,tint,tintCharacter,setEye,SKIN_PRESETS,BASE_SKIN,normalizeHairTip,normalizeSkinSelection,restoreSkinSave,prepareSkin,setSkinColor} from './customizer-core.js?v=c45c0d8889fd';
 import {loadHeadgearFit,applyHeadgearFit,mountLibraryHeadgear,hasAlternateHeadgear,standardHeadgearPlacement,alternateHeadgearStyle,headgearPlacementMatrix,applyHeadgearPlacement,createHeadgearAdjustment} from './customizer-spl3-headgear.js?v=1ad62f5d6f0b';
 import {defaultAdjustment,hideEarsIndex,readHeadgearAdjustment,saveHeadgearAdjustment} from './customizer-headgear-adjustment.js?v=6d0f40c15ff3';
 import {exportPoseAnimations} from './customizer-spl3-poses.js?v=6289de83490a';
 export {previewPoses,loadPreviewPose,setPreviewPose} from './customizer-spl3-poses.js?v=6289de83490a';
 import libraryHeadgear from './customizer-spl3-extra-headgear.js?v=09aa8609ea99';
-import {headgearInkMasks} from './customizer-spl3-headgear-ink.js?v=8dc953c3cba6';
+import {headgearInkMasks,headgearComplementMaterials} from './customizer-spl3-headgear-ink.js?v=a452b16c5219';
 export {dispose,tint,tintCharacter,setEye,SKIN_PRESETS,setSkinColor,restoreSkinSave};
 
 export const DEFAULTS=Object.freeze({species:'squid',gender:'female',hair:'spl3:Har_SQD001',brow:1,outfit:'spl3:Clt_TES000',bottom:'spl3:Btm_000',headgear:'spl3:none:headgear',headgearStyle:0,shoes:'spl3:Shs_SDL000',eye:0,color:'#ff5d1c',hairTipColor:'',...DEFAULT_HAIR_GRADIENT,skinColor:BASE_SKIN,skinPreset:null});
@@ -181,7 +181,8 @@ export async function assemble(catalog,input){
     const eyeCanvas=canvasImage(eyeImages[state.eye],Math.max(...eyeImages.map(im=>im.width)),Math.max(...eyeImages.map(im=>im.height)));replaceMap(roles.eye.material,eyeCanvas.canvas);
     const skin=await prepareSkin(assets.body.scene,state,'spl3',legwearSkin);setSkinColor(skin,state.skinColor,state.skinPreset);
     const inkMasks=headgearInkMasks(assets.headgear?.scene,entries.headgear);
-    const tints=await prepareTints(character,inkMasks,hairMaps);tintCharacter(tints,state);character.updateMatrixWorld(true);
+    const complements=headgearComplementMaterials(assets.headgear?.scene,entries.headgear);
+    const tints=await prepareTints(character,inkMasks,hairMaps,complements);tintCharacter(tints,state);character.updateMatrixWorld(true);
     const adjustmentKey=headgearAdjustmentKey(catalog,state);
     const applyAdjustment=adjustmentKey&&createHeadgearAdjustment(headgearMeshes,mountedHeadgear);
     let currentAdjustment=defaultAdjustment;
