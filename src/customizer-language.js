@@ -1,4 +1,4 @@
-import {findOrAddLanguageSwitcher,attachLanguagePicker,confirmLanguageNotice,needsChineseStartupNotice} from './language-notice.js?v=0bf0c9c6bfff';
+import {findOrAddLanguageSwitcher,attachLanguagePicker,confirmLanguageNotice,needsChineseStartupNotice} from './language-notice.js?v=d0537faf7034';
 import weaponNamesZh from './weapon-display-names.js?v=64ab2533d74d';
 import {weaponNames, splatoonGear, raidersGear} from './customizer-names-en.js?v=7ea76c11ccc1';
 import japaneseStrings from './customizer-language-ja.js?v=dea91e7e57d5';
