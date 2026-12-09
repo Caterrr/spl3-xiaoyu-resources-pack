@@ -1,4 +1,4 @@
-import {attachLanguagePicker,confirmLanguageNotice,languageNeedsNotice,acknowledgeLanguage} from './language-notice.js?v=623c9d470c00';
+import {findOrAddLanguageSwitcher,attachLanguagePicker,confirmLanguageNotice,needsChineseStartupNotice} from './language-notice.js?v=ddca18308fed';
 import weaponNamesZh from './weapon-display-names.js?v=64ab2533d74d';
 import {weaponNames, splatoonGear, raidersGear} from './customizer-names-en.js?v=7ea76c11ccc1';
 import japaneseStrings from './customizer-language-ja.js?v=3bb3392900de';
@@ -1179,7 +1179,7 @@ function update(root) {
   while (walker.nextNode()) updateText(walker.currentNode);
 }
 
-const switcher = document.querySelector('[data-language]');
+const switcher = findOrAddLanguageSwitcher();
 const englishSections = document.querySelectorAll('.about-section[lang="en"]');
 const params = new URL(location.href).searchParams;
 let choice = params.get('lang');
@@ -1201,8 +1201,9 @@ function show(next) {
   update(document.body);
 }
 function linkAvatar() {
-  if (!switcher) return;
-  const avatar = document.querySelector('.ink-user-button');
+  const social = switcher?.closest('.site-header .social-links');
+  if (!social) return;
+  const avatar = social.querySelector('.ink-user-button');
   if (avatar && avatar.previousElementSibling !== switcher) avatar.before(switcher);
 }
 linkAvatar();
@@ -1244,10 +1245,7 @@ if (switcher) attachLanguagePicker(switcher, () => language, async next => {
   if (next===language || changingLanguage) return;
   changingLanguage = true;
   try {
-    if (languageNeedsNotice(next)) {
-      if (!await confirmLanguageNotice(next, languageTags[next])) return;
-      acknowledgeLanguage(next);
-    }
+    if (!await confirmLanguageNotice(next, languageTags[next])) return;
     show(next);
     try { localStorage.setItem(languageKey, next); } catch {}
     updateUrlLanguage();
@@ -1259,7 +1257,7 @@ if (switcher) attachLanguagePicker(switcher, () => language, async next => {
 
 // Don't stack the daily notice over another dialog, such as the customizer's credit.
 function showInitialChineseNotice() {
-  if (language !== 'zh' || changingLanguage || !languageNeedsNotice('zh')) return;
+  if (language !== 'zh' || changingLanguage || !needsChineseStartupNotice()) return;
   const openDialog = document.querySelector('dialog[open]');
   if (openDialog) {
     openDialog.addEventListener('close', showInitialChineseNotice, {once:true});

@@ -1,7 +1,7 @@
 import {makeCatalogSearch,matchesCatalog} from './catalog-search.js?v=361a76f9323f';
-import {bindColorInput, inkChanged, mountHairGradient} from './hair-gradient-control.js?v=4377babc3224';
-import {mountHeadgearControls} from './customizer-headgear-controls.js?v=e85e152d6e41';
-import {catalogEnglish, interfaceText} from './customizer-language.js?v=ea500d496393';
+import {bindColorInput, inkChanged, mountHairGradient} from './hair-gradient-control.js?v=f55e82c548bb';
+import {mountHeadgearControls} from './customizer-headgear-controls.js?v=73a037ba5c0c';
+import {catalogEnglish, interfaceText} from './customizer-language.js?v=3b26d59471db';
 import {createGearBrandFilter} from './gear-brand-filter.js?v=464715626e68';
 import {compatibleWeapon, createWeaponMount, setupWeaponPicker} from './pose-weapons.js?v=9fc1ba01f73b';
 import {loadingFailure} from './loading-failure.js?v=69a02a24ac31';

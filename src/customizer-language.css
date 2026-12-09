@@ -275,3 +275,25 @@ dialog[data-language-notice] .credit-scatter-layer::backdrop { background: trans
   .language-picker button,.language-picker button::after { transition:none; }
   .language-picker button:is(:hover,:focus-visible) { transform:none; }
 }
+
+/* Page-specific bars share the globe, without changing their existing controls. */
+[data-language-tools] .language-switch--toolbar {
+  display:inline-grid;place-items:center;flex:0 0 44px;
+  width:44px;height:44px;min-width:44px;min-height:44px;
+  padding:0 !important;color:#c6c6c6;background:transparent;border:0;border-radius:50%;
+}
+[data-language-tools] .language-switch--toolbar:is(:hover,[aria-expanded=true]) {color:#fff;background:#252525}
+[data-language-tools] .language-switch--toolbar svg {width:20px;height:20px}
+.shared-look-nav {display:flex;align-items:center;justify-content:space-between;gap:8px}
+@media (max-width:460px) {
+  .preview-site-bar {gap:5px;padding-inline:8px}
+  .preview-site-bar h1 {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .preview-site-bar > button:not(.language-switch), .preview-site-bar > a {padding-inline:5px}
+}
+@media (max-width:520px) {
+  .studio .sections {gap:4px;min-width:0}
+  .studio .sections button {
+    flex:1 1 0;min-width:0;min-height:44px;padding-inline:2px;
+    font-size:clamp(10px,3.25vw,14px);overflow-wrap:anywhere
+  }
+}

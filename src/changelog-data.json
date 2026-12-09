@@ -9,7 +9,8 @@
       "留言板更新了卡片和回复样式；语言可从小地球菜单直接选择。",
       "「秩序 → 角色」新增饭田·踌躇，包括四个扬声器。支持网页 3D 预览和 Blender、GLB 下载。",
       "喷3搭配器的「裤子」新增五款剧情下装，包括英雄哈伦裤、章鱼兵紧身裤、Octa 短裙、Octa 紧身裤和司令裤（基础款）。",
-      "精简场景搭建：移动和取景集中到舞台，图像及动画归入「画布」，手机首屏能直接看到更多姿势和服装。"
+      "精简场景搭建：移动和取景集中到舞台，图像及动画归入「画布」，手机首屏能直接看到更多姿势和服装。",
+      "各页面菜单栏都可切换语言；每次切换都会显示对应语言公告，中文开屏每天最多一次。"
     ],
     "en": [
       "Added Ink-Colored Leggings and Patterned Ink Leggings to Splatoon 3. Both follow your ink color in the customizer.",
@@ -20,7 +21,8 @@
       "Refreshed guestbook cards and replies. Pick a language directly from the globe menu.",
       "Added Marina Agitando with all four speakers to Side Order → Characters, with a 3D preview and Blender and GLB downloads.",
       "Added five story-mode bottoms to the Splatoon 3 customizer: Hero Sarouel Pants, Octarian Leggings, Octa Skirt, Octa Leggings, and Captain’s Pants (Base).",
-      "Simplified Scene Builder: stage movement and framing share one toolbar, image and animation tools live under Canvas, and more pose and clothing cards fit on the phone’s first screen."
+      "Simplified Scene Builder: stage movement and framing share one toolbar, image and animation tools live under Canvas, and more pose and clothing cards fit on the phone’s first screen.",
+      "Switch languages from every page menu. Each switch shows the notice in that language; the Chinese startup notice appears at most once per day."
     ],
     "ja": [
       "スプラトゥーン3にインク色で変わる無地と柄入りのスパッツを追加しました。",
@@ -31,7 +33,8 @@
       "掲示板のカードと返信の表示を更新しました。地球儀のメニューから言語を直接選べます。",
       "「サイド・オーダー → キャラクター」にイイダ・エジタンドを追加。4基のスピーカーを含み、3Dプレビューと Blender・GLB のダウンロードに対応しました。",
       "スプラトゥーン3の着せ替えに、ヒーローサルエル、タコゾネススパッツ、オクタスカート、オクタスパッツ、司令パンツ（基本）を追加しました。",
-      "シーン作成の画面を整理しました。移動と全景表示はステージに、画像とアニメーションの設定は「画面」にまとめ、スマホでもポーズや服をすぐに選べます。"
+      "シーン作成の画面を整理しました。移動と全景表示はステージに、画像とアニメーションの設定は「画面」にまとめ、スマホでもポーズや服をすぐに選べます。",
+      "各ページのメニューで言語を切り替えられます。切り替えるたびにその言語のお知らせが表示され、中国語で開いたときのお知らせは1日1回までです。"
     ],
     "ko": [
       "스플래툰 3에 잉크색을 따라 바뀌는 무지 및 무늬 레깅스를 추가했습니다.",
@@ -42,7 +45,8 @@
       "방명록 카드와 답글 디자인을 새롭게 바꿨습니다. 지구본 메뉴에서 언어를 직접 선택할 수 있습니다.",
       "「사이드 오더 → 캐릭터」에 스피커 4개를 포함한 이이다 에지탄도를 추가했습니다. 3D 미리 보기와 Blender·GLB 다운로드를 지원합니다.",
       "스플래툰 3 코디에 스토리 모드 하의 5종을 추가했습니다: 히어로 배기 팬츠, 옥타리안 레깅스, 옥타 스커트, 옥타 레깅스, 사령관 바지 (기본형).",
-      "장면 만들기 화면을 정리했습니다. 이동과 전체 보기 도구는 무대에, 이미지와 애니메이션 설정은 캔버스에 모았으며, 모바일 첫 화면에서 자세와 옷을 더 쉽게 고를 수 있습니다."
+      "장면 만들기 화면을 정리했습니다. 이동과 전체 보기 도구는 무대에, 이미지와 애니메이션 설정은 캔버스에 모았으며, 모바일 첫 화면에서 자세와 옷을 더 쉽게 고를 수 있습니다.",
+      "모든 페이지 메뉴에서 언어를 바꿀 수 있습니다. 바꿀 때마다 해당 언어 안내가 표시되며, 중국어 시작 안내는 하루 한 번만 표시됩니다."
     ]
   },
   "2026-12-08": {
