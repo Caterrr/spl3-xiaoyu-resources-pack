@@ -1,7 +1,7 @@
 import weaponDisplayNames from './weapon-display-names.js?v=64ab2533d74d';
 import {makeCatalogSearch,matchesCatalog} from './catalog-search.js?v=361a76f9323f';
 import {frameWeaponPoster} from './weapon-poster.js?v=4a9077c8a383';
-import {bindCatalogLabel,catalogEnglish,interfaceText} from './customizer-language.js?v=2ee7c9c3a942';
+import {bindCatalogLabel,catalogEnglish,interfaceText} from './customizer-language.js?v=53cf67269170';
 import {createCatalogFilter} from './catalog-filter.js?v=02862b94c2a1';
 import {weaponType, weaponTypeIcon, weaponTypeLabels} from './weapon-types.js?v=d7cc4ac98aa7';
 import {createGearBrandFilter} from './gear-brand-filter.js?v=464715626e68';
@@ -152,7 +152,7 @@ async function loadModel(item){
    }
    if(!pickerStarted && ['sub-special','weapons'].includes(section)){
     pickerStarted=true;
-    import('./weapon-ink/picker.mjs?v=d3ba68a958a4').then(({enableInk})=>enableInk({
+    import('./weapon-ink/picker.mjs?v=677cbf8db5fe').then(({enableInk})=>enableInk({
      item,signal,original:blob,size,
      links:{blend:document.querySelector('#download-blend'),glb:document.querySelector('#download-glb')},
      loadBlend:()=>fileRuntime.then(({loadModelFile})=>loadModelFile(item,'blend',{signal})),

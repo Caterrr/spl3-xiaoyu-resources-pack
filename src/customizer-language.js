@@ -1,3 +1,4 @@
+import {confirmLanguageNotice} from './language-notice.js?v=4d13ad6d8b49';
 import weaponNamesZh from './weapon-display-names.js?v=64ab2533d74d';
 import {weaponNames, splatoonGear, raidersGear} from './customizer-names-en.js?v=7ea76c11ccc1';
 import japaneseStrings from './customizer-language-ja.js?v=8500e2dcf58c';
@@ -1110,7 +1111,7 @@ function translate(source, element) {
 }
 
 function skip(element) {
-  return element?.closest('script, style, textarea, [contenteditable], [data-language], .credit-name, .ink-registration-reminder dd');
+  return element?.closest('script, style, textarea, [contenteditable], [data-language], [data-language-notice], .credit-name, .ink-registration-reminder dd');
 }
 
 function hasTranslatedSource(text) {
@@ -1214,7 +1215,7 @@ observer.observe(document.head.querySelector('title'), {subtree:true, childList:
 const rootPath = new URL('.', import.meta.url);
 document.addEventListener('click', event => {
   const link = event.target.closest('a[href]');
-  if (!link || link.download || link.getAttribute('href').startsWith('#')) return;
+  if (!link || link.hasAttribute('data-keep-link-language') || link.download || link.getAttribute('href').startsWith('#')) return;
   const next = new URL(link.href, location.href);
   if (next.origin !== rootPath.origin || !next.pathname.startsWith(rootPath.pathname) ||
       !(/\.html$/.test(next.pathname) || next.pathname === rootPath.pathname)) return;
@@ -1234,16 +1235,20 @@ switcher?.addEventListener('click', async () => {
   if (changingLanguage) return;
   changingLanguage = true;
   const next = languages[(languages.indexOf(language) + 1) % languages.length];
-  const globe = switcher.querySelector('svg');
-  if (globe.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    const spin = globe.animate(
-      [{transform:'rotate(0turn)'},{transform:'rotate(1turn)'}],
-      {duration:380,easing:'ease-in-out'}
-    );
-    await spin.finished.catch(() => {});
+  try {
+    if (!await confirmLanguageNotice(next, languageTags[next])) return;
+    const globe = switcher.querySelector('svg');
+    if (!document.hidden && globe?.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const spin = globe.animate(
+        [{transform:'rotate(0turn)'},{transform:'rotate(1turn)'}],
+        {duration:380,easing:'ease-in-out'}
+      );
+      await spin.finished.catch(() => {});
+    }
+    show(next);
+    try { localStorage.setItem(languageKey, next); } catch {}
+    updateUrlLanguage();
+  } finally {
+    changingLanguage = false;
   }
-  show(next);
-  try { localStorage.setItem(languageKey, next); } catch {}
-  updateUrlLanguage();
-  changingLanguage = false;
 });

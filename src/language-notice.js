@@ -1,0 +1,106 @@
+import {impactScales, shrinkFace, scatterSquares} from './credit-scatter.js?v=127cd67a3468';
+
+const copy = {
+  zh: {
+    title: '中国大陆以外的使用提醒',
+    reason: '出于版权顾虑，也因为我不熟悉其他地区的法律，我没有在中国大陆以外运营这个网站的计划。请不要在 REDnote 以外的平台（如 X、Threads、Instagram）发帖广泛传播本站。',
+    sharing: '可以私下分享给朋友，也请顺手提醒一句：低调使用，别公开扩散，免得我卷入版权纠纷。谢谢理解！',
+    contact: ['如果你有什么想法，可以在', '留言板', '留言，或在 ', 'Instagram', ' 私信我。'],
+    accept: '知道了', refuse: '不行！'
+  },
+  en: {
+    title: 'Using this site outside mainland China',
+    reason: 'Because of copyright concerns and my unfamiliarity with local laws, I don’t plan to operate this site outside mainland China. Please don’t post about it for wide distribution on platforms other than REDnote, including X, Threads, and Instagram.',
+    sharing: 'You can share the site privately with friends. Please remind them to use it quietly and keep it off public feeds so I can avoid copyright disputes. Thanks for understanding!',
+    contact: ['If you have any thoughts, leave a note in the ', 'guestbook', ' or DM me on ', 'Instagram', '.'],
+    accept: 'Got it', refuse: 'Nope!'
+  },
+  ja: {
+    title: '中国本土以外でご利用の方へ',
+    reason: '著作権上の懸念があり、各地域の法律にも詳しくないため、中国本土以外でこのサイトを運営する予定はありません。REDnote 以外の SNS（X、Threads、Instagram など）で、このサイトを広く拡散する投稿はお控えください。',
+    sharing: '友達に個別に教えるのは大丈夫です。その際は、著作権トラブルを避けるため、ひっそり使って公開の場で広めないよう、一言添えてもらえると助かります。ご理解ありがとうございます！',
+    contact: ['ご意見は', '掲示板', 'への書き込みか、', 'Instagram', ' の DM でどうぞ。'],
+    accept: 'わかりました', refuse: 'いやだ！'
+  },
+  ko: {
+    title: '중국 본토 외 지역에서 이용하시는 분께',
+    reason: '저작권이 걱정되고 다른 지역의 법률을 잘 알지 못해, 중국 본토 외 지역에서 이 사이트를 운영할 계획은 없습니다. REDnote 이외의 플랫폼(X, Threads, Instagram 등)에 사이트를 널리 알리는 게시물을 올리지 말아 주세요.',
+    sharing: '친구에게 개인적으로 공유하는 건 괜찮아요. 저작권 분쟁을 피할 수 있도록 조용히 사용하고 공개적으로 퍼뜨리지는 말아 달라고 함께 전해 주세요. 이해해 주셔서 감사합니다!',
+    contact: ['의견이 있다면 ', '방명록', '에 글을 남기거나 ', 'Instagram', '으로 DM을 보내 주세요.'],
+    accept: '알겠어요', refuse: '싫어요!'
+  }
+};
+
+export function confirmLanguageNotice(language, languageTag) {
+  const strings = copy[language];
+  const dialog = document.createElement('dialog');
+  dialog.dataset.languageNotice = '';
+  dialog.lang = languageTag;
+  dialog.setAttribute('aria-labelledby', 'language-notice-title');
+  dialog.innerHTML = `
+    <h2 id="language-notice-title"></h2>
+    <p class="language-notice-reason"></p>
+    <p class="language-notice-sharing"><strong></strong></p>
+    <p class="language-notice-contact"></p>
+    <div class="language-notice-actions">
+      <button class="language-notice-refuse" type="button"><span></span></button>
+      <button class="language-notice-accept" type="button" autofocus></button>
+    </div>`;
+  dialog.querySelector('h2').textContent = strings.title;
+  dialog.querySelector('.language-notice-reason').textContent = strings.reason;
+  dialog.querySelector('strong').textContent = strings.sharing;
+
+  const [before, guestbook, between, instagram, after] = strings.contact;
+  const makeLink = (label, href) => {
+    const link = document.createElement('a');
+    link.textContent = label;
+    link.href = href;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    return link;
+  };
+  const guestbookURL = new URL('./guestbook.html', import.meta.url);
+  guestbookURL.searchParams.set('lang', language);
+  const guestbookLink = makeLink(guestbook, guestbookURL.href);
+  // This link intentionally uses the requested language, before the current page switches.
+  guestbookLink.dataset.keepLinkLanguage = '';
+  dialog.querySelector('.language-notice-contact').append(
+    before, guestbookLink, between, makeLink(instagram, 'https://www.instagram.com/cater_/'), after
+  );
+
+  const accept = dialog.querySelector('.language-notice-accept');
+  const refuse = dialog.querySelector('.language-notice-refuse');
+  const face = refuse.firstElementChild;
+  accept.textContent = strings.accept;
+  face.textContent = strings.refuse;
+  let hits = 0, recoil, clearBurst;
+  const opener = document.activeElement;
+
+  return new Promise((resolve, reject) => {
+    function finish(confirmed) {
+      recoil?.cancel();
+      clearBurst?.();
+      if (dialog.open) dialog.close();
+      dialog.remove();
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus({preventScroll:true});
+      resolve(confirmed);
+    }
+    dialog.addEventListener('cancel', event => {
+      event.preventDefault();
+      finish(false);
+    });
+
+    refuse.addEventListener('click', async () => {
+      if (hits >= impactScales.length) return;
+      recoil = shrinkFace(face, hits++, recoil);
+      if (hits < impactScales.length) return;
+      if (document.activeElement === refuse) accept.focus({preventScroll:true});
+      refuse.disabled = true;
+      try { await recoil?.finished; } catch { return; }
+      if (dialog.open) clearBurst = scatterSquares(refuse);
+    });
+    accept.addEventListener('click', () => finish(true));
+    document.body.append(dialog);
+    try { dialog.showModal(); } catch (error) { dialog.remove(); reject(error); }
+  });
+}
