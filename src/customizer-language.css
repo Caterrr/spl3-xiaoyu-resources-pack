@@ -102,6 +102,12 @@ html:is([lang="en"],[lang="ja"],[lang="ko"]) .game-navigation > li > :is(a, butt
   html:is([lang="en"],[lang="ja"],[lang="ko"]) .site-header .game-navigation>li:is(:first-child,:last-child)>a {
     justify-content:center;
   }
+  html[lang="ja"] .site-header .game-navigation {
+    grid-template-columns:minmax(0,1.14fr) minmax(0,1.19fr) minmax(0,.87fr);
+  }
+  html[lang="ja"] .site-header .game-navigation .game-menu-trigger>span:first-child {
+    text-wrap:balance;
+  }
   html:is([lang="ja"],[lang="ko"]) .portal-content .choice-title {
     font-size:clamp(17px,5.8vw,25px);
     white-space:nowrap;
@@ -126,18 +132,7 @@ dialog[data-language-notice] {
   text-align: start;
 }
 dialog[data-language-notice]::backdrop { background: rgb(0 0 0 / 68%); }
-dialog[data-language-notice] h2 { margin: 0 0 12px; font: 750 clamp(19px, 4vw, 24px)/1.22 system-ui, sans-serif; }
-dialog[data-language-notice] .language-notice-flags {
-  display:grid;
-  grid-template-columns:repeat(10,minmax(0,1fr));
-  gap:6px 2px;
-  margin:0 0 16px;
-  padding:0;
-  list-style:none;
-  text-align:center;
-  font:400 clamp(16px,5vw,24px)/1.25 "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;
-}
-dialog[data-language-notice] .language-notice-flags li { min-width:0; }
+dialog[data-language-notice] h2 { margin: 0 0 12px; text-wrap: balance; font: 750 clamp(19px, 4vw, 24px)/1.22 system-ui, sans-serif; }
 dialog[data-language-notice] p { margin: 0 0 12px; }
 dialog[data-language-notice] .language-notice-sharing {
   padding: 10px 12px;
