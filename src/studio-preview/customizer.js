@@ -1,4 +1,3 @@
-import {catalogEnglish} from '../customizer-language.js?v=2024d26b2deb';
 import {makeCatalogSearch,matchesCatalog} from '../catalog-search.js?v=361a76f9323f';
 import {bindColorInput, inkChanged, mountHairGradient} from '../hair-gradient-control.js?v=8ed6c2489f14';
 import {mountHeadgearControls} from '../customizer-headgear-controls.js?v=dceaaa79bc09';
