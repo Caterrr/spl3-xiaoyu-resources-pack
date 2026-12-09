@@ -3,28 +3,28 @@ import {impactScales, shrinkFace, scatterSquares} from './credit-scatter.js?v=12
 const copy = {
   zh: {
     title: '欢迎各国的章章鱿鱿使用我的网站！🦑🐙',
-    reason: '出于版权顾虑，也因为我不熟悉其他地区的法律，我没有在中国大陆以外运营这个网站的计划。请不要在 REDnote 以外的平台（如 X、Threads、Instagram）发帖广泛传播本站。',
+    reason: '出于版权顾虑，也因为我不熟悉其他地区的法律，我暂时没有在中国大陆以外运营这个网站的计划。请先不要在 REDnote 以外的平台（如 X、Threads、Instagram）发帖广泛传播本站。之后我可能会在 X 上发帖，听听大家的意见，看看有没有更好的办法！',
     sharing: '可以私下分享给朋友，也请顺手提醒一句：低调使用，别公开扩散，免得我卷入版权纠纷。谢谢理解！',
     contact: ['如果你有什么想法，可以在', '留言板', '留言，或在 ', 'Instagram', ' 私信我。'],
     accept: '知道了', refuse: '不行！'
   },
   en: {
     title: 'Welcome to my site, squids and octos from around the world! 🦑🐙',
-    reason: 'Because of copyright concerns and my unfamiliarity with local laws, I don’t plan to operate this site outside mainland China. Please don’t post about it for wide distribution on platforms other than REDnote, including X, Threads, and Instagram.',
+    reason: 'Because of copyright concerns and my unfamiliarity with local laws, I don’t currently have plans to operate this site outside mainland China. For now, please don’t post about the site for wide distribution on platforms other than REDnote, including X, Threads, and Instagram. I might post on X later to hear what you think and see if there’s a better way forward!',
     sharing: 'You can share the site privately with friends. Please remind them to use it quietly and keep it off public feeds so I can avoid copyright disputes. Thanks for understanding!',
     contact: ['If you have any thoughts, leave a note in the ', 'guestbook', ' or DM me on ', 'Instagram', '.'],
     accept: 'Got it', refuse: 'Nope!'
   },
   ja: {
     title: '世界中のイカとタコのみんな、私のサイトへようこそ！🦑🐙',
-    reason: '著作権上の懸念があり、各地域の法律にも詳しくないため、中国本土以外でこのサイトを運営する予定はありません。REDnote 以外の SNS（X、Threads、Instagram など）で、このサイトを広く拡散する投稿はお控えください。',
+    reason: '著作権上の懸念があり、各地域の法律にも詳しくないため、今のところ中国本土以外でこのサイトを運営する予定はありません。当面は REDnote 以外の SNS（X、Threads、Instagram など）で、このサイトを広く拡散する投稿はお控えください。今後、もっと良い方法がないか、X でみなさんのご意見を聞くかもしれません！',
     sharing: '友達に個別に教えるのは大丈夫です。その際は、著作権トラブルを避けるため、ひっそり使って公開の場で広めないよう、一言添えてもらえると助かります。ご理解ありがとうございます！',
     contact: ['ご意見は', '掲示板', 'への書き込みか、', 'Instagram', ' の DM でどうぞ。'],
     accept: 'わかりました', refuse: 'いやだ！'
   },
   ko: {
     title: '전 세계의 오징어와 문어 친구들, 제 사이트에 오신 걸 환영해요! 🦑🐙',
-    reason: '저작권이 걱정되고 다른 지역의 법률을 잘 알지 못해, 중국 본토 외 지역에서 이 사이트를 운영할 계획은 없습니다. REDnote 이외의 플랫폼(X, Threads, Instagram 등)에 사이트를 널리 알리는 게시물을 올리지 말아 주세요.',
+    reason: '저작권이 걱정되고 다른 지역의 법률을 잘 알지 못해, 현재로서는 중국 본토 외 지역에서 이 사이트를 운영할 계획이 없습니다. 당분간 REDnote 이외의 플랫폼(X, Threads, Instagram 등)에 이 사이트를 널리 알리는 게시물을 올리지 말아 주세요. 나중에 X에 글을 올려 여러분의 의견을 듣고 더 나은 방법이 있는지 알아볼 수도 있어요!',
     sharing: '친구에게 개인적으로 공유하는 건 괜찮아요. 저작권 분쟁을 피할 수 있도록 조용히 사용하고 공개적으로 퍼뜨리지는 말아 달라고 함께 전해 주세요. 이해해 주셔서 감사합니다!',
     contact: ['의견이 있다면 ', '방명록', '에 글을 남기거나 ', 'Instagram', '으로 DM을 보내 주세요.'],
     accept: '알겠어요', refuse: '싫어요!'
