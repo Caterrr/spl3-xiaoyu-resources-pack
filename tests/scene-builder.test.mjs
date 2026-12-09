@@ -41,3 +41,22 @@ test('question-mark menus get one scene link, with preview-relative paths',()=>{
   for(const f of ['index.html','scene-builder.html'])assert.equal(readFileSync(join(dir,f),'utf8').match(/data-scene-builder/g).length,1);
  }finally{rmSync(dir,{force:true,recursive:true});}
 });
+
+test('every rendered contact menu gains one X link with the right destination, without changing plain pages',()=>{
+ const dir=mkdtempSync(join(tmpdir(),'scene-x-contact-'));
+ try{
+  const nav='<header class="site-header"><ul id="contact-subnavigation"><li>Instagram</li><li style="--menu-order:3"><a class="contact-option" href="https://github.com/Caterrr">GitHub</a></li></ul></header>';
+  writeFileSync(join(dir,'index.html'),nav);
+  writeFileSync(join(dir,'scene-builder.html'),'<!-- scene-site-header -->');
+  writeFileSync(join(dir,'plain.html'),'<main>Plain</main>');
+  installSceneNavigation(dir);installSceneNavigation(dir);
+  for(const file of ['index.html','scene-builder.html']){
+   const h=readFileSync(join(dir,file),'utf8');
+   assert.equal((h.match(/data-x-contact/g)||[]).length,1);
+   assert.match(h,/href="https:\/\/x.com\/cater255\?s=11" target="_blank" rel="noopener noreferrer"/);
+   assert.match(h,/<span>X<\/span>/);
+   assert.ok(h.indexOf('data-x-contact')<h.indexOf('github.com/Caterrr'));
+  }
+  assert.equal(readFileSync(join(dir,'plain.html'),'utf8'),'<main>Plain</main>');
+ }finally{rmSync(dir,{force:true,recursive:true});}
+});
