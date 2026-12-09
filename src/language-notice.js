@@ -47,6 +47,8 @@ export function findOrAddLanguageSwitcher() {
 }
 
 export function attachLanguagePicker(switcher, getLanguage, choose) {
+  // Avoid a second menu if another cached entry point initializes the same header.
+  if (document.getElementById(switcher.getAttribute('aria-controls'))) return;
   const picker = document.createElement('div');
   picker.dataset.languageNotice = '';
   picker.className = 'language-picker';
@@ -133,6 +135,12 @@ export function needsChineseStartupNotice() {
   if (chineseDayShown === day) return false;
   try { return localStorage.getItem(dailyChineseKey) !== day; } catch { return true; }
 }
+// Keep older cached page modules working while the updated site propagates.
+export function languageNeedsNotice(language) {
+  return language === 'zh' ? needsChineseStartupNotice() : Object.hasOwn(copy, language);
+}
+export function acknowledgeLanguage() {}
+
 export function confirmLanguageNotice(language, languageTag) {
   const strings = copy[language];
   const dialog = document.createElement('dialog');
