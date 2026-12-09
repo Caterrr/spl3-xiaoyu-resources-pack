@@ -1,5 +1,5 @@
 import {readFileSync,readdirSync,writeFileSync} from 'node:fs';
-import {join} from 'node:path';
+import {join,relative,sep} from 'node:path';
 
 export function installSceneNavigation(dir) {
   const name='场景搭建（维护中）';
@@ -15,10 +15,15 @@ export function installSceneNavigation(dir) {
       let html=readFileSync(file,'utf8');
       if(entry.name==='scene-builder.html')html=html.replace('<!-- scene-site-header -->',header.replace(' aria-current="page"','')).replace('<!-- scene-social-dialog -->',social);
       html=html.replace(/(<ul\b[^>]*\bid="feature-subnavigation"[^>]*>[\s\S]*?)(<\/ul>)/, (all,open,close)=>{
-        if(open.includes('data-scene-builder'))return all;
-        const prefix=folder===dir?'./':'../';
+        const prefix=folder===dir?'./':relative(folder,dir).split(sep).join('/')+'/';
         const current=entry.name==='scene-builder.html'?' aria-current="page"':'';
-        return open+'<li style="--menu-order:4"><a data-scene-builder href="'+prefix+'scene-builder.html"'+current+'><span class="menu-spectrum">'+name+'</span></a></li>\n'+close;
+        let links=open;
+        if(!links.includes('data-scene-builder'))links+='<li style="--menu-order:4"><a data-scene-builder href="'+prefix+'scene-builder.html"'+current+'><span class="menu-spectrum">'+name+'</span></a></li>\n';
+        for(const [game,label,order] of [['spl3','喷3',5],['raiders','涂击队',6]]){
+          const marker='data-feature-customizer="'+game+'"';
+          if(!links.includes(marker))links+='<li style="--menu-order:'+order+'"><a '+marker+' href="'+prefix+'customizer.html?game='+game+'"><span class="menu-spectrum"><span>奇迹鱿鱿</span> · <span>'+label+'</span></span></a></li>\n';
+        }
+        return links+close;
       });
       html=html.replace(/(<ul\b[^>]*\bid="contact-subnavigation"[^>]*>)([\s\S]*?)(<\/ul>)/, (all,open,items,close)=>{
         if(items.includes('data-x-contact'))return all;
