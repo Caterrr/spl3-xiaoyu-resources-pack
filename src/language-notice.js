@@ -1,33 +1,85 @@
 import {impactScales, shrinkFace, scatterSquares} from './credit-scatter.js?v=127cd67a3468';
 
 const copy = {
-  zh: {
-    title: '欢迎各国的章章鱿鱿使用我的网站！🦑🐙',
-    reason: '出于版权顾虑，也因为我不熟悉其他地区的法律，我暂时没有在中国大陆以外运营这个网站的计划。请先不要在 REDnote 以外的平台（如 X、Threads、Instagram）发帖广泛传播本站。之后我可能会在 X 上发帖，听听大家的意见，看看有没有更好的办法！',
-    sharing: '可以私下分享给朋友，也请顺手提醒一句：低调使用，别公开扩散，免得我卷入版权纠纷。谢谢理解！',
-    contact: ['如果你有什么想法，可以在', '留言板', '留言，或在 ', 'Instagram', ' 私信我。'],
-    accept: '知道了', refuse: '不行！'
+  "zh": {
+    "title": "欢迎各国的章章鱿鱿使用我的网站！🦑🐙",
+    "reason": "我是网站作者小鱼 / Cater。出于版权顾虑，也因为我不熟悉其他地区的法律，我原本没打算在中国大陆以外运营这个网站。最近有玩家在 X 上分享了网站截图，没想到有这么多来自不同地方的玩家喜欢它。真的很谢谢大家！",
+    "next": [
+      "我想尊重任天堂的版权，也担心可能的法律风险。这次关注来得比我预想的快，我还没准备好。之后我可能会在 ",
+      "发帖，听听大家的建议，看看有没有更合适的办法。"
+    ],
+    "warning": "请尽量不要在 X、Threads、Instagram 等社交平台公开发布或转发本站链接。",
+    "sharing": "私下分享给朋友没问题，也请顺手提醒一句：低调使用，别公开扩散。谢谢理解！",
+    "contact": [
+      "有想法的话，欢迎在",
+      "留言板",
+      "留言，也可以在 ",
+      " 或 ",
+      " 私信我。"
+    ],
+    "credits": "本站展示的《喷射战士》游戏模型、角色及相关素材，版权均归任天堂所有。本站是非官方粉丝项目，不代表任天堂。如权利方对站内内容有疑问，欢迎联系我，我会尽快处理。",
+    "accept": "知道了",
+    "refuse": "不行！"
   },
-  en: {
-    title: 'Welcome to my site, squids and octos from around the world! 🦑🐙',
-    reason: 'Because of copyright concerns and my unfamiliarity with local laws, I don’t currently have plans to operate this site outside mainland China. For now, please don’t post about the site for wide distribution on platforms other than REDnote, including X, Threads, and Instagram. I might post on X later to hear what you think and see if there’s a better way forward!',
-    sharing: 'You can share the site privately with friends. Please remind them to use it quietly and keep it off public feeds so I can avoid copyright disputes. Thanks for understanding!',
-    contact: ['If you have any thoughts, leave a note in the ', 'guestbook', ' or DM me on ', 'Instagram', '.'],
-    accept: 'Got it', refuse: 'Nope!'
+  "en": {
+    "title": "Welcome to my site, squids and octos from around the world! 🦑🐙",
+    "reason": "I’m Cater, the creator of this site. Because of copyright concerns and my unfamiliarity with local laws, I hadn’t planned to run it outside mainland China. A player recently shared screenshots on X, and I was surprised to see so many people around the world enjoying the site. Thank you so much!",
+    "next": [
+      "I want to respect Nintendo’s rights, and I’m also concerned about the legal risks. I wasn’t ready for the attention to come so quickly. I might post on ",
+      " later to hear your suggestions and see if there’s a better way forward."
+    ],
+    "warning": "Please avoid publicly posting or reposting links to this site on X, Threads, Instagram, or other social platforms.",
+    "sharing": "Feel free to share it privately with friends. Please remind them to keep it low-key and avoid sharing it publicly. Thanks for understanding!",
+    "contact": [
+      "If you have ideas, leave a note in the ",
+      "guestbook",
+      ", or DM me on ",
+      " or ",
+      "."
+    ],
+    "credits": "The Splatoon game models, characters, and related assets shown here belong to Nintendo. This is an unofficial fan project and does not represent Nintendo. If you’re a rights holder with a concern about the content, please contact me and I’ll address it promptly.",
+    "accept": "Got it",
+    "refuse": "Nope!"
   },
-  ja: {
-    title: '世界中のイカとタコのみんな、私のサイトへようこそ！🦑🐙',
-    reason: '著作権上の懸念があり、各地域の法律にも詳しくないため、今のところ中国本土以外でこのサイトを運営する予定はありません。当面は REDnote 以外の SNS（X、Threads、Instagram など）で、このサイトを広く拡散する投稿はお控えください。今後、もっと良い方法がないか、X でみなさんのご意見を聞くかもしれません！',
-    sharing: '友達に個別に教えるのは大丈夫です。その際は、著作権トラブルを避けるため、ひっそり使って公開の場で広めないよう、一言添えてもらえると助かります。ご理解ありがとうございます！',
-    contact: ['ご意見は', '掲示板', 'への書き込みか、', 'Instagram', ' の DM でどうぞ。'],
-    accept: 'わかりました', refuse: 'いやだ！'
+  "ja": {
+    "title": "世界中のイカとタコのみんな、私のサイトへようこそ！🦑🐙",
+    "reason": "サイトを作った小魚 / Cater です。著作権上の懸念があり、各地域の法律にも詳しくないため、もともと中国本土以外で運営する予定はありませんでした。最近、あるプレイヤーが X にサイトのスクリーンショットを載せてくれて、世界のいろいろなところから楽しんでもらえていると知りました。本当にありがとうございます！",
+    "next": [
+      "任天堂の著作権を尊重したいですし、法的なリスクも気になっています。これほど早く注目が集まるとは思わず、まだ準備ができていません。今後、もっと良い方法を探すため、",
+      " でみなさんのご意見を聞くかもしれません。"
+    ],
+    "warning": "X、Threads、Instagram などの SNS で、このサイトへのリンクを公開で投稿・再投稿するのは、なるべくお控えください。",
+    "sharing": "友達に個別に教えるのは大丈夫です。公開の場で広めず、ひっそり楽しんでほしいと一言添えてもらえると助かります。ご理解ありがとうございます！",
+    "contact": [
+      "ご意見があれば",
+      "掲示板",
+      "に書き込むか、",
+      " や ",
+      " の DM でお気軽にどうぞ。"
+    ],
+    "credits": "本サイトに掲載している『スプラトゥーン』のゲームモデル、キャラクター、関連素材の著作権は任天堂に帰属します。本サイトは非公式のファンプロジェクトであり、任天堂を代表するものではありません。権利者の方で掲載内容に関してお気づきの点があれば、ご連絡ください。速やかに対応します。",
+    "accept": "わかりました",
+    "refuse": "いやだ！"
   },
-  ko: {
-    title: '전 세계의 오징어와 문어 친구들, 제 사이트에 오신 걸 환영해요! 🦑🐙',
-    reason: '저작권이 걱정되고 다른 지역의 법률을 잘 알지 못해, 현재로서는 중국 본토 외 지역에서 이 사이트를 운영할 계획이 없습니다. 당분간 REDnote 이외의 플랫폼(X, Threads, Instagram 등)에 이 사이트를 널리 알리는 게시물을 올리지 말아 주세요. 나중에 X에 글을 올려 여러분의 의견을 듣고 더 나은 방법이 있는지 알아볼 수도 있어요!',
-    sharing: '친구에게 개인적으로 공유하는 건 괜찮아요. 저작권 분쟁을 피할 수 있도록 조용히 사용하고 공개적으로 퍼뜨리지는 말아 달라고 함께 전해 주세요. 이해해 주셔서 감사합니다!',
-    contact: ['의견이 있다면 ', '방명록', '에 글을 남기거나 ', 'Instagram', '으로 DM을 보내 주세요.'],
-    accept: '알겠어요', refuse: '싫어요!'
+  "ko": {
+    "title": "전 세계의 오징어와 문어 친구들, 제 사이트에 오신 걸 환영해요! 🦑🐙",
+    "reason": "사이트를 만든 샤오위 / Cater입니다. 저작권이 걱정되고 다른 지역의 법률도 잘 알지 못해, 원래는 중국 본토 외 지역에서 이 사이트를 운영할 계획이 없었어요. 최근 한 플레이어가 X에 사이트 스크린샷을 올린 뒤, 여러 나라에서 이렇게 많은 분들이 즐겨 주셔서 정말 놀랐어요. 진심으로 감사합니다!",
+    "next": [
+      "닌텐도의 저작권을 존중하고 싶고, 법적인 위험도 걱정됩니다. 이렇게 빨리 관심을 받을 줄 몰라 아직 준비가 안 됐어요. 나중에 더 나은 방법을 찾기 위해 ",
+      "에 글을 올려 여러분의 의견을 들을 수도 있어요."
+    ],
+    "warning": "X, Threads, Instagram 등 소셜 플랫폼에 이 사이트 링크를 공개적으로 게시하거나 다시 공유하는 일은 가급적 삼가 주세요.",
+    "sharing": "친구에게 개인적으로 공유하는 건 괜찮아요. 공개적으로 퍼뜨리지 말고 조용히 즐겨 달라고 함께 전해 주세요. 이해해 주셔서 감사합니다!",
+    "contact": [
+      "의견이 있다면 ",
+      "방명록",
+      "에 글을 남기거나 ",
+      " 또는 ",
+      "으로 DM을 보내 주세요."
+    ],
+    "credits": "이 사이트에 표시되는 《스플래툰》 게임 모델, 캐릭터 및 관련 자료의 저작권은 닌텐도에 있습니다. 이 사이트는 비공식 팬 프로젝트이며 닌텐도를 대표하지 않습니다. 권리자께서는 콘텐츠에 관해 문의하실 사항이 있으면 연락해 주세요. 신속히 대응하겠습니다.",
+    "accept": "알겠어요",
+    "refuse": "싫어요!"
   }
 };
 
@@ -148,19 +200,23 @@ export function confirmLanguageNotice(language, languageTag) {
   dialog.lang = languageTag;
   dialog.setAttribute('aria-labelledby', 'language-notice-title');
   dialog.innerHTML = `
-    <h2 id="language-notice-title"></h2>
+    <h2 id="language-notice-title" tabindex="-1" autofocus></h2>
     <p class="language-notice-reason"></p>
-    <p class="language-notice-sharing"><strong></strong></p>
+    <p class="language-notice-followup"></p>
+    <p class="language-notice-sharing"><strong></strong><span class="notice-draft-private"></span></p>
     <p class="language-notice-contact"></p>
+    <p class="notice-draft-credits"></p>
     <div class="language-notice-actions">
       <button class="language-notice-refuse" type="button"><span></span></button>
-      <button class="language-notice-accept" type="button" autofocus></button>
+      <button class="language-notice-accept" type="button"></button>
     </div>`;
   dialog.querySelector('h2').textContent = strings.title;
   dialog.querySelector('.language-notice-reason').textContent = strings.reason;
-  dialog.querySelector('strong').textContent = strings.sharing;
+  dialog.querySelector('.language-notice-sharing strong').textContent = strings.warning;
+  dialog.querySelector('.notice-draft-private').textContent = strings.sharing;
+  dialog.querySelector('.notice-draft-credits').textContent = strings.credits;
 
-  const [before, guestbook, between, instagram, after] = strings.contact;
+  const [before, guestbook, between, beforeInstagram, after] = strings.contact;
   const makeLink = (label, href) => {
     const link = document.createElement('a');
     link.textContent = label;
@@ -174,8 +230,10 @@ export function confirmLanguageNotice(language, languageTag) {
   const guestbookLink = makeLink(guestbook, guestbookURL.href);
   // This link intentionally uses the requested language, before the current page switches.
   guestbookLink.dataset.keepLinkLanguage = '';
+  const xURL = 'https://x.com/cater255?s=11';
+  dialog.querySelector('.language-notice-followup').append(strings.next[0], makeLink('X', xURL), strings.next[1]);
   dialog.querySelector('.language-notice-contact').append(
-    before, guestbookLink, between, makeLink(instagram, 'https://www.instagram.com/cater_/'), after
+    before, guestbookLink, between, makeLink('X', xURL), beforeInstagram, makeLink('Instagram', 'https://www.instagram.com/cater_/'), after
   );
 
   const accept = dialog.querySelector('.language-notice-accept');
@@ -213,6 +271,7 @@ export function confirmLanguageNotice(language, languageTag) {
     document.body.append(dialog);
     try {
       dialog.showModal();
+      dialog.scrollTop = 0;
       if (language === 'zh') markChineseNoticeShown();
     } catch (error) { dialog.remove(); reject(error); }
   });
