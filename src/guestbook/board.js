@@ -1,7 +1,7 @@
 import {loadingFailure} from '../loading-failure.js?v=69a02a24ac31';
 import {session,photoURL} from '../account.js?v=1e2a4621f8bd';
 import {api,avatarURL,store} from './client.js?v=5c1b74234c81';
-import {mountBoard} from './ui.js?v=037db786045d';
+import {mountBoard} from './ui.js?v=5997a54ee847';
 
 mountBoard(document.getElementById('ink-guestbook'),{api,profile:()=>{const u=session()?.profile;return u?{name:u.name,photo:photoURL(u.avatar)}:null;},avatarURL,store});
 

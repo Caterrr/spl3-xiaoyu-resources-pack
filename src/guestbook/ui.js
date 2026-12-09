@@ -161,24 +161,41 @@ export function mountBoard(root, {api,avatarURL,store,profile=()=>null,refresh=t
       finally {pinBusy=false;button.disabled=false;++syncVersion;}
       await load(false,true);
     });
-    button.dataset.action='pin';button.setAttribute('aria-pressed',String(pinned));actions.append(button);
+    button.dataset.action='pin';button.setAttribute('role','menuitem');button.setAttribute('aria-pressed',String(pinned));actions.append(button);
   }
-  function deleteControl(row,actions){
+  function deleteControl(row,menu,actions){
     if(!row.canDelete)return;
     if(confirming!==row.id){
       const button=btn('gb-delete','删除',()=>{if(removing!==null)return;confirming=row.id;render();
         feed.querySelector('[data-id="'+row.id+'"] [data-action="cancel-delete"]')?.focus({preventScroll:true});});
-      button.dataset.action='delete';button.setAttribute('aria-label','删除'+row.author+'的'+(row.thread?'回复':'留言'));
-      actions.append(button);return;
+      button.dataset.action='delete';button.setAttribute('role','menuitem');button.setAttribute('aria-label','删除'+row.author+'的'+(row.thread?'回复':'留言'));
+      menu.append(button);return;
     }
     const group=make('div','gb-confirm');group.setAttribute('role','group');group.setAttribute('aria-label','确认删除');
     group.append(make('span','',row.replies?'删除这条留言？已有回复会保留。':(row.thread?'删除这条回复？':'删除这条留言？')));
     const cancel=btn('','取消',()=>{confirming=null;render();
-      feed.querySelector('[data-id="'+row.id+'"] [data-action="delete"]')?.focus({preventScroll:true});});
+      feed.querySelector('[data-id="'+row.id+'"] [data-action="more"]')?.focus({preventScroll:true});});
     cancel.dataset.action='cancel-delete';
     const ok=btn('gb-delete-confirm',removing===row.id?'删除中…':'确定删除',()=>removeMessage(row));
     cancel.disabled=ok.disabled=removing!==null;group.append(cancel,ok);actions.append(group);
   }
+  function dots(){
+    const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
+    svg.setAttribute('class','gb-icon gb-dots');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');
+    for(const x of [5,12,19]){const c=document.createElementNS(ns,'circle');c.setAttribute('cx',x);c.setAttribute('cy','12');c.setAttribute('r','1.7');svg.append(c);}
+    return svg;
+  }
+  function closeMenus(){
+    for(const open of feed.querySelectorAll('.gb-menu:not([hidden])')){
+      open.hidden=true;open.parentElement.querySelector('.gb-more-actions')?.setAttribute('aria-expanded','false');
+    }
+  }
+  document.addEventListener('click',event=>{if(!event.target.closest?.('.gb-more-actions,.gb-menu'))closeMenus();});
+  feed.addEventListener('keydown',event=>{
+    if(event.key!=='Escape')return;
+    const open=event.target.closest?.('.gb-author')?.querySelector('.gb-menu:not([hidden])');
+    if(open){closeMenus();open.parentElement.querySelector('.gb-more-actions')?.focus({preventScroll:true});}
+  });
   function article(row, nested=false) {
     const el=make('article',nested?'gb-reply':'gb-post');el.dataset.id=row.id;
     const actions=make('div','gb-actions');
@@ -188,8 +205,11 @@ export function mountBoard(root, {api,avatarURL,store,profile=()=>null,refresh=t
       const author=make('div','gb-author'), img=make('img');img.alt='';img.src=avatarURL(row.avatar);img.loading='lazy';
       const meta=make('div'), time=make('time',null,stamp(row.created));time.dateTime=new Date(row.created).toISOString();time.title=new Date(row.created).toLocaleString('zh-CN');
       const by=make('strong',null,row.author);
-      if(row.pinOrder)by.append(make('span','gb-pin-label','置顶'));
-      meta.append(by,time);author.append(img,meta);
+      meta.className='gb-meta';meta.append(by);
+      if(row.byAuthor)meta.append(make('span','gb-badge','作者'));
+      if(row.pinOrder)meta.append(make('span','gb-pin-label','置顶'));
+      meta.append(time);author.append(img,meta);
+      const menu=make('div','gb-menu');menu.setAttribute('role','menu');menu.hidden=true;
       const message=make('p','gb-body',row.body);
       if(nested && row.target && row.parent!==row.thread) message.prepend(make('span','gb-target','回复 '+row.target+' · '));
       const like=btn('',null,async()=>{
@@ -205,7 +225,13 @@ export function mountBoard(root, {api,avatarURL,store,profile=()=>null,refresh=t
       drawLike();like.dataset.action='like';
       const reply=btn('',null,()=>selectTarget({id:row.id,author:row.author,thread:row.thread||row.id}));
       reply.append(icon('reply'),document.createTextNode('回复'));reply.setAttribute('aria-label','回复 '+row.author);reply.dataset.action='reply';
-      actions.append(like,reply);pinControl(row,actions);deleteControl(row,actions);el.append(author,message);
+      actions.append(like,reply);pinControl(row,menu);deleteControl(row,menu,actions);
+      if(menu.children.length){
+        const more=btn('gb-more-actions',null,()=>{const open=menu.hidden;closeMenus();menu.hidden=!open;more.setAttribute('aria-expanded',String(open));if(open)menu.querySelector('button')?.focus({preventScroll:true});});
+        more.append(dots());more.dataset.action='more';more.setAttribute('aria-label','更多操作');more.setAttribute('aria-haspopup','menu');more.setAttribute('aria-expanded','false');
+        menu.setAttribute('aria-label',row.thread?'回复操作':'留言操作');author.append(more,menu);
+      }
+      el.append(author,message);
     }
     el.append(actions);
     if(!nested && row.replies) {
