@@ -97,6 +97,17 @@ dialog[data-language-notice] {
 }
 dialog[data-language-notice]::backdrop { background: rgb(0 0 0 / 68%); }
 dialog[data-language-notice] h2 { margin: 0 0 12px; font: 750 clamp(19px, 4vw, 24px)/1.22 system-ui, sans-serif; }
+dialog[data-language-notice] .language-notice-flags {
+  display:grid;
+  grid-template-columns:repeat(10,minmax(0,1fr));
+  gap:6px 2px;
+  margin:0 0 16px;
+  padding:0;
+  list-style:none;
+  text-align:center;
+  font:400 clamp(16px,5vw,24px)/1.25 "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;
+}
+dialog[data-language-notice] .language-notice-flags li { min-width:0; }
 dialog[data-language-notice] p { margin: 0 0 12px; }
 dialog[data-language-notice] .language-notice-sharing {
   padding: 10px 12px;

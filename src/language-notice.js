@@ -2,7 +2,7 @@ import {impactScales, shrinkFace, scatterSquares} from './credit-scatter.js?v=12
 
 const copy = {
   zh: {
-    title: '中国大陆以外的使用提醒',
+    title: '欢迎各国的章章鱿鱿使用我的网站！',
     reason: '出于版权顾虑，也因为我不熟悉其他地区的法律，我没有在中国大陆以外运营这个网站的计划。请不要在 REDnote 以外的平台（如 X、Threads、Instagram）发帖广泛传播本站。',
     sharing: '可以私下分享给朋友，也请顺手提醒一句：低调使用，别公开扩散，免得我卷入版权纠纷。谢谢理解！',
     contact: ['如果你有什么想法，可以在', '留言板', '留言，或在 ', 'Instagram', ' 私信我。'],
@@ -30,6 +30,32 @@ const copy = {
     accept: '알겠어요', refuse: '싫어요!'
   }
 };
+
+// Cloudflare Web Analytics, 21-day page views with bots excluded (Dec 9, 2026).
+// Keep only the ranked locations, not the private traffic counts.
+const welcomeLocations = [
+  ['JP','日本'], ['CN','中国'], ['US','美国'], ['HK','香港'], ['TW','台湾'],
+  ['KR','韩国'], ['CA','加拿大'], ['SG','新加坡'], ['GB','英国'], ['DE','德国'],
+  ['AU','澳大利亚'], ['MO','澳门'], ['MY','马来西亚'], ['FR','法国'], ['IT','意大利'],
+  ['NL','荷兰'], ['TH','泰国'], ['MX','墨西哥'], ['VN','越南'], ['AR','阿根廷']
+];
+function chineseWelcomeFlags() {
+  const list = document.createElement('ul');
+  list.className = 'language-notice-flags';
+  list.setAttribute('role', 'list');
+  list.setAttribute('aria-label', '访客来自的国家和地区');
+  for (const [code, name] of welcomeLocations) {
+    const item = document.createElement('li');
+    const flag = document.createElement('span');
+    flag.setAttribute('role', 'img');
+    flag.setAttribute('aria-label', name);
+    flag.title = name;
+    flag.textContent = String.fromCodePoint(...Array.from(code, l => 0x1f1e6 + l.charCodeAt(0) - 65));
+    item.append(flag);
+    list.append(item);
+  }
+  return list;
+}
 
 const languageNames = {zh:['zh-CN','简体中文'],en:['en','English'],ja:['ja','日本語'],ko:['ko','한국어']};
 
@@ -145,7 +171,9 @@ export function confirmLanguageNotice(language, languageTag) {
       <button class="language-notice-refuse" type="button"><span></span></button>
       <button class="language-notice-accept" type="button" autofocus></button>
     </div>`;
-  dialog.querySelector('h2').textContent = strings.title;
+  const title = dialog.querySelector('h2');
+  title.textContent = strings.title;
+  if (language === 'zh') title.after(chineseWelcomeFlags());
   dialog.querySelector('.language-notice-reason').textContent = strings.reason;
   dialog.querySelector('strong').textContent = strings.sharing;
 
