@@ -87,6 +87,49 @@ const palette=[
   ['靛紫','#6147d4'],['紫','#b546da'],['粉','#ef68ae'],['白','#eeeeee'],['黑','#222222']
 ];
 const originalChip='#ff5d1c';
+export function bindInkHover(box, signal) {
+  const canHover = matchMedia('(any-hover: hover) and (any-pointer: fine)');
+  const summary = box.querySelector('summary');
+  let mouseInside = false, hoverOpened = false, closeTimer;
+  function closeAfterLeave() {
+    clearTimeout(closeTimer);
+    closeTimer = setTimeout(() => {
+      const focus = box.ownerDocument.activeElement;
+      if (!mouseInside && hoverOpened && (focus === summary || !box.matches(':focus-within'))) {
+        box.open = false;
+        hoverOpened = false;
+      }
+    }, 140);
+  }
+  box.addEventListener('pointerenter', event => {
+    if (event.pointerType !== 'mouse' || !canHover.matches || box.hidden) return;
+    mouseInside = true;
+    clearTimeout(closeTimer);
+    if (!box.open) {
+      hoverOpened = true;
+      box.open = true;
+    }
+  }, {signal});
+  box.addEventListener('pointerleave', event => {
+    if (event.pointerType !== 'mouse') return;
+    mouseInside = false;
+    if (hoverOpened) closeAfterLeave();
+  }, {signal});
+  box.addEventListener('focusout', () => {
+    if (!mouseInside && hoverOpened) closeAfterLeave();
+  }, {signal});
+  // Clicking a hover-open menu pins it; click/tap and keyboard work natively elsewhere.
+  summary.addEventListener('click', event => {
+    if (event.pointerType !== 'mouse' || !hoverOpened || !box.open) return;
+    event.preventDefault();
+    hoverOpened = false;
+  }, {signal});
+  box.addEventListener('toggle', () => {
+    if (!box.open) hoverOpened = false;
+  }, {signal});
+  signal.addEventListener('abort', () => clearTimeout(closeTimer), {once:true});
+}
+
 export async function enableInk({item,signal,original,links,loadBlend,viewer,size,ready}) {
   const profile=(await getProfiles())[item.id];
   if(signal.aborted || !profile || profile.glb!==item.glbSha256 || profile.blend!==item.blendSha256)return;
@@ -191,7 +234,7 @@ export async function enableInk({item,signal,original,links,loadBlend,viewer,siz
     }
   },{signal});
   field.addEventListener('blur',()=>{field.setCustomValidity('');field.value=requested.toUpperCase();},{signal});
-  box.addEventListener('toggle',()=>{if(box.open)initialize().catch(()=>{});},{signal});
+  bindInkHover(box,signal);
   document.addEventListener('pointerdown',event=>{if(box.open && !box.contains(event.target))box.open=false;},{signal});
   document.addEventListener('keydown',event=>{
     if(box.open && event.key==='Escape'){

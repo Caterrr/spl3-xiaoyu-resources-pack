@@ -150,7 +150,7 @@ async function loadModel(item){
    }
    if(!pickerStarted && ['sub-special','weapons'].includes(section)){
     pickerStarted=true;
-    import('./weapon-ink/picker.mjs?v=1fa3147f4204').then(({enableInk})=>enableInk({
+    import('./weapon-ink/picker.mjs?v=d3ba68a958a4').then(({enableInk})=>enableInk({
      item,signal,original:blob,size,
      links:{blend:document.querySelector('#download-blend'),glb:document.querySelector('#download-glb')},
      loadBlend:()=>fileRuntime.then(({loadModelFile})=>loadModelFile(item,'blend',{signal})),
