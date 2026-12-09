@@ -15,7 +15,12 @@ let doc=state.projects.find(p=>p.id===state.current)||state.projects[0];
 let view='actor', workspace='create', tool='view', axis='free', joint='', busy=false, playing=false, openLibVersion=0, uiVersion=0, started=hadSaved, stage, cachedImage=null, imageKey=null;
 let past=[],future=[],dragBase=null,lastCamera,saveTimer;
 const selected=()=>doc.actors.find(a=>a.id===doc.selected)||null;
-const note=s=>{$('status').textContent=s;};
+let statusTimer;
+const note=(s,quiet=false)=>{
+ clearTimeout(statusTimer);
+ const el=$('status');el.textContent=s;el.dataset.quiet=String(quiet);
+ if(s==='文件下载已发起'||s==='模型下载已发起')statusTimer=setTimeout(()=>el.dataset.quiet='true',3500);
+};
 const error=e=>note(e?.message||String(e));
 const make=(tag,content='',attrs={})=>{const e=document.createElement(tag);if(content)e.textContent=content;for(const [k,v] of Object.entries(attrs))if(v!=null)e.setAttribute(k,v);return e;};
 const option=(label,value)=>new Option(label,value), row=(...elements)=>{const e=make('div','',{class:'sb-row'});e.append(...elements);return e;};
@@ -35,7 +40,7 @@ function group(title,...elements){const f=make('fieldset');f.append(make('legend
 function menu(title,list,value,onChange){const e=make('select','',{'aria-label':title});e.replaceChildren(...list.map(([v,s])=>option(s,v)));e.value=String(value??'');e.addEventListener('change',()=>Promise.resolve(onChange(e.value)).catch(error));return field(title,e);}
 function textField(title,value,fn,{type='text',min,max,step,maxLength=100}={}){const e=make('input','',{type,'aria-label':title,min,max,step,maxlength:maxLength});e.value=value??'';e.addEventListener('change',()=>Promise.resolve(fn(type==='number'?+e.value:e.value)).catch(error));return field(title,e);}
 function slider(title,value,min,max,step,fn){
- const e=make('input','',{type:'range',min,max,step,'aria-label':title}), l=make('label'), h=make('span',title), n=make('output',String(value));h.append(n);l.append(h,e);e.value=value;
+ const e=make('input','',{type:'range',min,max,step,'aria-label':title}), l=make('label','',{class:'sb-slider'}), h=make('span',title), n=make('output',String(value));l.append(h,e,n);e.value=value;
  e.addEventListener('input',()=>{n.textContent=e.value;fn(+e.value,false);});e.addEventListener('change',()=>fn(+e.value,true));return l;
 }
 function flag(title,value,fn){const l=make('label','',{class:'sb-toggle'}),e=make('input','',{type:'checkbox'});e.checked=!!value;l.append(e,title);e.addEventListener('change',()=>fn(e.checked));return l;}
@@ -62,6 +67,7 @@ function buttons(){
  $('undo').disabled=busy||!past.length;$('redo').disabled=busy||!future.length;
  for(const id of ['remove','rename','duplicate'])$(id).disabled=!selected()||busy||playing;
  $('download').disabled=busy||!stage;
+ document.querySelector('[data-tool=pose]').disabled=selected()?.kind!=='character';
 }
 function select(id){
  if(id===doc.selected)return;
@@ -74,11 +80,11 @@ function updateVisual(){
 }
 function tabs(){
  const a=selected();
- if(view==='style'&&a?.kind!=='character')view='actor';
+ if(['style','pose'].includes(view)&&a?.kind!=='character')view='actor';
  for(const b of document.querySelectorAll('[data-workspace]'))b.setAttribute('aria-pressed',String(b.dataset.workspace===workspace));
  for(const nav of document.querySelectorAll('[data-panel]'))nav.hidden=nav.dataset.panel!==workspace;
  for(const b of document.querySelectorAll('[data-tab]')){
-  b.disabled=b.dataset.tab==='style'&&a?.kind!=='character';
+  b.disabled=['style','pose'].includes(b.dataset.tab)&&a?.kind!=='character';
   b.setAttribute('aria-pressed',String(b.dataset.tab===view));
  }
 }
@@ -86,20 +92,29 @@ const axisSets={
  view:[['free','自由'],['x','平移'],['y','升降'],['z','推拉'],['rotate','环绕']],
  move:[['free','地面'],['x','左右'],['y','高度'],['z','前后'],['rotate','转向']]
 };
-function applyTool(next, reset=true){
- if(tool!==next)axis='free';
+const axisToggle=$('axis-toggle'), axisPicker=$('axis-chips');
+function showAxis(open,{focus=false}={}){
+ axisPicker.hidden=!open;axisToggle.setAttribute('aria-expanded',String(open));
+ if(open&&focus)axisPicker.querySelector('[aria-pressed=true]')?.focus();
+}
+function applyTool(next){
+ if(tool!==next){axis='free';showAxis(false);}
  tool=next;
- const keepFocus=document.activeElement?.dataset.axis;
  stage?.mode(tool,axis);
  for(const b of document.querySelectorAll('[data-tool]'))b.setAttribute('aria-pressed',String(b.dataset.tool===tool));
- const chips=$('axis-chips'),choices=axisSets[tool]||[];
- chips.hidden=!choices.length;
- chips.replaceChildren(...choices.map(([k,label])=>{
+ const choices=axisSets[tool]||[];
+ axisToggle.hidden=!choices.length;
+ axisToggle.dataset.active=axis;
+ if(!choices.length)showAxis(false);
+ axisPicker.replaceChildren(...choices.map(([k,label])=>{
   const mark={x:'X ',y:'Y ',z:'Z ',rotate:'R '}[k]||'';
-  return btn(mark+label,()=>{axis=k;applyTool(tool,false);},{'data-axis':k,'aria-pressed':String(axis===k)});
+  return btn(mark+label,()=>{axis=k;applyTool(tool);showAxis(false);axisToggle.focus({preventScroll:true});},{'data-axis':k,'aria-pressed':String(axis===k)});
  }));
- if(keepFocus&&reset===false)chips.querySelector('[data-axis="'+keepFocus+'"]')?.focus({preventScroll:true});
 }
+axisToggle.addEventListener('click',event=>showAxis(axisPicker.hidden,{focus:!event.detail}));
+document.addEventListener('click',e=>{
+ if(!axisPicker.hidden&&!e.target.closest('.sb-direction'))showAxis(false);
+});
 function refresh(){
  const active=selected();const list=$('objects');
  const focused=document.activeElement?.dataset.sceneObject;
@@ -115,7 +130,8 @@ function refresh(){
  $('selection-tools').hidden=!active;
  $('selection-name').textContent=active?(active.kind==='character'?games[active.game]+' · '+active.name:active.name):'';
  $('scene-empty').hidden=doc.actors.length>0;
- $('tool-hint').textContent=tool==='pose'?(active?.kind==='character'?'':'选择角色后可摆姿势'):'';
+ if(tool==='pose'&&active?.kind!=='character')applyTool('view');
+ $('stage-panel').dataset.mode=tool;
  tabs();buttons();updateProjectBadge();void inspector();
 }
 let buildVersion=0,projectChange=0;
@@ -126,7 +142,7 @@ async function buildScene({fit=false}={}){
  const r=await stage.sync(doc.actors);
  if(r.stale||v!==buildVersion||pid!==projectChange)return;
  if((fit||first)&&doc.actors.length&&!r.errors.length){started=true;stage.frame();}else if(!r.errors.length&&doc.actors.length)started=true;
- $('retry-scene').hidden=!r.errors.length;note(r.errors.length?r.errors.join('；'):(doc.actors.length?'场景就绪':'空白场景'));
+ $('retry-scene').hidden=!r.errors.length;note(r.errors.length?r.errors.join('；'):(doc.actors.length?'场景就绪':'空白场景'),!r.errors.length);
  updateVisual();buttons();
  // The actor panel may need newly loaded skeleton/pose options.
  if((view==='pose'||view==='actor')&&tool!=='view')void inspector();
@@ -135,7 +151,7 @@ function resume(){projectChange++;dragBase=null;lastCamera=null;stage?.setCamera
 
 function resize(){
  const size=outputSize(doc.wallpaper), box=$('stage-box'), frame=$('frame');
- const maxW=box.clientWidth-10,maxH=box.clientHeight-10;
+ const inset=workspace==='output'?18:0,maxW=box.clientWidth-inset,maxH=box.clientHeight-inset;
  const ratio=workspace==='create'?Math.max(.6,maxW/Math.max(1,maxH)):size.width/size.height;
  const w=Math.round(Math.max(1,Math.min(maxW,maxH*ratio))),h=Math.round(w/ratio);
  frame.style.width=w+'px';frame.style.height=h+'px';
@@ -235,7 +251,9 @@ function projectList(){
 function actorPatch(a,patch,rebuild=true){change(()=>{Object.assign(a,patch);if(!rebuild)stage?.applyPlacement(a);},{rebuild});}
 function changeLook(a,patch){change(()=>{a.state={...a.state,...patch};},{rebuild:true});}
 const handNames=[['','原手势'],['open','展开'],['relaxed','放松'],['fist','握拳'],['grip','抓握'],['point','指向'],['peace','剪刀手'],['thumb','点赞'],['rock','摇滚'],['ok','OK']];
-let outfitRows=20,poseRows=20,poseGroup='',poseQuery='',outfitQuery='',wearSelect='outfit';
+let outfitRows=20,poseRows=20,poseGroup='common',poseQuery='',outfitQuery='',wearSelect='outfit';
+const commonPoses=['rest','stand','crouch','Emote_WaveHands_EdWait','Emote_BlowKiss_EdWait',
+ 'Emote_SittingCrossedLegs_EdWait','Wait_Plaza_LeanWall00','win15'];
 const wardrobeLabels={hair:'发型',headgear:'头饰',outfit:'衣服 / 套装',bottom:'裤子',shoes:'鞋子'};
 const actorWear=(cat,k)=>cat[{outfit:'clothes',bottom:'bottoms'}[k]||k]||(k==='outfit'?cat.outfits:[])||[];
 function wardrobe(parent,a,profile,n){
@@ -259,25 +277,47 @@ function wardrobe(parent,a,profile,n){
  if(!actorWear(profile.catalog,wearSelect).length)wearSelect='outfit';render();
 }
 function poses(parent,a,core){
- const all=[{id:'rest',label:'原姿势',group:'常用'},...core.previewPoses.filter(p=>p.id!=='rest')];
- const f=group('姿势和手势'),q=make('input','',{type:'text',placeholder:'搜索姿势',value:poseQuery,'aria-label':'搜索姿势'}),grid=make('div','',{class:'sb-library-list'});
+ const all=[{id:'rest',label:'初始姿势'},...core.previewPoses.filter(p=>p.id!=='rest')];
+ const byId=new Map(all.map(p=>[p.id,p]));
+ const common=commonPoses.map(id=>byId.get(id)).filter(Boolean);
+ const groups=[...new Set(all.map(x=>x.group))].filter(Boolean);
+ if(!['common','',...groups].includes(poseGroup))poseGroup='common';
+ const f=group('姿势和手势'),q=make('input','',{type:'search',placeholder:'搜索姿势',value:poseQuery,'aria-label':'搜索姿势'}),
+  grid=make('div','',{class:'sb-library-list sb-pose-list'}),footer=make('div','',{class:'sb-row'});
  function draw(){
-  const query=poseQuery.trim().toLowerCase(), ps=all.filter(p=>(!poseGroup||p.group===poseGroup)&&(!query||(p.label+' '+p.id).toLowerCase().includes(query)));
+  const query=poseQuery.trim().toLowerCase();
+  const source=poseGroup==='common'?(query?all:common):poseGroup?all.filter(p=>p.group===poseGroup):all;
+  const ps=source.filter(p=>!query||(p.label+' '+p.id).toLowerCase().includes(query));
   grid.replaceChildren(...ps.slice(0,poseRows).map(p=>{
-   const el=btn('',()=>actorPatch(a,{pose:p.id,weapon:compatibleWeapon(p.id,a.weapon)}),{class:'sb-choice','aria-pressed':String(p.id===a.pose),title:p.label});
-   const im=poseThumbnail(p.id);if(im)el.append(im);el.append(make('span',p.label));return el;
-  }),...(ps.length>poseRows?[btn('加载更多',()=>{poseRows+=20;draw();})]:[]));
+   const label=p.id==='win15'?'斜举手':p.label;
+   const el=btn('',()=>actorPatch(a,{pose:p.id,weapon:compatibleWeapon(p.id,a.weapon)}),{class:'sb-choice','data-scene-pose':p.id,'aria-pressed':String(p.id===a.pose),title:label});
+   const im=poseThumbnail(p.id);if(im)el.append(im);el.append(make('span',label,{class:'sb-choice-label'}));return el;
+  }));
+  footer.replaceChildren(...(!ps.length?[help('没有匹配项')]:ps.length>poseRows?[btn('加载更多',()=>{poseRows+=20;draw();})]:[]));
+  footer.hidden=!footer.childElementCount;
  }
+ grid.addEventListener('keydown',e=>{
+  const active=e.target.closest('[data-scene-pose]');if(!active)return;
+  const cols=getComputedStyle(grid).gridTemplateColumns.split(' ').length;
+  const delta={ArrowLeft:-1,ArrowRight:1,ArrowUp:-cols,ArrowDown:cols}[e.key];if(!delta)return;
+  const buttons=[...grid.children];e.preventDefault();buttons[clamp(buttons.indexOf(active)+delta,0,buttons.length-1)]?.focus();
+ });
  q.addEventListener('input',()=>{poseQuery=q.value;poseRows=20;draw();});draw();
- f.append(menu('姿势分类',[['','全部'],...[...new Set(all.map(x=>x.group))].filter(Boolean).map(x=>[x,x])],poseGroup,v=>{poseGroup=v;poseRows=20;draw();}),q,grid,
- menu('左手',handNames,a.hands.left,v=>actorPatch(a,{hands:{...a.hands,left:v}})),menu('右手',handNames,a.hands.right,v=>actorPatch(a,{hands:{...a.hands,right:v}})));
+ f.append(menu('姿势分类',[['common','常用姿势'],['','全部'],...groups.map(x=>[x,x])],poseGroup,v=>{poseGroup=v;poseRows=20;draw();}),q,grid,footer,
+ disclosure('scene-hands','手势',group('手势',
+ menu('左手',handNames,a.hands.left,v=>actorPatch(a,{hands:{...a.hands,left:v}})),menu('右手',handNames,a.hands.right,v=>actorPatch(a,{hands:{...a.hands,right:v}})))));
  const arms=make('div');f.append(arms);
  listWeapons(a.pose).then(r=>{if(arms.isConnected&&r.length)arms.replaceChildren(menu('手持武器',[['','不装备'],...r.map(x=>[x.key,x.label])],a.weapon,v=>actorPatch(a,{weapon:v})));}).catch(()=>{});
  parent.append(f);
 }
 async function inspector(){
  const version=++uiVersion,active=selected(), f=document.createDocumentFragment();
- const finish=()=>{if(version===uiVersion)panel.replaceChildren(f);};
+ const focusedPose=document.activeElement?.dataset.scenePose;
+ const finish=()=>{
+  if(version!==uiVersion)return;
+  panel.replaceChildren(f);
+  if(focusedPose)[...panel.querySelectorAll('[data-scene-pose]')].find(b=>b.dataset.scenePose===focusedPose)?.focus({preventScroll:true});
+ };
  if(view==='actor'){
   if(!active){f.append(help('用 ＋ 添加模型。'));finish();return;}
   const a=active;
@@ -469,7 +509,7 @@ async function exporting(doWork){
 }
 function exportMenu(){
  const run=fn=>()=>exporting(fn);
- open('导出场景',group('图像和视频',row(btn('壁纸图片',run(()=>imageExport())),btn('场景视频',run(videoExport)),btn('分享上次导出',shareLast)),help('视频为 MP4 或 WebM，取决于浏览器。')),
+ open('导出场景',group('图像和视频',row(btn('壁纸图片',run(()=>imageExport())),btn('场景视频',run(videoExport)),btn('分享上次导出',shareLast,{disabled:take?null:''})),help('视频为 MP4 或 WebM，取决于浏览器。')),
  group('参考图',row(...[['线稿','lineart'],['深度','depth'],['法线','normal'],['白模','clay']].map(([s,p])=>btn(s,run(()=>imageExport(p)))))),
  group('所选物件',row(...['glb','vrm','blend'].map((s,i)=>btn(['GLB','VRM','Blender'][i],run(()=>characterExport(s)))))));
 }
@@ -499,6 +539,7 @@ $('import-model').addEventListener('change',e=>{void importModel(e.target.files?
 for(const [id,fn] of [['duplicate',duplicate],['rename',rename],['remove',remove]])$(id).addEventListener('click',()=>{const d=$(id).closest('details');if(d)d.open=false;try{fn();}catch(e){error(e);}});
 $('undo').addEventListener('click',()=>replace(past,future));$('redo').addEventListener('click',()=>replace(future,past));$('fit').addEventListener('click',()=>stage?.frame());
 function setTool(next){
+ if(next==='pose'&&selected()?.kind!=='character')return;
  applyTool(next);
  if(next!=='view'){workspace='create';view=next==='pose'?'pose':'actor';}
  refresh();
@@ -516,22 +557,33 @@ for(const b of document.querySelectorAll('[data-tab]'))b.addEventListener('click
  refresh();
 });
 const handle=$('sheet-handle'), editor=document.querySelector('.sb');
-let sheetDrag=null,didDrag=false,heightChoice=.43;
-const heightStops=[.36,.43,.57];
-function setHeight(part){heightChoice=part;editor.style.setProperty('--mobile-stage',Math.round(part*100)+'svh');}
+let sheetDrag=null,didDrag=false,heightChoice=.34;
+const heightStops=[.28,.34,.47];
+function setHeight(part){
+ heightChoice=part;editor.style.setProperty('--mobile-stage',Math.round(part*100)+'svh');
+ $('stage-panel').toggleAttribute('data-tall',part>.4);
+}
 handle.addEventListener('pointerdown',e=>{sheetDrag={y:e.clientY,part:heightChoice};didDrag=false;handle.setPointerCapture(e.pointerId);});
-handle.addEventListener('pointermove',e=>{if(!sheetDrag)return;const dy=e.clientY-sheetDrag.y;if(Math.abs(dy)>4)didDrag=true;if(didDrag)setHeight(clamp(sheetDrag.part+dy/document.documentElement.clientHeight,.33,.66));});
+handle.addEventListener('pointermove',e=>{if(!sheetDrag)return;const dy=e.clientY-sheetDrag.y;if(Math.abs(dy)>4)didDrag=true;if(didDrag)setHeight(clamp(sheetDrag.part+dy/document.documentElement.clientHeight,.25,.56));});
 function finishSheet(e){if(!sheetDrag)return;const requested=sheetDrag.part+(e.clientY-sheetDrag.y)/document.documentElement.clientHeight;if(didDrag)setHeight(heightStops.reduce((a,b)=>Math.abs(b-requested)<Math.abs(a-requested)?b:a));sheetDrag=null;}
 handle.addEventListener('pointerup',finishSheet);handle.addEventListener('pointercancel',finishSheet);
-handle.addEventListener('click',()=>{if(didDrag){didDrag=false;return;}setHeight(heightStops.find(x=>x>heightChoice+.025)??heightStops[0]);});
-$('fullscreen').addEventListener('click',async()=>{
- const el=$('stage-panel');if(document.fullscreenElement){await document.exitFullscreen();return;}
- if(el.classList.contains('sb-immersive')){el.classList.remove('sb-immersive');return;}
- try{if(!el.requestFullscreen)throw Error();await el.requestFullscreen();}catch{el.classList.add('sb-immersive');}
+handle.addEventListener('click',()=>{if(didDrag){didDrag=false;return;}setHeight(heightStops.find(x=>x>heightChoice+.02)??heightStops[0]);});
+const fullscreen=$('fullscreen'),stagePanel=$('stage-panel');
+function fullscreenLabel(){
+ const active=document.fullscreenElement===stagePanel||stagePanel.classList.contains('sb-immersive');
+ fullscreen.setAttribute('aria-pressed',String(active));
+ const label=active?'退出全屏':'全屏预览';fullscreen.setAttribute('aria-label',label);fullscreen.title=label;
+}
+fullscreen.addEventListener('click',async()=>{
+ if(document.fullscreenElement){await document.exitFullscreen();return;}
+ if(stagePanel.classList.contains('sb-immersive')){stagePanel.classList.remove('sb-immersive');fullscreenLabel();return;}
+ try{if(!stagePanel.requestFullscreen)throw Error();await stagePanel.requestFullscreen();}catch{stagePanel.classList.add('sb-immersive');fullscreenLabel();}
 });
+document.addEventListener('fullscreenchange',fullscreenLabel);
 document.addEventListener('keydown',e=>{
  if(e.key==='Escape'&&!addOptions.hidden){showAdd(false);addControl.focus();}
- if(e.key==='Escape'&&$('stage-panel').classList.contains('sb-immersive'))$('stage-panel').classList.remove('sb-immersive');
+ if(e.key==='Escape'&&!axisPicker.hidden){showAxis(false);axisToggle.focus();}
+ if(e.key==='Escape'&&stagePanel.classList.contains('sb-immersive')){stagePanel.classList.remove('sb-immersive');fullscreenLabel();}
  if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='z'&&!e.target.matches('input,textarea,select,[contenteditable]')){e.preventDefault();e.shiftKey?replace(future,past):replace(past,future);}
 });
 window.addEventListener('pagehide',save);

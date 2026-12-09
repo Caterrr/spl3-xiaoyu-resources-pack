@@ -1,13 +1,14 @@
 import {attachLanguagePicker,confirmLanguageNotice,languageNeedsNotice,acknowledgeLanguage} from './language-notice.js?v=623c9d470c00';
 import weaponNamesZh from './weapon-display-names.js?v=64ab2533d74d';
 import {weaponNames, splatoonGear, raidersGear} from './customizer-names-en.js?v=7ea76c11ccc1';
-import japaneseStrings from './customizer-language-ja.js?v=8500e2dcf58c';
-import koreanStrings from './customizer-language-ko.js?v=2d90e5d91367';
+import japaneseStrings from './customizer-language-ja.js?v=6f962691e631';
+import koreanStrings from './customizer-language-ko.js?v=9e55ccce2028';
 
 const strings = Object.fromEntries(`
 奇迹鱿鱿|Inkling Customizer
 喷3|Splatoon 3
 涂击队|Raiders
+饭田·踌躇|Marina Agitando
 秩序|Side Order
 小鱼渲染大赛|Xiaoyu Render Contest
 小鱼渲染大赛（维护中）|Xiaoyu Render Contest (Maintenance)

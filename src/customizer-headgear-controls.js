@@ -1,5 +1,5 @@
 import {adjustmentModes,defaultAdjustment,hideEarsIndex,readHeadgearAdjustment,saveHeadgearAdjustment} from './customizer-headgear-adjustment.js?v=6d0f40c15ff3';
-import {interfaceText} from './customizer-language.js?v=5d7e3f9ae58f';
+import {interfaceText} from './customizer-language.js?v=9d6f3ca9b8f4';
 
 const englishLabels = {
   微调头饰:'Adjust headgear', 调整方式:'Adjustment mode',
