@@ -2,7 +2,7 @@ import {readFileSync,readdirSync,writeFileSync} from 'node:fs';
 import {join,relative,sep} from 'node:path';
 
 export function installSceneNavigation(dir) {
-  const name='场景搭建（维护中）';
+  const name='场景搭建（测试版）';
   let home=readFileSync(join(dir,'index.html'),'utf8');
   const header=home.match(/<header class="site-header">[\s\S]*?<\/header>/)?.[0];
   if(!header)throw Error('Site navigation template not found');

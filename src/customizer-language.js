@@ -1,8 +1,8 @@
 import {findOrAddLanguageSwitcher,attachLanguagePicker,confirmLanguageNotice,needsChineseStartupNotice} from './language-notice.js?v=d0537faf7034';
 import weaponNamesZh from './weapon-display-names.js?v=64ab2533d74d';
 import {weaponNames, splatoonGear, raidersGear} from './customizer-names-en.js?v=7ea76c11ccc1';
-import japaneseStrings from './customizer-language-ja.js?v=dea91e7e57d5';
-import koreanStrings from './customizer-language-ko.js?v=7c2da3ec0e49';
+import japaneseStrings from './customizer-language-ja.js?v=29a6f2feff75';
+import koreanStrings from './customizer-language-ko.js?v=25d06ed22bf8';
 
 const strings = Object.fromEntries(`
 奇迹鱿鱿|Inkling Customizer
@@ -13,6 +13,7 @@ const strings = Object.fromEntries(`
 小鱼渲染大赛|Xiaoyu Render Contest
 小鱼渲染大赛（维护中）|Xiaoyu Render Contest (Maintenance)
 场景搭建（维护中）|Scene Builder (Under Maintenance)
+场景搭建（测试版）|Scene Builder (Beta)
 主题颜色|Theme colors
 主题预设|Theme presets
 恢复默认|Reset to default

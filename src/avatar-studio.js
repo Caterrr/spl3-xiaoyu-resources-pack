@@ -1,8 +1,8 @@
-import {bindColorInput, inkChanged, mountHairGradient} from './hair-gradient-control.js?v=5094194f1c86';
+import {bindColorInput, inkChanged, mountHairGradient} from './hair-gradient-control.js?v=fa1c8e027c5e';
 import {loadProfile} from './look-profiles.js?v=fa5e3ce163ea';
-import {mountHeadgearControls} from './customizer-headgear-controls.js?v=afac83b9530c';
+import {mountHeadgearControls} from './customizer-headgear-controls.js?v=97068973fd67';
 import {setupAvatarBackground} from './avatar-background.js?v=a97a3ea5a0c3';
-import {interfaceText} from './customizer-language.js?v=369b58fa78c4';
+import {interfaceText} from './customizer-language.js?v=85d1b7b76ae2';
 import {compatibleWeapon, createWeaponMount, setupWeaponPicker} from './pose-weapons.js?v=9fc1ba01f73b';
 import {loadingFailure} from './loading-failure.js?v=69a02a24ac31';
 import {setupExportDialog} from './customizer-png.js?v=39fec9bfe480';

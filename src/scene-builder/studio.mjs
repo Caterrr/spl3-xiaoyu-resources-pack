@@ -27,7 +27,7 @@ const option=(label,value)=>new Option(label,value), row=(...elements)=>{const e
 const btn=(s,action,attrs={})=>{const e=make('button',s,{type:'button',...attrs});e.addEventListener('click',()=>Promise.resolve().then(action).catch(error));return e;};
 const help=s=>make('p',s,{class:'sb-help'});
 const copyByLang={
- builder:['场景搭建','Scene Builder','シーン作成','장면 만들기'],beta:['维护中','Beta','調整中','베타'],
+ builder:['场景搭建','Scene Builder','シーン作成','장면 만들기'],beta:['测试版','Beta','ベータ版','베타'],
  skip:['跳到场景工作区','Skip to scene','シーンへ移動','장면 작업 영역으로 건너뛰기'],
  projects:['项目','Projects','プロジェクト','프로젝트'],export:['导出','Export','書き出し','내보내기'],
  firstAdd:['＋ 添加模型','＋ Add a model','＋ モデルを追加','＋ 모델 추가'],
@@ -61,7 +61,8 @@ function setLanguage(){
   const label=t(e.dataset.sceneAria);e.setAttribute('aria-label',label);
   if(e.hasAttribute('title'))e.title=label;
  }
- document.title=t('builder')+' ('+t('beta')+') · 奇迹鱿鱿';
+ const wrap=[0,2].includes(langIndex) ? ['（','）'] : [' (',')'];
+ document.title=t('builder')+wrap[0]+t('beta')+wrap[1]+' · 奇迹鱿鱿';
  document.querySelector('[data-tab=wallpaper]').setAttribute('aria-label',t('canvasTools'));
  document.querySelector('[data-tab=wallpaper]').title=t('canvasTools');
  document.querySelector('#surface canvas')?.setAttribute('aria-label',t('preview'));
