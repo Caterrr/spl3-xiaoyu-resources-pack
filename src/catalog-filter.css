@@ -26,3 +26,20 @@
 .catalog-search-status{padding:0;margin:0 0 8px;color:#b6b3b6;font-size:13px}.catalog-search-status[hidden]{display:none}
 .weapon-picker .catalog-search,#panel-outfit .catalog-search{width:100%;margin:6px 0 9px}
 @media(max-width:700px){.catalog-tools{gap:6px}.catalog-tools .catalog-search{width:100%}.catalog-search input{font-size:16px}}
+
+/* Catalog tools share one row; editing panels keep their existing search. */
+.catalog-tools { align-items:center;flex-wrap:nowrap;gap:clamp(12px,3.5vw,24px); }
+.catalog-tools :is(.catalog-filter,.site-select) {
+  flex:0 1 auto;min-width:0;max-width:58%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.catalog-tools .catalog-search {
+  flex:0 1 256px;width:auto;min-width:84px;padding:0 2px 0 3px;
+  border:0;border-bottom:1px solid #ffffff63;border-radius:0;background:transparent;
+  cursor:text;transition:border-color .16s ease;
+}
+.catalog-tools .catalog-search:is(:hover,:focus-within) { border-bottom-color:var(--site-accent,#ff8650);outline:0; }
+.catalog-tools .catalog-search:focus-within { box-shadow:0 1px 0 var(--site-accent,#ff8650); }
+.catalog-tools .catalog-search-icon { opacity:.8;pointer-events:none; }
+.catalog-tools .catalog-search input::placeholder { opacity:0; }
+@media(max-width:700px){.catalog-tools .catalog-search{flex:1 1 auto;}}
+@media(prefers-reduced-motion:reduce){.catalog-tools .catalog-search{transition:none;}}

@@ -1,8 +1,8 @@
 import {attachLanguagePicker,confirmLanguageNotice,languageNeedsNotice,acknowledgeLanguage} from './language-notice.js?v=623c9d470c00';
 import weaponNamesZh from './weapon-display-names.js?v=64ab2533d74d';
 import {weaponNames, splatoonGear, raidersGear} from './customizer-names-en.js?v=7ea76c11ccc1';
-import japaneseStrings from './customizer-language-ja.js?v=6f962691e631';
-import koreanStrings from './customizer-language-ko.js?v=9e55ccce2028';
+import japaneseStrings from './customizer-language-ja.js?v=2be3f8e4b5be';
+import koreanStrings from './customizer-language-ko.js?v=d30a837e23ba';
 
 const strings = Object.fromEntries(`
 奇迹鱿鱿|Inkling Customizer
@@ -25,6 +25,9 @@ const strings = Object.fromEntries(`
 联系|Contact
 首页|Home
 关于|About
+搜索武器|Search weapons
+搜索服装|Search gear
+清除搜索|Clear search
 留言板|Guestbook
 武器|Weapons
 技能|Abilities
