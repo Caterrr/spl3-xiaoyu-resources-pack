@@ -7,10 +7,10 @@
 <script src="./site-theme.js?v=6d6535262071"></script>
 <link rel="stylesheet" href="./site-theme.css?v=ddcef8eee672">
 
-<title>捏头像 · 奇迹鱿鱿</title>
+<title>摄影棚 · 奇迹鱿鱿</title>
 <link rel="icon" href="./assets/site-icon.ico">
 <link rel="stylesheet" href="./typography.css?v=a554d1e98007">
-<link rel="stylesheet" href="./avatar-studio.css?v=2784e055579f">
+<link rel="stylesheet" href="./avatar-studio.css?v=a9714002f500">
 <link rel="stylesheet" href="./pose-grid.css?v=f041fec4e372">
 <link rel="stylesheet" href="./saved-looks.css?v=c9a58a911425">
 <link rel="stylesheet" href="./customizer-credit.css?v=8de65ae5260e">
@@ -19,9 +19,9 @@
 <script type="module" src="./account-ui.js?v=19d5474b6a6e"></script>
 <link rel="stylesheet" href="./loading-failure.css?v=888ebf88cde7">
 <link rel="stylesheet" href="./customizer-language.css?v=9260c9828fd4">
-<script type="module" src="./customizer-language.js?v=8c229722443c"></script>
+<script type="module" src="./customizer-language.js?v=56084bffaa5c"></script>
 <link rel="stylesheet" href="./preview-actions.css?v=a0a48a8f1834">
-<link rel="stylesheet" href="./customizer-png.css?v=0552deebe6a2">
+<link rel="stylesheet" href="./customizer-png.css?v=7c4ce5c9a4ed">
 <link rel="stylesheet" href="./hair-gradient.css?v=c00d840a3fa2">
 <link rel="stylesheet" href="./customizer-headgear-controls.css?v=fe9b919581d0">
 <link rel="stylesheet" href="./site-select.css?v=cc289e7de9bf">
@@ -32,8 +32,8 @@
 <main class="studio">
   <header class="studio-bar">
     <a id="back" class="looks-trigger" href="./guestbook.html?compose=1"><span aria-hidden="true">←</span> 返回留言板</a>
-    <h1>捏头像<span> / 奇迹鱿鱿</span></h1>
-    <div class="studio-files"><button type="button" id="open-looks" class="looks-trigger" aria-haspopup="dialog" aria-controls="saved-looks" disabled>收藏</button><button id="use" class="looks-trigger" type="button" disabled>用于头像</button><button type="button" id="open-export" class="looks-trigger primary" aria-haspopup="dialog" aria-controls="export-options" disabled>导出</button></div>
+    <h1>摄影棚<span> / 奇迹鱿鱿</span></h1>
+    <div class="studio-files"><button type="button" id="open-looks" class="looks-trigger" aria-haspopup="dialog" aria-controls="saved-looks" disabled>收藏搭配</button><button id="use" class="looks-trigger" type="button" disabled>用于头像</button><button type="button" id="open-export" class="looks-trigger primary" aria-haspopup="dialog" aria-controls="export-options" disabled>导出</button></div>
   </header>
   <div class="workspace">
     <div class="view-column">
@@ -83,7 +83,7 @@
         </div>
         <div class="actor-colors">
           <fieldset><legend>墨色</legend><div class="color-inputs"><input type="color" id="ink" aria-label="墨色"><label for="ink-hex" class="hex-label">HEX</label><input type="text" id="ink-hex" maxlength="7" spellcheck="false" aria-label="头发十六进制颜色值"></div></fieldset>
-          <fieldset><legend>肤色</legend><div class="color-inputs"><input type="color" id="skin" aria-label="自定义肤色"><label for="skin-hex" class="hex-label">HEX</label><input type="text" id="skin-hex" maxlength="7" spellcheck="false" aria-label="肤色十六进制颜色值"></div></fieldset>
+          <fieldset><legend>肤色</legend><div class="swatches" id="skin-presets" role="group" aria-label="肤色预设"></div><div class="color-inputs"><input type="color" id="skin" aria-label="自定义肤色"><label for="skin-hex" class="hex-label">HEX</label><input type="text" id="skin-hex" maxlength="7" spellcheck="false" aria-label="肤色十六进制颜色值"></div></fieldset>
         </div>
         <div id="hair-gradient" class="hair-gradient" hidden>
           <label class="hair-gradient-toggle"><span>发色渐变</span><input type="checkbox" role="switch" aria-controls="hair-tip hair-gradient-ranges"></label>
@@ -191,11 +191,13 @@
 </main>
 <dialog id="export-options" class="export-dialog" aria-labelledby="export-title">
   <header><h2 id="export-title">导出</h2><form method="dialog"><button type="submit" class="export-close" aria-label="关闭">×</button></form></header>
+  <p class="export-size" id="export-size"></p>
   <div class="export-formats">
     <button type="button" id="download-png" data-format="png" class="primary-export" disabled>PNG</button>
     <button type="button" id="download-png-transparent" data-format="png" data-transparent class="primary-export" disabled>PNG 透明底</button>
   </div>
   <p id="download-status" role="status" aria-live="polite"></p>
+  <p class="export-credit">使用请标明作者：<a href="https://www.xiaohongshu.com/user/profile/5f78bfde000000000101dc31" target="_blank" rel="noopener noreferrer">小红书 <span class="credit-name">@喝猫撸奶茶</span></a></p>
 </dialog>
 <dialog id="credit-dialog" closedby="none" aria-labelledby="credit-title" aria-describedby="credit-author">
   <h2 id="credit-title">使用请标明作者：</h2>
@@ -213,16 +215,12 @@
 <script>
 (() => {
   if (['customizer','preview'].includes(new URLSearchParams(location.search).get('from'))) return;
-  try {if (sessionStorage.getItem('ink-studio-credit-seen')) return;} catch {}
-  document.querySelector('#credit-dialog').addEventListener('close', () => {
-    try {sessionStorage.setItem('ink-studio-credit-seen','1');} catch {}
-  }, {once:true});
   const credit=document.createElement('script');
   credit.type='module';
-  credit.src='./customizer-credit.js?v=814a5a1b4310';
+  credit.src='./customizer-credit.js?v=8cc7dcd1ea7a';
   document.body.append(credit);
 })();
 </script>
-<script type="module" src="./avatar-studio.js?v=f67d58b33ac7"></script>
+<script type="module" src="./avatar-studio.js?v=a632c50cd43d"></script>
 </body>
 </html>

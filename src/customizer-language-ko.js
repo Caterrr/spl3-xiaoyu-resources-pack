@@ -912,4 +912,9 @@ The site author will review your request as soon as possible and, once verified,
 请输入有效的分享链接或分享码。|올바른 공유 링크나 코드를 입력해 주세요.
 保存卡片图片|카드 이미지 저장
 无法试穿这套搭配，请重试。|이 코디를 입어 볼 수 없습니다. 다시 시도해 주세요.
+返回换装|꾸미기로 돌아가기
+恢复默认外观|외형 초기화
+再点一次，恢复默认外观|한 번 더 누르면 외형 초기화
+尺寸|크기
+肤色预设|피부색 프리셋
 `.trim().split('\n').map(row => row.split('|')));

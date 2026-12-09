@@ -1,6 +1,6 @@
-import {bindColorInput, inkChanged, mountHairGradient} from '../hair-gradient-control.js?v=af3bf2aa2802';
-import {mountHeadgearControls} from '../customizer-headgear-controls.js?v=46bedd9b4238';
-import {catalogEnglish, interfaceText} from '../customizer-language.js?v=8c229722443c';
+import {bindColorInput, inkChanged, mountHairGradient} from '../hair-gradient-control.js?v=bd963c9c521b';
+import {mountHeadgearControls} from '../customizer-headgear-controls.js?v=bf7a106e8fe6';
+import {catalogEnglish, interfaceText} from '../customizer-language.js?v=56084bffaa5c';
 import {createGearBrandFilter} from '../gear-brand-filter.js?v=464715626e68';
 import {compatibleWeapon, createWeaponMount, setupWeaponPicker} from '../pose-weapons.js?v=1f9a694bc28b';
 import {loadingFailure} from '../loading-failure.js?v=69a02a24ac31';

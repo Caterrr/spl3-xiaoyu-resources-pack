@@ -170,5 +170,12 @@ html[data-game=spl3] [data-edition=spl3],html[data-game=raiders] [data-edition=r
 @media (max-width: 520px) {
   .editor-tabs {gap:2px}
   .editor-tabs button {font-size:13px;padding-inline:4px}
-  html[lang="en"] #tab-character {flex-grow:1.25}
+  html[lang="en"] #tab-hair {flex-grow:1.25}
 }
+
+/* 角色 tab: identity first, then face and hair. */
+.identity-fields {margin:0 0 20px}
+.restore-default {display:block;margin:4px 0 8px;padding:8px 0;border:0;background:none;color:var(--editor-muted);font-size:13px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.restore-default:hover,.restore-default[data-armed] {color:#f1f0ee}
+.restore-default[data-armed] {text-decoration-color:var(--editor-active)}
+.customizer-page #open-export {--action-icon:url("./assets/action-download.svg")}

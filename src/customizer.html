@@ -8,7 +8,7 @@
 <meta name="description" content="奇迹鱿鱿：搭配涂击队角色、发型与服装，实时预览并下载带骨骼和贴图的 GLB。">
 <link rel="icon" href="./assets/site-icon.ico"><link rel="stylesheet" href="./styles.css?v=90d4168c5c24">
 <link rel="stylesheet" href="./model-menu.css?v=3c6dbfd9b6c4"><link rel="stylesheet" href="./typography.css?v=a554d1e98007">
-<link rel="stylesheet" href="./responsive.css?v=b825bf0f03c3"><link rel="stylesheet" href="./customizer.css?v=3176ed4bd951">
+<link rel="stylesheet" href="./responsive.css?v=b825bf0f03c3"><link rel="stylesheet" href="./customizer.css?v=1a752216c604">
 <link rel="stylesheet" href="./catalog-filter.css?v=849bc4aebe79">
 <link rel="stylesheet" href="./pose-grid.css?v=f041fec4e372">
 <link rel="stylesheet" href="./page-motion.css?v=fade-420">
@@ -16,13 +16,13 @@
 <link rel="stylesheet" href="./saved-looks.css?v=c9a58a911425">
 <script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.min.js"}}</script>
 <link rel="stylesheet" href="./customizer-credit.css?v=8de65ae5260e">
-<script type="module" src="./customizer-credit.js?v=814a5a1b4310"></script>
+<script type="module" src="./customizer-credit.js?v=8cc7dcd1ea7a"></script>
 <link rel="stylesheet" href="./account.css?v=c55eead6082a">
 <script type="module" src="./account-ui.js?v=19d5474b6a6e"></script>
 <link rel="stylesheet" href="./loading-failure.css?v=888ebf88cde7">
 <link rel="stylesheet" href="./customizer-language.css?v=9260c9828fd4">
-<script type="module" src="./customizer-language.js?v=8c229722443c"></script>
-<link rel="stylesheet" href="./customizer-png.css?v=0552deebe6a2">
+<script type="module" src="./customizer-language.js?v=56084bffaa5c"></script>
+<link rel="stylesheet" href="./customizer-png.css?v=7c4ce5c9a4ed">
 <link rel="stylesheet" href="./preview-actions.css?v=a0a48a8f1834">
 <link rel="stylesheet" href="./hair-gradient.css?v=c00d840a3fa2">
 <link rel="stylesheet" href="./customizer-headgear-controls.css?v=fe9b919581d0">
@@ -110,14 +110,14 @@
 <main id="content" class="container" aria-label="奇迹鱿鱿">
 <div class="customizer-heading">
   <h1><span data-editor-name>奇迹鱿鱿</span> <small><span data-edition="spl3">喷3</span><span data-edition="raiders">涂击队</span></small></h1>
-  <div class="heading-actions"><button type="button" id="open-looks" class="looks-trigger" aria-haspopup="dialog" aria-controls="saved-looks" disabled>收藏</button><button type="button" id="open-export" aria-haspopup="dialog" aria-controls="export-options" disabled>导出</button><button type="button" id="open-portrait" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 7.5h4l1.5-2.8h7L17 7.5h4v12H3z"/><circle cx="12" cy="13.2" r="3.5"/></svg>摄影棚</button></div>
+  <div class="heading-actions"><button type="button" id="open-looks" class="looks-trigger" aria-haspopup="dialog" aria-controls="saved-looks" disabled>收藏搭配</button><button type="button" id="open-export" aria-haspopup="dialog" aria-controls="export-options" disabled>下载模型</button><button type="button" id="open-portrait" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 7.5h4l1.5-2.8h7L17 7.5h4v12H3z"/><circle cx="12" cy="13.2" r="3.5"/></svg>摄影棚</button></div>
 </div>
 <div class="customizer-layout">
   <div class="preview-column">
     <div class="preview-surface">
       <section class="character-stage" id="character-stage" aria-label="角色预览">
         <div class="stage-status" id="stage-status" role="status" aria-live="polite"><p id="stage-message">加载搭配…</p><button type="button" id="retry-character" hidden>重试</button></div>
-        <div class="frame-actions"><button type="button" id="reset-character" class="frame-button" aria-label="重置" title="重置" disabled><span class="frame-reset" aria-hidden="true"></span></button><button type="button" id="randomize-character" class="frame-button" aria-label="随机动作" title="随机动作" hidden disabled>
+        <div class="frame-actions"><button type="button" id="reset-character" class="frame-button" aria-label="镜头复位" title="镜头复位" disabled><span class="frame-reset" aria-hidden="true"></span></button><button type="button" id="randomize-character" class="frame-button" aria-label="随机动作" title="随机动作" hidden disabled>
   <svg data-face="5" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
     <rect x="3" y="3" width="18" height="18" rx="4" fill="none" stroke="currentColor" stroke-width="1.7"/>
     <g fill="currentColor">
@@ -138,9 +138,10 @@
   </div>
   <aside class="customizer-controls" aria-label="搭配选项">
     <div class="editor-toolbar tab-toolbar"><div class="editor-tabs" role="tablist" aria-label="搭配类别">
-<button type="button" role="tab" id="tab-character" aria-controls="panel-character" aria-selected="false" tabindex="-1">角色</button><button type="button" role="tab" id="tab-hair" aria-controls="panel-hair" aria-selected="true">头部</button><button type="button" role="tab" id="tab-outfit" aria-controls="panel-outfit" aria-selected="false" tabindex="-1">穿搭</button><button type="button" role="tab" id="tab-color" aria-controls="panel-color" aria-selected="false" tabindex="-1">颜色</button><button type="button" role="tab" id="tab-pose" aria-controls="panel-pose" aria-selected="false" tabindex="-1" hidden>动作</button>
+<button type="button" role="tab" id="tab-hair" aria-controls="panel-hair" aria-selected="true">角色</button><button type="button" role="tab" id="tab-outfit" aria-controls="panel-outfit" aria-selected="false" tabindex="-1">穿搭</button><button type="button" role="tab" id="tab-color" aria-controls="panel-color" aria-selected="false" tabindex="-1">颜色</button><button type="button" role="tab" id="tab-pose" aria-controls="panel-pose" aria-selected="false" tabindex="-1" hidden>动作</button>
 </div></div>
-    <div id="panel-character" class="editor-panel identity-fields" role="tabpanel" aria-labelledby="tab-character" hidden>
+    <div id="panel-hair" class="editor-panel" role="tabpanel" aria-labelledby="tab-hair">
+  <div class="identity-fields">
     <div class="identity-options" role="radiogroup" aria-label="种族">
       <span class="identity-option-title" aria-hidden="true">种族</span>
       <label><input type="radio" name="species" value="squid" checked><span>鱿鱼</span></label>
@@ -151,8 +152,10 @@
       <label><input type="radio" name="gender" value="female" checked><span>女</span></label>
       <label><input type="radio" name="gender" value="male"><span>男</span></label>
     </div>
-    </div>
-    <div id="panel-hair" class="editor-panel" role="tabpanel" aria-labelledby="tab-hair"><fieldset class="head-field"><legend>眉毛</legend><div class="choices brow-choices" id="brow-choices"></div></fieldset><fieldset class="head-field"><legend>发型</legend><div class="choices" id="hair-choices"></div></fieldset></div>
+  </div>
+  <fieldset class="head-field"><legend>眉毛</legend><div class="choices brow-choices" id="brow-choices"></div></fieldset><fieldset class="head-field"><legend>发型</legend><div class="choices" id="hair-choices"></div></fieldset>
+  <button type="button" id="restore-default" class="restore-default">恢复默认外观</button>
+</div>
 <div id="panel-outfit" class="editor-panel" role="tabpanel" aria-labelledby="tab-outfit" hidden>
   <div class="wear-categories" id="wear-categories" role="group" aria-label="服装分类" hidden>
     <button type="button" data-kind="headgear" aria-pressed="false">发饰</button>
@@ -167,7 +170,7 @@
   <div class="outfit-scroll"><div class="choices" id="outfit-choices"></div></div>
 </div>
 <div id="panel-color" class="editor-panel" role="tabpanel" aria-labelledby="tab-color" hidden>
-<fieldset class="color-field"><legend>肤色</legend>
+<fieldset class="color-field"><legend>肤色</legend><div class="swatches" id="skin-swatches" role="group" aria-label="肤色预设"></div>
   <div class="color-inputs"><input id="skin-color" type="color" aria-label="自定义肤色"><label for="skin-hex" class="hex-label">HEX</label><input id="skin-hex" type="text" maxlength="7" spellcheck="false" aria-label="肤色十六进制颜色值"></div>
 </fieldset>
 <fieldset class="color-field"><legend>头发颜色</legend><div class="swatches" id="hair-swatches" role="group" aria-label="头发预设颜色"></div><div class="color-inputs"><input id="hair-color" type="color" value="#ff5d1c" aria-label="选择头发颜色"><label for="hair-hex" class="hex-label">HEX</label><input id="hair-hex" type="text" value="#ff5d1c" maxlength="7" spellcheck="false" aria-label="头发十六进制颜色值"></div>
@@ -204,15 +207,14 @@
   </aside>
 </div></main>
 <dialog id="export-options" class="export-dialog" aria-labelledby="export-title">
-  <header><h2 id="export-title">导出</h2><form method="dialog"><button type="submit" class="export-close" aria-label="关闭">×</button></form></header>
+  <header><h2 id="export-title">下载模型</h2><form method="dialog"><button type="submit" class="export-close" aria-label="关闭">×</button></form></header>
   <div class="export-formats">
-    <button type="button" id="download-png" data-format="png" class="primary-export" disabled>PNG</button>
-    <button type="button" id="download-png-transparent" data-format="png" data-transparent class="primary-export" disabled>PNG 透明底</button>
     <button type="button" id="download-blend" data-format="blend" disabled>Blender <span>骨骼＋控制器</span></button>
     <button type="button" id="download-character" data-format="glb" disabled>GLB</button>
     <button type="button" id="download-vrm" data-format="vrm" disabled>VRM</button>
   </div>
   <p id="download-status" role="status" aria-live="polite"></p>
+  <p class="export-credit">使用请标明作者：<a href="https://www.xiaohongshu.com/user/profile/5f78bfde000000000101dc31" target="_blank" rel="noopener noreferrer">小红书 <span class="credit-name">@喝猫撸奶茶</span></a></p>
 </dialog>
 <dialog id="credit-dialog" closedby="none" aria-labelledby="credit-title" aria-describedby="credit-author">
   <h2 id="credit-title">使用请标明作者：</h2>
@@ -232,4 +234,4 @@
 <a id="social-qr-frame" class="social-qr-frame" target="_blank" rel="noopener noreferrer" hidden><img id="social-qr-image" class="social-qr-image" alt=""></a>
 <p id="social-pending" class="social-pending" role="status">加载中</p>
 </dialog>
-<script src="./model-menu.js?v=48fe600b73f7" defer></script><script type="module" src="./social.js?v=7c1153169a03"></script><script src="./site-analytics.js?v=19d2794a7ecf" defer></script><script type="module" src="./customizer.js?v=62ac56f62c30"></script></body></html>
+<script src="./model-menu.js?v=48fe600b73f7" defer></script><script type="module" src="./social.js?v=7c1153169a03"></script><script src="./site-analytics.js?v=19d2794a7ecf" defer></script><script type="module" src="./customizer.js?v=4d8780487f74"></script></body></html>

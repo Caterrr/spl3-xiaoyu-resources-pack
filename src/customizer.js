@@ -1,6 +1,6 @@
-import {bindColorInput, inkChanged, mountHairGradient} from './hair-gradient-control.js?v=af3bf2aa2802';
-import {mountHeadgearControls} from './customizer-headgear-controls.js?v=46bedd9b4238';
-import {catalogEnglish, interfaceText} from './customizer-language.js?v=8c229722443c';
+import {bindColorInput, inkChanged, mountHairGradient} from './hair-gradient-control.js?v=bd963c9c521b';
+import {mountHeadgearControls} from './customizer-headgear-controls.js?v=bf7a106e8fe6';
+import {catalogEnglish, interfaceText} from './customizer-language.js?v=56084bffaa5c';
 import {createGearBrandFilter} from './gear-brand-filter.js?v=464715626e68';
 import {compatibleWeapon, createWeaponMount, setupWeaponPicker} from './pose-weapons.js?v=1f9a694bc28b';
 import {loadingFailure} from './loading-failure.js?v=69a02a24ac31';
@@ -15,16 +15,21 @@ import {mountSavedLooks} from './saved-looks.js?v=36f6c125f646';
 const gameKey=new URLSearchParams(location.search).get('game')==='spl3'?'spl3':'raiders';
 const gameName=gameKey==='spl3'?'喷3':'涂击队';
 const profiles={raiders:{catalog:'./catalog/raiders/customizer.json?v=afa33936a92f',core:'./customizer-core.js?v=da202eb84f08'},spl3:{catalog:'./catalog/spl3/customizer.json?v=c662621acc70',core:'./customizer-spl3-core.js?v=fb24ad59fbcd'}};
-let DEFAULTS,setSkinColor,restoreSkinSave,normalize,assemble,dispose,tintCharacter,setEye,exportCharacter,supports,headgearAvailable,wearFlags;
+let DEFAULTS,SKIN_PRESETS,setSkinColor,restoreSkinSave,normalize,assemble,dispose,tintCharacter,setEye,exportCharacter,supports,headgearAvailable,wearFlags;
 
 const $=s=>document.querySelector(s),stage=$('#character-stage'),status=$('#stage-message'),overlay=$('#stage-status'),retry=$('#retry-character'),download=$('#download-character'),previewFeedback=$('#preview-feedback'),downloadStatus=$('#download-status');
 let catalog,state,model,renderer,controls,camera,scene,requestId=0,exporting=false,loading=true,hasError=false;
 const storageKey=gameKey+'-character-v1';
+// Pose, weapon and open tab survive reloads and trips to the photo studio.
+const viewKey=gameKey+'-customizer-view';
+function readView(){try{return JSON.parse(localStorage.getItem(viewKey)||'null')||{};}catch{return {};}}
+function saveView(patch){try{localStorage.setItem(viewKey,JSON.stringify({...readView(),...patch}));}catch{}}
 let previewPose='rest',poseData=null,poseTicket=0,poseBusy=false,poseFrame=0,poseMenu,loadPreviewPose,setPreviewPose;
 const weaponMount = createWeaponMount();
 let weapon = '', weaponBusy = false, weaponRevision = 0;
 const showWeapon = setupWeaponPicker($('#panel-pose'), key => {
   weapon = key;
+  saveView({weapon:key});
   refreshWeapon(false);
 });
 async function refreshWeapon(frame = true) {
@@ -173,7 +178,7 @@ async function choosePose(id,reveal=false,look=null){
     if(ticket!==poseTicket)return false;
     if(look)weapon=look.weapon;
     if(weaponMount.equipped!==compatibleWeapon(id,weapon))weaponMount.clear();
-    previewPose=id;poseData=data;
+    previewPose=id;poseData=data;saveView({pose:id,weapon:compatibleWeapon(id,weapon)});
     if(look){
       const rebuildTask=change(look.state);
       if(rebuildTask){await rebuildTask;return ticket===poseTicket&&!hasError;}
@@ -198,7 +203,7 @@ function syncColors(){
     $('#' + prefix + '-color').value = hex.value = color;
     hex.setCustomValidity('');
   }
-  selectedButtons($('#hair-swatches'),state.color);selectedButtons($('#eye-swatches'),state.eye);
+  selectedButtons($('#hair-swatches'),state.color);selectedButtons($('#skin-swatches'),state.skinPreset);selectedButtons($('#eye-swatches'),state.eye);
 }
 function syncHeadgearAdjustment(){
   const key=wearKind==='headgear' ? readAdjustmentKey?.(catalog,state) : '';
@@ -289,13 +294,14 @@ function activateTab(tab){
   if(tab.id!=='tab-outfit')headgearControls.close();
   for(const button of document.querySelectorAll('[role=tab]')){const active=button===tab;button.setAttribute('aria-selected',String(active));button.tabIndex=active?0:-1;$('#'+button.getAttribute('aria-controls')).hidden=!active;}
   if(tab.id==='tab-pose')poseMenu.showSelected();
+  saveView({tab:tab.id.slice(4)});
 }
 async function init(){
   try{
     document.documentElement.dataset.game=gameKey;document.title='奇迹鱿鱿 · '+gameName;
     const core=await import(profiles[gameKey].core);
     readAdjustmentKey=core.headgearAdjustmentKey;
-    ({DEFAULTS,setSkinColor,restoreSkinSave,normalize,assemble,dispose,tintCharacter,setEye,exportCharacter,supports,headgearAvailable,wearFlags,setPreviewPose,loadPreviewPose}=core);
+    ({DEFAULTS,SKIN_PRESETS,setSkinColor,restoreSkinSave,normalize,assemble,dispose,tintCharacter,setEye,exportCharacter,supports,headgearAvailable,wearFlags,setPreviewPose,loadPreviewPose}=core);
     if(setPreviewPose){
       const poses=core.previewPoses;
       poseMenu=setupPosePanel($('#panel-pose'),poses,choosePose);
@@ -339,6 +345,7 @@ async function init(){
       history.replaceState(history.state,'',url);
     }
     let initialState=restoreSkinSave(shared?.state??saved)||DEFAULTS;
+    const view=readView();
     if(shared){
       const action=lookAction(shared.state,core.previewPoses);
       try{
@@ -347,6 +354,17 @@ async function init(){
         poseMenu.select(previewPose,true);
         showWeapon(previewPose,weapon);
       }catch{previewFeedback.textContent=loadingFailure('姿势加载失败。');}
+    }else if(poseMenu){
+      const known=id=>id==='rest'||core.previewPoses.some(pose=>pose.id===id);
+      const startPose=known(view.pose)?view.pose:'stand';
+      if(startPose!=='rest'){
+        try{
+          poseData=await loadPreviewPose(startPose);
+          previewPose=startPose;weapon=compatibleWeapon(startPose,view.weapon||'');
+          poseMenu.select(previewPose,true);
+          showWeapon(previewPose,weapon);
+        }catch{previewPose='rest';poseData=null;weapon='';}
+      }
     }
     if(initialShot && /^[0-7]$/.test(initialShot.get('actor')||'')){
       const actor=Number(initialShot.get('actor')), ink=initialShot.get('ink');
@@ -374,6 +392,7 @@ async function init(){
       }
     });
     swatches($('#hair-swatches'),['#ff5d1c','#f5cc26','#a5d83d','#25b89a','#3587ed','#6147d4','#b546da','#ef68ae','#eeeeee','#222222'].map(x=>({id:x,color:x,name:x})),color=>change({color}));
+    swatches($('#skin-swatches'),SKIN_PRESETS.map((color,i)=>({id:String(i),color,name:interfaceText('肤色')+' '+(i+1)})),preset=>change({skinPreset:Number(preset)}));
     swatches($('#eye-swatches'),catalog.eyes.map((x,i)=>({...x,id:String(i)})),eye=>change({eye:Number(eye)}));sync();
     for(const input of document.querySelectorAll('.identity-options input'))input.addEventListener('change',()=>{if(input.checked)change({[input.name]:input.value});});
     for (const [prefix, key] of [['hair','color'], ['skin','skinColor']]) {
@@ -383,7 +402,9 @@ async function init(){
       });
     }
     const tabs=[...$('.editor-tabs').querySelectorAll('[role=tab]:not([hidden])')];
-    const initialTab = tabs.find(tab => tab.id === 'tab-' + new URLSearchParams(location.search).get('tab'));
+    const tabName=name=>name==='character'?'hair':name;
+    const initialTab = tabs.find(tab => tab.id === 'tab-' + tabName(new URLSearchParams(location.search).get('tab')))
+      || tabs.find(tab => tab.id === 'tab-' + tabName(view.tab));
     if (initialTab) activateTab(initialTab);
     for(const [index,tab] of tabs.entries()){
       tab.addEventListener('click',()=>activateTab(tab));
@@ -400,8 +421,21 @@ async function init(){
         label.animate([{transform: 'var(--pressed-transform)'}, {transform: 'none'}],
           {duration: 180, easing: 'ease-out'});
       }
+      cancelPoseMotion();
+      if(model&&poseData&&previewPose!=='rest')setPreviewPose(model,poseData);
+      fitCamera(true);
+    });
+    const restoreDefault=$('#restore-default');
+    let restoreTimer;
+    restoreDefault.addEventListener('click',()=>{
+      // A second click within a few seconds confirms, so one stray click can't wipe a look.
+      if(!restoreDefault.hasAttribute('data-armed')){
+        restoreDefault.setAttribute('data-armed','');restoreDefault.textContent=interfaceText('再点一次，恢复默认外观');
+        restoreTimer=setTimeout(()=>{restoreDefault.removeAttribute('data-armed');restoreDefault.textContent=interfaceText('恢复默认外观');},4000);
+        return;
+      }
+      clearTimeout(restoreTimer);restoreDefault.removeAttribute('data-armed');restoreDefault.textContent=interfaceText('恢复默认外观');
       window.dispatchEvent(new Event('ink-new-look'));
-      weapon='';showWeapon('rest','');++poseTicket;poseBusy=false;previewPose='rest';poseData=null;poseMenu?.reset();
       state=normalize(DEFAULTS,catalog);persist();hairChoices();browChoices();outfitChoices();sync();rebuild(true);
     });
     retry.addEventListener('click',()=>rebuild());

@@ -1,7 +1,7 @@
 import weaponNamesZh from './weapon-display-names.js?v=64ab2533d74d';
 import {weaponNames, splatoonGear, raidersGear} from './customizer-names-en.js?v=7ea76c11ccc1';
-import japaneseStrings from './customizer-language-ja.js?v=2f6781e8d34f';
-import koreanStrings from './customizer-language-ko.js?v=98350a2492c1';
+import japaneseStrings from './customizer-language-ja.js?v=ad845cce1338';
+import koreanStrings from './customizer-language-ko.js?v=b017c461f06e';
 
 const strings = Object.fromEntries(`
 奇迹鱿鱿|Inkling Customizer
@@ -908,6 +908,11 @@ Big Run 预告|Big Run Teaser
 请输入有效的分享链接或分享码。|Enter a valid share link or code.
 保存卡片图片|Save card image
 无法试穿这套搭配，请重试。|Couldn’t try on this outfit. Try again.
+返回换装|Back to Customizer
+恢复默认外观|Reset appearance
+再点一次，恢复默认外观|Click again to reset appearance
+尺寸|Size
+肤色预设|Skin tone presets
 `.trim().split('\n').map(row => row.split('|')));
 
 const numberedLabels = {

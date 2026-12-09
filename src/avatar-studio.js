@@ -1,8 +1,8 @@
-import {bindColorInput, inkChanged, mountHairGradient} from './hair-gradient-control.js?v=af3bf2aa2802';
+import {bindColorInput, inkChanged, mountHairGradient} from './hair-gradient-control.js?v=bd963c9c521b';
 import {loadProfile} from './look-profiles.js?v=157c398dd95c';
-import {mountHeadgearControls} from './customizer-headgear-controls.js?v=46bedd9b4238';
+import {mountHeadgearControls} from './customizer-headgear-controls.js?v=bf7a106e8fe6';
 import {setupAvatarBackground} from './avatar-background.js?v=a97a3ea5a0c3';
-import {interfaceText} from './customizer-language.js?v=8c229722443c';
+import {interfaceText} from './customizer-language.js?v=56084bffaa5c';
 import {compatibleWeapon, createWeaponMount, setupWeaponPicker} from './pose-weapons.js?v=1f9a694bc28b';
 import {loadingFailure} from './loading-failure.js?v=69a02a24ac31';
 import {setupExportDialog} from './customizer-png.js?v=39fec9bfe480';
@@ -53,7 +53,18 @@ if(from==='account'){
 }
 if(fromCustomizer){
   $('back').href=(from==='preview'?'./studio-preview/':'./')+'customizer.html?game='+originGame;
-  $('back').lastChild.textContent=' 返回奇迹鱿鱿';
+  $('back').lastChild.textContent=' '+interfaceText('返回换装');
+  // Appearance is edited in the customizer; the studio only frames the shot.
+  for(const panel of ['actor','wear'])document.querySelector(`[data-panel="${panel}"]`).hidden=true;
+}
+// Tell the customizer which pose was last chosen here, so going back keeps it.
+function shareStudioPose(){
+  if(!fromCustomizer)return;
+  const key=game+'-customizer-view';
+  try{
+    const view=JSON.parse(localStorage.getItem(key)||'null')||{};
+    localStorage.setItem(key,JSON.stringify({...view,pose,weapon}));
+  }catch{}
 }
 let mode='head',face='neutral',pose='stand',editorSource=null,editorPose=null;
 let crop='1:1',cropRotated=false;
@@ -165,13 +176,13 @@ function showModes(){
 const weaponMount = createWeaponMount();
 let weapon = '', editorWeapon = '';
 const showWeapon = setupWeaponPicker($('studio-poses'), key => {
-  weapon = key; persistDraft(); applyPose();
+  weapon = key; persistDraft(); shareStudioPose(); applyPose();
 });
 let poseMenu;
 function chooseStudioPose(id, reveal=false){
   if(!core)return;
   if(mode!=='free'){mode='free';showModes();}
-  pose=id;weapon=compatibleWeapon(id,weapon);poseMenu.select(id,reveal);showWeapon(id,weapon);persistDraft();applyPose();
+  pose=id;weapon=compatibleWeapon(id,weapon);poseMenu.select(id,reveal);showWeapon(id,weapon);persistDraft();shareStudioPose();applyPose();
 }
 function pickPoseOptions(){
   poseMenu?.destroy();
@@ -293,6 +304,7 @@ function showActor(){
   if(!state)return;
   for(const id of ['species','gender'])$(id).value=state[id];
   syncActorColors();showHairGradient();
+  chooseSwatch($('skin-presets'),core.SKIN_PRESETS.map((color,i)=>({label:interfaceText('肤色')+' '+(i+1),color,value:i})),state.skinPreset,value=>change({skinPreset:value}));
   chooseSwatch($('eyes'),catalog.eyes.map((x,i)=>({label:x.name,color:x.color,value:i})),state.eye,value=>change({eye:value}));
 }
 function change(patch,{replace=false}={}){
@@ -316,6 +328,7 @@ function change(patch,{replace=false}={}){
     model.state={...state};present();
   }
   if(prev.eye!==state.eye)for(const b of $('eyes').children)pressed(b,Number(b.dataset.value)===state.eye);
+  if(prev.skinPreset!==state.skinPreset)for(const b of $('skin-presets').children)pressed(b,Number(b.dataset.value)===state.skinPreset&&state.skinPreset!==null);
   if(inkChanged(prev,state))showHairGradient();
   if(prev.color!==state.color||prev.skinColor!==state.skinColor)syncActorColors();
 }
@@ -465,6 +478,17 @@ async function useAvatar(){
 }
 $('headgear-style').onchange=event=>change({headgearStyle:Number(event.target.value)});
 $('use').onclick=useAvatar;
+function exportDimensions(){
+  const dimensions=crop.split(':').map(Number);
+  if(cropRotated)dimensions.reverse();
+  const [width,height]=dimensions;
+  const pixelScale=Math.floor(1024/Math.max(width,height));
+  return [width*pixelScale,height*pixelScale];
+}
+$('open-export').addEventListener('click',()=>{
+  const [width,height]=exportDimensions();
+  $('export-size').textContent=`${interfaceText('尺寸')} ${width} × ${height} px · ${cropRotated?crop.split(':').reverse().join(':'):crop}`;
+});
 setupExportDialog($('open-export'),$('export-options'),async (_format,transparent)=>{
   if(!ready||saving||(!transparent&&background.pending))return;
   saving=true;actionState();$('download-status').textContent='正在导出 PNG…';

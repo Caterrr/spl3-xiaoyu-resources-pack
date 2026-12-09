@@ -15,9 +15,11 @@
   transform:translateX(12px) scale(1.03);
   transition:opacity 500ms ease,transform 850ms var(--editorial-ease);
 }
-.portal-game-backdrop[data-game=spl3]{background-image:url('./assets/portal-spl3-scene.webp')}
-.portal-game-backdrop[data-game=raiders]{background-image:url('./assets/portal-raiders-scene.webp')}
-.portal-game-backdrop[data-game=phantom]{inset:-12% -12px 0;background-image:url('./assets/portal-order-scene.webp');background-position:center bottom}
+/* Scene art is only seen on hover; entry.js adds .portal-art-ready so it never downloads on touch screens. */
+.portal-art-ready .portal-game-backdrop[data-game=spl3]{background-image:url('./assets/portal-spl3-scene.webp')}
+.portal-art-ready .portal-game-backdrop[data-game=raiders]{background-image:url('./assets/portal-raiders-scene.webp')}
+.portal-game-backdrop[data-game=phantom]{inset:-12% -12px 0;background-position:center bottom}
+.portal-art-ready .portal-game-backdrop[data-game=phantom]{background-image:url('./assets/portal-order-scene.webp')}
 .portal-page[data-preview-game=spl3] .portal-game-backdrop[data-game=spl3],
 .portal-page[data-preview-game=raiders] .portal-game-backdrop[data-game=raiders],
 .portal-page[data-preview-game=phantom] .portal-game-backdrop[data-game=phantom]{opacity:1;transform:none}

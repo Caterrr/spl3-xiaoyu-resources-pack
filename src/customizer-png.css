@@ -34,3 +34,6 @@
   .export-formats button:hover:enabled {border-color:#ccc}
   .export-formats .primary-export:hover:enabled {background:var(--site-accent-hover,#ff8552)}
 }
+.export-dialog .export-size {margin:-4px 0 12px;color:#a9a7a4;font-size:13px;font-variant-numeric:tabular-nums}
+.export-dialog .export-credit {margin:14px 0 0;padding-top:12px;border-top:1px solid #2e2e2e;color:#a9a7a4;font-size:13px}
+.export-dialog .export-credit a {color:#f5f4f2;text-underline-offset:3px}

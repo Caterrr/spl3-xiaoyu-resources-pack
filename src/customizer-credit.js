@@ -1,6 +1,12 @@
 import {impactScales, shrinkFace, scatterSquares} from './credit-scatter.js?v=127cd67a3468';
 
+// Shown once per visit (browser session), so the 不行！ easter egg greets every new visit;
+// the credit line also stays in every export dialog.
+export const creditKey = 'ink-credit-acknowledged';
 const dialog = document.querySelector('#credit-dialog');
+function acknowledged() {
+  try { return sessionStorage.getItem(creditKey) === '1'; } catch { return false; }
+}
 const refusal = dialog.querySelector('.credit-secondary');
 const face = refusal.querySelector('.credit-button-face');
 const accept = dialog.querySelector('.credit-primary');
@@ -12,6 +18,7 @@ dialog.addEventListener('keydown', event => {
 
 async function dismiss() {
   if (dialog.hasAttribute('data-closing')) return;
+  try { sessionStorage.setItem(creditKey, '1'); } catch {}
   dialog.setAttribute('data-closing', '');
   recoil?.cancel();
   clearBurst?.();
@@ -31,4 +38,4 @@ refusal.addEventListener('click', async () => {
 });
 accept.addEventListener('click', dismiss);
 dialog.addEventListener('cancel', event => event.preventDefault());
-dialog.showModal();
+if (!acknowledged()) dialog.showModal();
