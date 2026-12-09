@@ -1,8 +1,8 @@
 import {attachLanguagePicker,confirmLanguageNotice,languageNeedsNotice,acknowledgeLanguage} from './language-notice.js?v=623c9d470c00';
 import weaponNamesZh from './weapon-display-names.js?v=64ab2533d74d';
 import {weaponNames, splatoonGear, raidersGear} from './customizer-names-en.js?v=7ea76c11ccc1';
-import japaneseStrings from './customizer-language-ja.js?v=2be3f8e4b5be';
-import koreanStrings from './customizer-language-ko.js?v=d30a837e23ba';
+import japaneseStrings from './customizer-language-ja.js?v=3bb3392900de';
+import koreanStrings from './customizer-language-ko.js?v=9a38e0b18bbe';
 
 const strings = Object.fromEntries(`
 奇迹鱿鱿|Inkling Customizer
@@ -118,6 +118,11 @@ PNG 透明底|Transparent PNG
 发饰|Headgear
 衣服|Clothing
 裤子|Bottoms
+英雄哈伦裤|Hero Sarouel Pants
+章鱼兵紧身裤|Octarian Leggings
+Octa 短裙|Octa Skirt
+Octa 紧身裤|Octa Leggings
+司令裤（基础款）|Captain’s Pants (Base)
 鞋子|Shoes
 套装|Outfits
 不佩戴|No headgear

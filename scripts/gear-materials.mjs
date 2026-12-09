@@ -9,6 +9,27 @@ export function applyGearMaterials(dist) {
   const write = (path, value) => writeFileSync(new URL(path, dist), value);
   const catalogPath = section => 'catalog/spl3/' + section + '.json';
   const customizer = JSON.parse(read(catalogPath('customizer')));
+  // Story-only bottoms use the local game meshes and the original body masks.
+  const storyBottoms = JSON.parse(readFileSync(new URL('./story-bottoms.json', import.meta.url)));
+  const bottomIds = new Set(customizer.bottoms.map(item => item.id));
+  for (const item of storyBottoms) {
+    if (bottomIds.has(item.id) || Object.keys(item.variants).length !== 2) {
+      throw Error('Duplicate or incomplete story bottom: ' + item.id);
+    }
+    bottomIds.add(item.id);
+    for (const asset of Object.values(item.variants)) {
+      if (asset.game !== 'spl3' || !customizer.masks[asset.maskTexture]) throw Error('Story bottom mask or game mismatch: ' + item.id);
+      for (const [path, size, sum, compressed] of [[asset.url, asset.bytes, asset.sha256, true],
+        [asset.poster, asset.posterBytes, asset.posterSha256, false]]) {
+        if (!path?.startsWith('./assets/story-bottoms/')) throw Error('Story bottom asset path mismatch: ' + item.id);
+        const raw = compressed ? gunzipSync(read(path)) : read(path);
+        if (raw.length !== size || createHash('sha256').update(raw).digest('hex') !== sum) {
+          throw Error('Story bottom asset hash mismatch: ' + path);
+        }
+      }
+    }
+    customizer.bottoms.push(item);
+  }
   const fitPath = 'customizer-spl3-headgear-fit-data.js';
   let fits = read(fitPath).toString();
   const library = {};

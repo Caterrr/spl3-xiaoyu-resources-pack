@@ -1,0 +1,166 @@
+[
+  {
+    "id": "spl3:Btm_100",
+    "name": "英雄哈伦裤",
+    "variants": {
+      "female": {
+        "id": "spl3:Btm_100_F",
+        "game": "spl3",
+        "source": "Btm_100_F",
+        "url": "./assets/story-bottoms/Btm_100_F.glb.gz",
+        "bytes": 768516,
+        "sha256": "4b6dba8d10cce208e7ae72d4fc7c7566bc152ae72e9b67d0366bef3f0b273c86",
+        "maskTexture": "Btm_06_Opa",
+        "baseInnerFit": "hide",
+        "poster": "./assets/story-bottoms/Btm_100_F.webp",
+        "posterBytes": 5054,
+        "posterSha256": "fc23c5b6a0abd92c17901be1244cf90ca65ce04f867d5e3258154c980cc2cedb"
+      },
+      "male": {
+        "id": "spl3:Btm_100_M",
+        "game": "spl3",
+        "source": "Btm_100_M",
+        "url": "./assets/story-bottoms/Btm_100_M.glb.gz",
+        "bytes": 583000,
+        "sha256": "3890ded9df58fa0f81e3480c4eb7c71f3ffff35dbd9062627d26e30e876c1112",
+        "maskTexture": "Btm_06_Opa",
+        "baseInnerFit": "hide",
+        "poster": "./assets/story-bottoms/Btm_100_M.webp",
+        "posterBytes": 4638,
+        "posterSha256": "5a95779edad6b575328cde77ccaf464bd3645cfc6d3b764c5b7cfab53741cce3"
+      }
+    }
+  },
+  {
+    "id": "spl3:Btm_110",
+    "name": "章鱼兵紧身裤",
+    "variants": {
+      "female": {
+        "id": "spl3:Btm_110_F",
+        "game": "spl3",
+        "source": "Btm_110_F",
+        "url": "./assets/story-bottoms/Btm_110_F.glb.gz",
+        "bytes": 103652,
+        "sha256": "6c9e3ba73fd3705c04e3e18f0163f467c70b531005e637e7d4af3d5db30b10d4",
+        "maskTexture": "Btm_08_Opa",
+        "baseInnerFit": "hide",
+        "poster": "./assets/story-bottoms/Btm_110_F.webp",
+        "posterBytes": 2978,
+        "posterSha256": "fc3a5cf6089aec2551b2d31fc7f9881634e431a7c74ee97d38ea646b5c220844"
+      },
+      "male": {
+        "id": "spl3:Btm_110_M",
+        "game": "spl3",
+        "source": "Btm_110_M",
+        "url": "./assets/story-bottoms/Btm_110_M.glb.gz",
+        "bytes": 162368,
+        "sha256": "67a646f935abcd1748fb886967fb176bfb06b93402e488e7564fa6d940564048",
+        "maskTexture": "Btm_08_Opa",
+        "baseInnerFit": "hide",
+        "poster": "./assets/story-bottoms/Btm_110_M.webp",
+        "posterBytes": 4082,
+        "posterSha256": "d5cb27a7b22a4f692eb9a196c8ac14bcd213f5d7e3c3815a27943f26013c75fb"
+      }
+    }
+  },
+  {
+    "id": "spl3:Btm_300",
+    "name": "Octa 短裙",
+    "variants": {
+      "female": {
+        "id": "spl3:Btm_300_F",
+        "game": "spl3",
+        "source": "Btm_300_F",
+        "url": "./assets/story-bottoms/Btm_300_F.glb.gz",
+        "bytes": 354344,
+        "sha256": "6a2588ab749eb0b49a214f7eab55263ebf1e7a942748490e6eab28cebd313cbb",
+        "maskTexture": "Btm_00_Opa",
+        "baseInnerFit": {
+          "scaleXZ": 0.88
+        },
+        "poster": "./assets/story-bottoms/Btm_300_F.webp",
+        "posterBytes": 3102,
+        "posterSha256": "830776b3867622f7b4f6fdd3a119835b18ec675fad72365eb09f0242c5db585b"
+      },
+      "male": {
+        "id": "spl3:Btm_300_M",
+        "game": "spl3",
+        "source": "Btm_300_M",
+        "url": "./assets/story-bottoms/Btm_300_M.glb.gz",
+        "bytes": 353136,
+        "sha256": "f1e2eb1493e60aecea93f23386011139f77592010dd34dee2cbbd0f4b15098ea",
+        "maskTexture": "Btm_00_Opa",
+        "baseInnerFit": {
+          "scaleXZ": 0.88
+        },
+        "poster": "./assets/story-bottoms/Btm_300_M.webp",
+        "posterBytes": 3278,
+        "posterSha256": "2a1cd08579a5adcd8fa4f6ea029517dc8410a44e077e71ebb998e608457c2acf"
+      }
+    }
+  },
+  {
+    "id": "spl3:Btm_310",
+    "name": "Octa 紧身裤",
+    "variants": {
+      "female": {
+        "id": "spl3:Btm_310_F",
+        "game": "spl3",
+        "source": "Btm_310_F",
+        "url": "./assets/story-bottoms/Btm_310_F.glb.gz",
+        "bytes": 126916,
+        "sha256": "eaed6755ca805e16ce64e0afff4bd903f5076777ee469d8bca23a2a0df568a39",
+        "maskTexture": "Btm_06_Opa",
+        "baseInnerFit": "hide",
+        "poster": "./assets/story-bottoms/Btm_310_F.webp",
+        "posterBytes": 3548,
+        "posterSha256": "36849165273c65a5b2011ad80d74315c4db3ee94b2dc44d299abba7b76d7cbc6"
+      },
+      "male": {
+        "id": "spl3:Btm_310_M",
+        "game": "spl3",
+        "source": "Btm_310_M",
+        "url": "./assets/story-bottoms/Btm_310_M.glb.gz",
+        "bytes": 125304,
+        "sha256": "dfc11928be5107f7b44df54f9a48e0d80befe62caab3b177203fdd352ebe40a6",
+        "maskTexture": "Btm_06_Opa",
+        "baseInnerFit": "hide",
+        "poster": "./assets/story-bottoms/Btm_310_M.webp",
+        "posterBytes": 3338,
+        "posterSha256": "44b934aa1a4e415ab09b13b6558d671b4d6d362ab651b40f430418aafc0b9cc7"
+      }
+    }
+  },
+  {
+    "id": "spl3:Btm_500",
+    "name": "司令裤（基础款）",
+    "variants": {
+      "female": {
+        "id": "spl3:Btm_500_F",
+        "game": "spl3",
+        "source": "Btm_500_F",
+        "url": "./assets/story-bottoms/Btm_500_F.glb.gz",
+        "bytes": 541300,
+        "sha256": "472220c7448b76ec60fac405ac6bac06f5363e420afd775f9d5a84c9c8de6b18",
+        "maskTexture": "Btm_MSN310_Opa",
+        "baseInnerFit": "hide",
+        "poster": "./assets/story-bottoms/Btm_500_F.webp",
+        "posterBytes": 4390,
+        "posterSha256": "3654a37f1c2dc24200e917364ad3e56e21f7d18de6953fc01826e69aa713240e"
+      },
+      "male": {
+        "id": "spl3:Btm_500_M",
+        "game": "spl3",
+        "source": "Btm_500_M",
+        "url": "./assets/story-bottoms/Btm_500_M.glb.gz",
+        "bytes": 541300,
+        "sha256": "9af23f030f9d106af9d03a06c2811f8e3445e9608a15e5325c7fe63cfa2be4d1",
+        "maskTexture": "Btm_MSN310_Opa",
+        "baseInnerFit": "hide",
+        "poster": "./assets/story-bottoms/Btm_500_M.webp",
+        "posterBytes": 4042,
+        "posterSha256": "4e34059ec052af9bdb585927ac5549940c9a399d9630bb76ce6d151d552e9cfb"
+      }
+    }
+  }
+]

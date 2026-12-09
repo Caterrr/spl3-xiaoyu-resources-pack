@@ -49,7 +49,15 @@ export function expandCatalog(catalog) {
     const item=allHeadgear.find(entry=>entry.id===headgearId);
     if(item)outfitHeadgear.set(outfitId,item);
   }
-  return {...catalog, headgear, outfitHeadgear};
+  const storyAssetUrl = value => value?.startsWith('./assets/story-bottoms/')
+    ? new URL(value, import.meta.url).href : value;
+  const bottoms = catalog.bottoms.map(item => {
+    if (!Object.values(item.variants || {}).some(variant => variant?.url?.startsWith('./assets/story-bottoms/'))) return item;
+    return {...item, poster: storyAssetUrl(item.poster), variants: Object.fromEntries(
+      Object.entries(item.variants).map(([gender, variant]) => [
+        gender, {...variant, url: storyAssetUrl(variant.url), poster: storyAssetUrl(variant.poster)}]))};
+  });
+  return {...catalog, headgear, outfitHeadgear, bottoms};
 }
 export function normalize(input,catalog){
   if(catalog.game!=='spl3')throw Error('喷3搭配目录不匹配');
@@ -133,6 +141,24 @@ export async function assemble(catalog,input){
     const hairMaps=hairGradientMaps(assets.hair.scene);
     const rig=rigOf(assets.body.scene),roles={};assets.body.scene.traverse(o=>{if(o.userData.role)roles[o.userData.role]=o;});
     if(!roles.body||!roles.eye||!roles.face||!roles.faceNoEars)throw Error('角色部件不完整');
+    // A few story legwear shapes overlap the avatar's separate standard inner.
+    // Hide it under closed trousers; preserve coverage under the skirt.
+    const innerFit=entries.bottom?.baseInnerFit;
+    if (innerFit) {
+      let inner;
+      assets.body.scene.traverse(node=>{if(node.isSkinnedMesh&&node.name==='Body_Model__M_Inner')inner=node;});
+      if(!inner)throw Error('剧情下装内搭部件缺失');
+      if(innerFit==='hide')inner.visible=false;
+      else {
+        const scale=innerFit.scaleXZ;
+        if(!Number.isFinite(scale)||scale<.75||scale>1)throw Error('剧情下装内搭配置不匹配');
+        const geometry=inner.geometry,positions=geometry.getAttribute('position');
+        geometry.computeBoundingBox();
+        const center=geometry.boundingBox.getCenter(new THREE.Vector3());
+        for(let i=0;i<positions.count;i++)positions.setXYZ(i,center.x+(positions.getX(i)-center.x)*scale,positions.getY(i),center.z+(positions.getZ(i)-center.z)*scale);
+        positions.needsUpdate=true;geometry.computeBoundingBox();geometry.computeBoundingSphere();
+      }
+    }
     const hideEarsByDefault=style?.hideEars??headRule.hideEars;
     if(entries.headgear?.coversHair)assets.hair.scene.visible=false;
     function showEars(hidden) {
