@@ -1,6 +1,13 @@
 import {impactScales, shrinkFace, scatterSquares} from './credit-scatter.js?v=127cd67a3468';
 
 const copy = {
+  zh: {
+    title: '中国大陆以外的使用提醒',
+    reason: '出于版权顾虑，也因为我不熟悉其他地区的法律，我没有在中国大陆以外运营这个网站的计划。请不要在 REDnote 以外的平台（如 X、Threads、Instagram）发帖广泛传播本站。',
+    sharing: '可以私下分享给朋友，也请顺手提醒一句：低调使用，别公开扩散，免得我卷入版权纠纷。谢谢理解！',
+    contact: ['如果你有什么想法，可以在', '留言板', '留言，或在 ', 'Instagram', ' 私信我。'],
+    accept: '知道了', refuse: '不行！'
+  },
   en: {
     title: 'Using this site outside mainland China',
     reason: 'Because of copyright concerns and my unfamiliarity with local laws, I don’t plan to operate this site outside mainland China. Please don’t post about it for wide distribution on platforms other than REDnote, including X, Threads, and Instagram.',

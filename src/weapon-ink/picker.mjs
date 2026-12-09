@@ -1,4 +1,4 @@
-import {interfaceText} from '../customizer-language.js?v=2024d26b2deb';
+import {interfaceText} from '../customizer-language.js?v=d7e0d2ae3c05';
 let profiles;
 function getProfiles() {
   return profiles??=fetch(new URL('./materials.json?v=e67a294bc2df',import.meta.url)).then(r=>{

@@ -79,7 +79,7 @@ html:is([lang="en"],[lang="ja"],[lang="ko"]) .game-navigation > li > :is(a, butt
   }
 }
 
-[data-language-notice] {
+dialog[data-language-notice] {
   box-sizing: border-box;
   width: min(510px, calc(100% - 28px));
   max-height: calc(100dvh - 28px);
@@ -95,28 +95,28 @@ html:is([lang="en"],[lang="ja"],[lang="ko"]) .game-navigation > li > :is(a, butt
   font: 400 15px/1.55 system-ui, sans-serif;
   text-align: start;
 }
-[data-language-notice]::backdrop { background: rgb(0 0 0 / 68%); }
-[data-language-notice] h2 { margin: 0 0 12px; font: 750 clamp(19px, 4vw, 24px)/1.22 system-ui, sans-serif; }
-[data-language-notice] p { margin: 0 0 12px; }
-[data-language-notice] .language-notice-sharing {
+dialog[data-language-notice]::backdrop { background: rgb(0 0 0 / 68%); }
+dialog[data-language-notice] h2 { margin: 0 0 12px; font: 750 clamp(19px, 4vw, 24px)/1.22 system-ui, sans-serif; }
+dialog[data-language-notice] p { margin: 0 0 12px; }
+dialog[data-language-notice] .language-notice-sharing {
   padding: 10px 12px;
   color: var(--site-accent-text, #ff9b71);
   background: color-mix(in srgb, currentColor 8%, transparent);
   border-inline-start: 2px solid currentColor;
   border-radius: 6px;
 }
-[data-language-notice] a {
+dialog[data-language-notice] a {
   color: inherit;
   text-decoration: underline;
   text-underline-offset: .2em;
 }
-[data-language-notice] .language-notice-actions {
+dialog[data-language-notice] .language-notice-actions {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
   margin-top: 18px;
 }
-[data-language-notice] button {
+dialog[data-language-notice] button {
   min-height: 44px;
   padding: 8px;
   border: 0;
@@ -126,19 +126,19 @@ html:is([lang="en"],[lang="ja"],[lang="ko"]) .game-navigation > li > :is(a, butt
   line-height: 1.25;
   cursor: pointer;
 }
-[data-language-notice] .language-notice-accept {
+dialog[data-language-notice] .language-notice-accept {
   background: var(--site-accent, var(--accent, #ff793d));
   color: var(--site-accent-ink, #111);
 }
-[data-language-notice] .language-notice-refuse {
+dialog[data-language-notice] .language-notice-refuse {
   display: grid;
   padding: 0;
   color: inherit;
   background: transparent;
   touch-action: manipulation;
 }
-[data-language-notice] .language-notice-refuse:disabled { cursor: default; }
-[data-language-notice] .language-notice-refuse span {
+dialog[data-language-notice] .language-notice-refuse:disabled { cursor: default; }
+dialog[data-language-notice] .language-notice-refuse span {
   display: grid;
   place-items: center;
   padding: 8px;
@@ -146,42 +146,96 @@ html:is([lang="en"],[lang="ja"],[lang="ko"]) .game-navigation > li > :is(a, butt
   border: 1px solid #aaa;
   border-radius: inherit;
 }
-[data-language-notice] :is(button, a):focus-visible {
+dialog[data-language-notice] :is(button, a):focus-visible {
   outline: 2px solid var(--site-accent-text, #ff9b71);
   outline-offset: 3px;
 }
 @media (hover: hover) {
-  [data-language-notice] .language-notice-refuse:enabled:hover span { background: #484848; }
-  [data-language-notice] .language-notice-accept:hover { background: var(--site-accent-hover, #ff8c5f); }
+  dialog[data-language-notice] .language-notice-refuse:enabled:hover span { background: #484848; }
+  dialog[data-language-notice] .language-notice-accept:hover { background: var(--site-accent-hover, #ff8c5f); }
 }
 @media (prefers-reduced-motion: no-preference) {
-  [data-language-notice][open] { animation: language-notice-in 200ms ease-out both; }
+  dialog[data-language-notice][open] { animation: language-notice-in 200ms ease-out both; }
   @keyframes language-notice-in {
     from { opacity: 0; transform: translateY(8px); }
     to { opacity: 1; transform: none; }
   }
 }
-[data-language-notice] .credit-scatter-layer::backdrop { background: transparent; pointer-events: none; }
+dialog[data-language-notice] .credit-scatter-layer::backdrop { background: transparent; pointer-events: none; }
 
+/* The globe and header dropdowns use the same translucent panel. */
+:is(.game-subnavigation, .language-picker) {
+  padding:18px 20px 22px;
+  border:0;
+  background:rgba(8,8,8,.58);
+  backdrop-filter:blur(12px);
+  -webkit-backdrop-filter:blur(12px);
+  box-shadow:none;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  scrollbar-width:thin;
+  scrollbar-color:#555 transparent;
+}
+@media (max-width:598px) {
+  :is(.game-subnavigation, .language-picker) { padding:14px 16px 18px; }
+}
 .language-picker {
-  position:fixed;z-index:1200;
-  width:min(158px,calc(100vw - 16px));
-  display:grid;gap:2px;padding:5px;border:1px solid #ffffff24;border-radius:13px;
-  background:#242426;color:#f6f6f6;
-  box-shadow:0 12px 28px #0007;
-  transform-origin:top right;
+  position:fixed;
+  z-index:1200;
+  box-sizing:border-box;
+  width:min(240px,calc(100vw - 40px));
+  max-height:calc(100dvh - 112px);
+  display:grid;
+  align-content:start;
+  font-family:var(--font-navigation,inherit);
+  --menu-font-size:17px;
 }
 .language-picker[hidden] { display:none; }
 .language-picker button {
-  border:none;min-height:37px;padding:5px 10px;border-radius:8px;
-  color:inherit;background:transparent;cursor:pointer;text-align:start;
-  font:600 14px/1.3 system-ui, sans-serif;
+  position:relative;
+  display:block;
+  width:max-content;
+  max-width:100%;
+  min-height:46px;
+  padding:10px 0;
+  color:#bbb;
+  background:none;
+  font-size:var(--menu-font-size);
+  font-weight:400;
+  line-height:1.4;
+  transition:color 260ms var(--ease),transform 440ms var(--ease);
 }
-.language-picker button[aria-current=true] { color:var(--site-accent-text,#ff9b71);background:#ffffff14; }
-.language-picker button:focus-visible { outline:2px solid var(--site-accent-text,#ff9b71);outline-offset:-2px; }
-@media (hover: hover) { .language-picker button:hover { background:#ffffff18; } }
-@media (pointer:coarse) { .language-picker button { min-height:44px; } }
+.language-picker button:is(:hover,:focus-visible) {
+  color:#fff;
+  background:none;
+  transform:translateX(4px);
+}
+.language-picker button {
+  border:0;
+  font-family:inherit;
+  text-align:start;
+  cursor:pointer;
+}
+.language-picker button[aria-current=true], .site-header .social-links > .language-switch[aria-expanded=true] { color:#fff; }
+.language-picker button::after {
+  content:"";
+  position:absolute;
+  inset-inline:0;
+  bottom:6px;
+  height:1px;
+  background:var(--accent,var(--site-accent,#ff5d1c));
+  transform:scaleX(0);
+  transform-origin:left;
+  transition:transform 360ms var(--ease);
+}
+.language-picker button:is([aria-current=true],:hover,:focus-visible)::after,
+.site-header .social-links > .language-switch[aria-expanded=true]::after { transform:scaleX(1); }
+.language-picker button:focus-visible { outline:2px solid var(--site-accent-text,#ff9b71);outline-offset:2px; }
 @media (prefers-reduced-motion:no-preference) {
-  .language-picker:not([hidden]) { animation:language-picker-in 170ms cubic-bezier(.24,.6,.31,1) both; }
-  @keyframes language-picker-in { from { opacity:0;transform:translateY(-5px) scale(.96); } to { opacity:1;transform:none; } }
+  .language-picker:not([hidden]) { animation:language-picker-in 220ms var(--ease) both; }
+  @keyframes language-picker-in { from { opacity:0;transform:translateY(-8px); } to { opacity:1;transform:none; } }
+}
+@media (prefers-reduced-motion:reduce) {
+  .language-picker button,.language-picker button::after { transition:none; }
+  .language-picker button:is(:hover,:focus-visible) { transform:none; }
 }
