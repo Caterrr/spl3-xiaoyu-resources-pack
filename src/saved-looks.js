@@ -5,7 +5,7 @@ import {createLookPreview} from './look-preview.js?v=645cb4f59c45';
 
 
 import {existingLook,sameLook,saveNewLook,readLookInput,editorURL} from './look-library.js?v=ebd05beb2b03';
-import {loadProfile} from './look-profiles.js?v=157c398dd95c';
+import {loadProfile} from './look-profiles.js?v=fa5e3ce163ea';
 
 const games={spl3:'喷3',raiders:'涂击队'};
 

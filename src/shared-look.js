@@ -1,6 +1,6 @@
 import {syncLooks} from './account.js?v=1e2a4621f8bd';
 import {decodeSharedLook,stageSharedLook} from './look-share-data.js?v=89630afd86fc';
-import {loadProfile} from './look-profiles.js?v=157c398dd95c';
+import {loadProfile} from './look-profiles.js?v=fa5e3ce163ea';
 import {createLookPreview} from './look-preview.js?v=645cb4f59c45';
 import {existingLook,saveNewLook,editorURL} from './look-library.js?v=ebd05beb2b03';
 

@@ -1,6 +1,6 @@
-import {bindColorInput, inkChanged, mountHairGradient} from './hair-gradient-control.js?v=bd963c9c521b';
-import {mountHeadgearControls} from './customizer-headgear-controls.js?v=bf7a106e8fe6';
-import {catalogEnglish, interfaceText} from './customizer-language.js?v=56084bffaa5c';
+import {bindColorInput, inkChanged, mountHairGradient} from './hair-gradient-control.js?v=3acb5bb736a7';
+import {mountHeadgearControls} from './customizer-headgear-controls.js?v=7c9edf8373a7';
+import {catalogEnglish, interfaceText} from './customizer-language.js?v=2ee7c9c3a942';
 import {createGearBrandFilter} from './gear-brand-filter.js?v=464715626e68';
 import {compatibleWeapon, createWeaponMount, setupWeaponPicker} from './pose-weapons.js?v=1f9a694bc28b';
 import {loadingFailure} from './loading-failure.js?v=69a02a24ac31';
@@ -11,10 +11,10 @@ import {setupPosePanel} from './customizer-pose-menu.js?v=f747b1bf894e';
 import {savedLooks} from './account.js?v=1e2a4621f8bd';
 import {takeSharedLook} from './look-share-data.js?v=89630afd86fc';
 import {lookAction} from './look-state.js?v=5706a2c7cc46';
-import {mountSavedLooks} from './saved-looks.js?v=36f6c125f646';
+import {mountSavedLooks} from './saved-looks.js?v=753bb9af5c02';
 const gameKey=new URLSearchParams(location.search).get('game')==='spl3'?'spl3':'raiders';
 const gameName=gameKey==='spl3'?'喷3':'涂击队';
-const profiles={raiders:{catalog:'./catalog/raiders/customizer.json?v=afa33936a92f',core:'./customizer-core.js?v=da202eb84f08'},spl3:{catalog:'./catalog/spl3/customizer.json?v=c662621acc70',core:'./customizer-spl3-core.js?v=fb24ad59fbcd'}};
+const profiles={raiders:{catalog:'./catalog/raiders/customizer.json?v=ae8a8b7c47f6',core:'./customizer-core.js?v=da202eb84f08'},spl3:{catalog:'./catalog/spl3/customizer.json?v=ae8a8b7c47f6',core:'./customizer-spl3-core.js?v=fb24ad59fbcd'}};
 let DEFAULTS,SKIN_PRESETS,setSkinColor,restoreSkinSave,normalize,assemble,dispose,tintCharacter,setEye,exportCharacter,supports,headgearAvailable,wearFlags;
 
 const $=s=>document.querySelector(s),stage=$('#character-stage'),status=$('#stage-message'),overlay=$('#stage-status'),retry=$('#retry-character'),download=$('#download-character'),previewFeedback=$('#preview-feedback'),downloadStatus=$('#download-status');
