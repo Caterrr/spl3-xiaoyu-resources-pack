@@ -104,11 +104,6 @@
 
 @media(max-width:760px){
   .scene-page .site-header { padding-block:6px 0; }
-  .scene-page .header-layout { min-width:0;flex-wrap:wrap;gap:0; }
-  .scene-page .site-header .category-navigation { flex:1 1 100%;width:100%;min-width:0; }
-  .scene-page .site-header .social-links { flex:none;justify-content:flex-end;min-width:0; }
-  .scene-page .site-header .game-navigation { gap:5px!important;justify-content:space-between; }
-  .scene-page .site-header .game-navigation>li>:is(a,button) { min-width:0;min-height:36px;padding-inline:1px;font-size:clamp(12px,3.4vw,15px); }
-  .scene-page .site-header .game-menu-caret { margin-left:3px; }
-  .scene-page .site-header .social-links>:is(button,a) { width:36px;height:36px;padding:6px; }
+  .sb-title { flex-wrap:wrap; }
+  .sb-document { flex-wrap:wrap; }
 }
