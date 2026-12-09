@@ -4,36 +4,6 @@ import {impactScales, shrinkFace, scatterSquares} from './credit-scatter.js?v=12
 // the credit line also stays in every export dialog.
 export const creditKey = 'ink-credit-acknowledged';
 const dialog = document.querySelector('#credit-dialog');
-const authorLink = dialog.querySelector('#credit-author a');
-const authorPlatform = authorLink.querySelector('.credit-platform');
-const authorName = authorLink.querySelector('.credit-name');
-const chineseCredit = {
-  href: authorLink.getAttribute('href'),
-  label: authorLink.getAttribute('aria-label'),
-  platform: authorPlatform.textContent,
-  name: authorName.textContent,
-};
-const xCredit = {
-  href: 'https://x.com/cater255?s=11',
-  label: 'X @Cater255',
-  platform: 'X',
-  name: '@Cater255',
-};
-const supported = new Set(['zh', 'en', 'ja', 'ko']);
-let initialLanguage = new URLSearchParams(location.search).get('lang');
-if (!supported.has(initialLanguage)) {
-  try { initialLanguage = localStorage.getItem('ink-customizer-language'); } catch {}
-}
-function setCreditAccount(language) {
-  const credit = ['en', 'ja', 'ko'].includes(language) ? xCredit : chineseCredit;
-  authorLink.setAttribute('href', credit.href);
-  authorLink.setAttribute('aria-label', credit.label);
-  authorPlatform.textContent = credit.platform;
-  authorName.textContent = credit.name;
-}
-setCreditAccount(initialLanguage || document.documentElement.lang);
-new MutationObserver(() => setCreditAccount(document.documentElement.lang))
-  .observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
 
 function acknowledged() {
   try { return sessionStorage.getItem(creditKey) === '1'; } catch { return false; }
