@@ -1,3 +1,4 @@
+import {makeCatalogSearch,matchesCatalog} from './catalog-search.js?v=361a76f9323f';
 import {weaponType, weaponTypeLabels} from './weapon-types.js?v=d7cc4ac98aa7';
 import {frameWeaponPoster} from './weapon-poster.js?v=4a9077c8a383';
 import {Group} from 'three';
@@ -169,6 +170,8 @@ export function setupWeaponPicker(panel, onChoose) {
   const sources = picker.querySelector('.weapon-sources');
   const grid = picker.querySelector('.weapon-grid');
   let pose, family, selected = '', game = '', busy = false, revision = 0;
+  const search=makeCatalogSearch({label:'搜索武器',changed:draw});
+  grid.before(search.wrapper,search.status);
 
   function highlight() {
     remove.disabled = !selected;
@@ -207,9 +210,10 @@ export function setupWeaponPicker(panel, onChoose) {
     try {
       const items = await catalog(game);
       if (ticket !== revision) return;
-      const choices = items.filter(item => item.family === family);
+      const choices = items.filter(item => item.family === family && matchesCatalog(search.query(),item.label,item.name,item.id,item.source));
+      search.report(choices.length);
       grid.replaceChildren(...choices.map(choice));
-      if (!choices.length) grid.textContent = '这个来源暂无同类武器';
+      if (!choices.length&&!search.query()) grid.textContent = '这个来源暂无同类武器';
       highlight();
     } catch {
       if (ticket !== revision) return;
@@ -239,6 +243,7 @@ export function setupWeaponPicker(panel, onChoose) {
     if (!family) return;
     game = selected.split('/')[1] || game;
     title.textContent = panel.querySelector('.pose-list [aria-pressed="true"] .pose-caption')?.textContent || weaponTypeLabels.get(family);
+    search.reset();
     display(true);
     draw();
     back.focus({preventScroll:true});

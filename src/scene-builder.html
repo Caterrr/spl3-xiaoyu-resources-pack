@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111115"><meta name="resource-base" content="https://ink-armory-aisaka-1010.cater-dcy.chatgpt.site/">
+<title>场景搭建（维护中） · 奇迹鱿鱿</title>
+<link rel="icon" href="./assets/site-icon.ico"><script src="./site-theme.js?v=6d6535262071"></script>
+<link rel="stylesheet" href="./site-theme.css?v=ddcef8eee672"><link rel="stylesheet" href="./styles.css?v=90d4168c5c24"><link rel="stylesheet" href="./typography.css?v=a554d1e98007"><link rel="stylesheet" href="./responsive.css?v=b825bf0f03c3"><link rel="stylesheet" href="./account.css?v=c55eead6082a">
+<link rel="stylesheet" href="./model-menu.css?v=3c6dbfd9b6c4"><link rel="stylesheet" href="./scene-builder/studio.css?v=1cb8d4e35346">
+<script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.min.js"}}</script>
+<script src="./model-menu.js?v=48fe600b73f7" defer></script><script type="module" src="./account-ui.js?v=69a185fe6b5f"></script>
+</head><body class="scene-page">
+<a class="skip-link" href="#scene-workspace">跳到场景工作区</a>
+<!-- scene-site-header -->
+<main id="scene-workspace" class="sb">
+<header class="sb-title">
+  <div><div class="sb-kicker">奇迹鱿鱿 / SCENE BUILDER</div><h1>场景搭建 <span>维护中</span></h1><p>把角色、模型和背景摆成一张属于你的画面。</p></div>
+  <div class="sb-row"><button id="projects" type="button">项目</button><button id="download" class="sb-primary" type="button">导出</button></div>
+</header>
+<div class="sb-workspace">
+  <aside class="sb-card sb-objects" aria-labelledby="scene-objects-title">
+    <div class="sb-heading"><h2 id="scene-objects-title">场景物件</h2><span id="count"></span></div>
+    <div class="sb-row sb-add"><button id="add-spl3" type="button">＋ 喷3</button><button id="add-raiders" type="button">＋ 涂击队</button></div>
+    <div class="sb-row sb-add"><button id="open-library" type="button">＋ 模型库</button><label class="sb-button">导入 GLB<input id="import-model" type="file" accept=".glb,model/gltf-binary"></label></div>
+    <ul id="objects"></ul>
+    <div class="sb-row"><button id="duplicate" type="button">复制</button><button id="rename" type="button">重命名</button><button id="remove" type="button">移除</button></div>
+  </aside>
+  <section class="sb-card sb-stage" id="stage-panel" aria-label="场景预览">
+    <div class="sb-stagebar">
+      <div class="sb-row" aria-label="编辑模式"><button type="button" data-tool="view" aria-pressed="true">视角</button><button type="button" data-tool="move" aria-pressed="false">移动</button><button type="button" data-tool="pose" aria-pressed="false">姿势</button><select id="axis" aria-label="操作轴"><option value="free">自由</option><option value="x">X 轴</option><option value="y">Y 轴</option><option value="z">Z 轴</option><option value="rotate">旋转</option></select></div>
+      <div class="sb-row"><button id="undo" type="button">撤销</button><button id="redo" type="button">重做</button><button id="fit" type="button">适合视图</button><button id="fullscreen" type="button">全屏</button></div>
+    </div>
+    <div class="sb-stagebox" id="stage-box"><div id="frame" class="sb-frame"><canvas id="backdrop"></canvas><div id="surface"></div><div class="sb-lock" id="lock-preview" hidden><span id="lock-date"></span><strong id="lock-time"></strong><div class="sb-shortcuts" id="lock-shortcuts"><span>◉</span><span>▣</span></div></div><p id="scene-empty" hidden>在左侧添加角色或模型</p></div></div>
+    <div class="sb-stagebar sb-footer"><div class="sb-row"><span id="status" role="status" aria-live="polite">正在准备场景…</span><button id="retry-scene" type="button" hidden>重试载入</button></div><span>拖动旋转 · 滚轮缩放 · 双指手势</span></div>
+  </section>
+  <aside class="sb-card sb-inspector" aria-label="编辑器">
+    <nav class="sb-tabs" aria-label="编辑栏目"><button data-tab="actor" type="button" aria-pressed="true">物件</button><button data-tab="camera" type="button">镜头</button><button data-tab="light" type="button">灯光</button><button data-tab="wallpaper" type="button">壁纸</button><button data-tab="animation" type="button">动画</button></nav>
+    <div id="inspector" class="sb-fields"></div>
+  </aside>
+</div>
+<p class="sb-attribution">使用时请注明：模型与换装由 <a href="https://github.com/Caterrr">小鱼 / Caterrr</a> 整理；游戏素材归原版权方所有。项目保存在当前浏览器。</p>
+</main>
+<dialog id="scene-dialog" class="sb-dialog"><form method="dialog" class="sb-dialog-header"><h2 id="dialog-title"></h2><button value="cancel" aria-label="关闭">×</button></form><div id="dialog-body"></div></dialog>
+<!-- scene-social-dialog -->
+<script type="module" src="./social.js?v=7c1153169a03"></script><script type="module" src="./scene-builder/studio.mjs?v=e721a8b993d0"></script>
+</body></html>

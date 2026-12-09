@@ -1,0 +1,28 @@
+const ascii = value => String(value??'').normalize('NFKD').toLowerCase().replace(/\p{M}/gu,'').replace(/[\s_./:·-]+/g,' ').trim();
+export function matchesCatalog(query, ...values) {
+  const words=ascii(query).split(' ').filter(Boolean);
+  if(!words.length)return true;
+  const fields=values.flat(Infinity).filter(x=>typeof x==='string'||typeof x==='number').map(ascii);
+  return words.every(word=>fields.some(field=>field.includes(word)||field.replace(/ /g,'').includes(word)));
+}
+export function makeCatalogSearch({label,placeholder=label,empty='找不到符合的项目',changed}){
+ const wrapper=document.createElement('div');wrapper.className='catalog-search';
+ wrapper.setAttribute('role','search');wrapper.setAttribute('aria-label',label);
+ const icon=document.createElement('span');icon.className='catalog-search-icon';icon.setAttribute('aria-hidden','true');
+ const input=document.createElement('input');input.type='search';input.autocomplete='off';input.spellcheck=false;
+ input.setAttribute('aria-label',label);input.placeholder=placeholder;
+ const clear=document.createElement('button');clear.type='button';clear.className='catalog-search-clear';clear.textContent='×';clear.setAttribute('aria-label','清除搜索');clear.hidden=true;
+ wrapper.append(icon,input,clear);
+ const status=document.createElement('p');status.className='catalog-search-status';status.setAttribute('role','status');status.hidden=true;
+ let timer=0;
+ function update(now=false){
+  clear.hidden=!input.value;
+  clearTimeout(timer);
+  if(now)changed(input.value.trim());else timer=setTimeout(()=>changed(input.value.trim()),135);
+ }
+ input.addEventListener('input',event=>{if(!event.isComposing)update();});
+ input.addEventListener('compositionend',()=>update());
+ input.addEventListener('keydown',event=>{if(event.key==='Escape'&&input.value){event.preventDefault();event.stopPropagation();input.value='';update(true);}});
+ clear.addEventListener('click',()=>{input.value='';update(true);input.focus();});
+ return {wrapper,status,query:()=>input.value.trim(),reset(){clearTimeout(timer);input.value='';clear.hidden=true;status.hidden=true;},report(n){status.hidden=!input.value.trim();status.textContent=n?'找到 '+n+' 项':empty;}};
+}

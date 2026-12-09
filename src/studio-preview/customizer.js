@@ -1,15 +1,17 @@
+import {catalogEnglish} from '../customizer-language.js?v=2ee7c9c3a942';
+import {makeCatalogSearch,matchesCatalog} from '../catalog-search.js?v=361a76f9323f';
 import {bindColorInput, inkChanged, mountHairGradient} from '../hair-gradient-control.js?v=3acb5bb736a7';
 import {mountHeadgearControls} from '../customizer-headgear-controls.js?v=7c9edf8373a7';
 import {catalogEnglish, interfaceText} from '../customizer-language.js?v=2ee7c9c3a942';
 import {createGearBrandFilter} from '../gear-brand-filter.js?v=464715626e68';
-import {compatibleWeapon, createWeaponMount, setupWeaponPicker} from '../pose-weapons.js?v=1f9a694bc28b';
+import {compatibleWeapon, createWeaponMount, setupWeaponPicker} from '../pose-weapons.js?v=9fc1ba01f73b';
 import {loadingFailure} from '../loading-failure.js?v=69a02a24ac31';
 import {capturePng, setupExportDialog} from '../customizer-png.js?v=39fec9bfe480';
 import * as THREE from '../vendor/three/build/three.module.min.js';
 import {OrbitControls} from '../vendor/three/examples/jsm/controls/OrbitControls.js';
 import {setupPosePanel} from '../customizer-pose-menu.js?v=f747b1bf894e';
-import {lookAction} from '../look-state.js?v=5706a2c7cc46';
-import {mountSavedLooks} from '../saved-looks.js?v=753bb9af5c02';
+import {lookAction} from '../look-state.js?v=f201221417bc';
+import {mountSavedLooks} from '../saved-looks.js?v=d75086bc97b3';
 const gameKey=new URLSearchParams(location.search).get('game')==='spl3'?'spl3':'raiders';
 const gameName=gameKey==='spl3'?'喷3':'涂击队';
 import {profiles} from './customizer-profiles.js?v=e5ee9962b7ea';
@@ -61,7 +63,7 @@ async function refreshWeapon(frame = true) {
 const headgearControls=mountHeadgearControls($('#outfit-choices'),$('#headgear-style'),value=>change({headgearAdjustment:value}),frameHeadgear);
 let previewBeforeHeadgear;
 let readAdjustmentKey;
-let wearKind='clothes';
+let wearKind='clothes',wardrobeSearch;
 const wearKey=()=>({clothes:'outfit',bottoms:'bottom'})[wearKind]||wearKind;
 const brandFilter=gameKey==='spl3'?createGearBrandFilter(()=>{
   outfitChoices();
@@ -247,6 +249,12 @@ function outfitChoices(){
   else if(wearKind==='headgear')entries=catalog.headgear.filter(entry=>headgearAvailable(entry,state));
   else entries=catalog[wearKind].filter(entry=>supports(entry,state.gender));
   if(brandFilter)entries=brandFilter.filter(entries,wearKind);
+  if(!wardrobeSearch){
+    wardrobeSearch=makeCatalogSearch({label:'搜索服装',changed:outfitChoices});
+    $('#outfit-choices').before(wardrobeSearch.wrapper,wardrobeSearch.status);
+  }
+  if(wardrobeSearch.query())entries=entries.filter(e=>matchesCatalog(wardrobeSearch.query(),e.name,e.id,e.source,e.accessibleName,catalogEnglish(e,gameKey)));
+  wardrobeSearch.report(entries.length);
   choices($('#outfit-choices'),entries.map(entry=>({...entry,poster:entry.variants?.[state.gender]?.poster||entry.poster})),id=>{
     const key=wearKey();
     change(key==='headgear'&&id!==state.headgear?{headgear:id,headgearStyle:0}:{[key]:id});
@@ -328,6 +336,7 @@ async function init(){
     for (const button of wearTabs) button.addEventListener('click', () => {
       if (wearKind === button.dataset.kind) return;
       wearKind = button.dataset.kind;
+      wardrobeSearch?.reset();
       for (const tab of wearTabs) tab.setAttribute('aria-pressed', String(tab === button));
       outfitChoices();
       $('.outfit-scroll').scrollTop = 0;
