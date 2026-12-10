@@ -9,8 +9,9 @@ import {loadingFailure} from './loading-failure.js?v=69a02a24ac31';
 const resourceBase=document.querySelector('meta[name=resource-base]')?.content||'';
 const resourceUrl=path=>new URL(path,resourceBase||location.href).href;
 const game=window.libraryGame;
-const links=[...document.querySelectorAll('.navigation a[data-section]')].filter(link=>link.dataset.game===game.key && link.dataset.section!=='customizer');
+const links=[...document.querySelectorAll('#library-navigation a[data-section]')].filter(link=>link.dataset.game===game.key && link.dataset.section!=='customizer');
 const content=document.querySelector('#content');
+for(const link of document.querySelectorAll('[data-library-game]'))if(link.dataset.libraryGame===game.key)link.setAttribute('aria-current','true');
 const catalogs=new Map();
 let renderVersion=0;
 let pageObserver;
@@ -253,7 +254,7 @@ async function renderSection(){
  const requested=new URL(location.href).searchParams.get('section');
  const active=links.find(link=>link.dataset.section===requested)||links.find(link=>link.dataset.section===game.defaultSection)||links[0];
  for(const link of links){if(link===active)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');}
- const label=game.sections.find(([section])=>section===active.dataset.section)?.[1]||'模型库';
+ const label=active.querySelector('[data-main-nav-lang="zh"]')?.textContent||game.sections.find(([section])=>section===active.dataset.section)?.[1]||'模型库';
  content.setAttribute('aria-label',label);document.title=label+' · '+game.name+'模型库';
  content.replaceChildren();
  const status=document.createElement('p');status.className='library-status';status.setAttribute('role','status');status.textContent='加载中';content.append(status);

@@ -1,3 +1,4 @@
+import {writeSceneHandoff} from './scene-builder/handoff.mjs';
 import {makeCatalogSearch,matchesCatalog} from './catalog-search.js?v=361a76f9323f';
 import {bindColorInput, inkChanged, mountHairGradient} from './hair-gradient-control.js?v=fa1c8e027c5e';
 import {mountHeadgearControls} from './customizer-headgear-controls.js?v=97068973fd67';
@@ -68,6 +69,7 @@ const brandFilter=gameKey==='spl3'?createGearBrandFilter(()=>{
 if(brandFilter)$('#wear-categories').after(brandFilter.select);
 function showStatus(message,error=false){status.textContent=message;overlay.hidden=!message;retry.hidden=!error;}
 const portraitButton = $('#open-portrait');
+const sceneButton = $('#open-scene');
 const exportTrigger=$('#open-export'), exportOptions=$('#export-options'), dice=$('#randomize-character');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -101,6 +103,7 @@ function updateDownload(){
   window.dispatchEvent(new Event('ink-look-ready'));
   const unavailable=loading||poseBusy||weaponBusy||exporting||hasError||!model;
   portraitButton.disabled=exportTrigger.disabled=dice.disabled=unavailable;
+  if(sceneButton)sceneButton.disabled=unavailable;
   for(const option of exportOptions.querySelectorAll('[data-format]'))option.disabled=unavailable;
   for(const el of document.querySelectorAll('.editor-toolbar,.editor-panel'))el.inert=exporting;
   $('#reset-character').disabled=exporting;
@@ -480,6 +483,14 @@ async function init(){
       url.searchParams.set('game',gameKey);
       // Carry the active outfit even when the user chose not to persist a change.
       try {sessionStorage.setItem('ink-studio-source',JSON.stringify({game:gameKey,state,pose:previewPose,weapon}));} catch {}
+      location.assign(url.href);
+    });
+    sceneButton?.addEventListener('click',()=>{
+      const url=new URL('./scene-builder.html',location.href),id=crypto.randomUUID();
+      try { writeSceneHandoff(sessionStorage,id,{game:gameKey,state,pose:previewPose,weapon}); }
+      catch { showStatus('无法带入角色。请检查浏览器是否允许站点存储。',true);return; }
+      url.searchParams.set('carry',id);
+      url.searchParams.set('lang',document.documentElement.lang.split('-')[0]);
       location.assign(url.href);
     });
     setupExportDialog(exportTrigger,exportOptions,downloadModel);

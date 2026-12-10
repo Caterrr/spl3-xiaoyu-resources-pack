@@ -1,3 +1,4 @@
+import {readSceneHandoff,clearSceneHandoff} from './handoff.mjs';
 import {loadProfile} from '../look-profiles.js';
 import {savedLooks, syncLooks} from '../account.js';
 import {readLookInput,saveNewLook} from '../look-library.js';
@@ -12,6 +13,27 @@ const nameOfLook=()=>selected()?.name??'搭配';
 const state=readProjects(),hadSaved=state.projects.length>0;
 if(!state.projects.length){const p=project();p.selected=p.actors[0].id;state.projects.push(p);state.current=p.id;}
 let doc=state.projects.find(p=>p.id===state.current)||state.projects[0];
+const intakeUrl=new URL(location.href),carryToken=intakeUrl.searchParams.get('carry');
+let importedLook=false,carryIssue='';
+if(carryToken){
+ try{
+  const incoming=readSceneHandoff(sessionStorage,carryToken);
+  if(incoming){
+   if(hadSaved&&state.projects.length>=limits.projects)throw Error('PROJECT_LIMIT');
+   const fresh=project('角色合照',false),a=actor(incoming.game,'角色 1');
+   a.state=incoming.state;a.pose=incoming.pose||'rest';a.weapon=incoming.weapon||'';
+   fresh.actors=[a];fresh.selected=a.id;
+   const normalized=normalizeProject(fresh);
+   const target={projects:[...(hadSaved?state.projects:[]),normalized],current:normalized.id};
+   saveProjects(target);
+   state.projects=target.projects;state.current=target.current;doc=normalized;importedLook=true;
+   clearSceneHandoff(sessionStorage);
+  }else carryIssue='没有读到要带入的角色。请从奇迹鱿鱿再试一次。';
+ }catch(e){carryIssue=e.message==='PROJECT_LIMIT'?'项目已满。请从「项目」清理一个项目后再带入角色。':'未能带入角色；原来的项目没有被替换。';}
+ if(importedLook){
+  intakeUrl.searchParams.delete('carry');history.replaceState(history.state,'',intakeUrl);
+ }
+}
 let workspace='create', view='actor', canvasTool='wallpaper', tool='view', axis='free', joint='', busy=false, playing=false, openLibVersion=0, uiVersion=0, started=hadSaved, stage, cachedImage=null, imageKey=null;
 let past=[],future=[],dragBase=null,lastCamera,saveTimer,backdropStamp,backdropImage;
 const selected=()=>doc.actors.find(a=>a.id===doc.selected)||null;
@@ -706,4 +728,6 @@ window.addEventListener('pagehide',save);
 setInterval(()=>{const s=lockStrings();$('lock-date').textContent=s.day;$('lock-time').textContent=s.time;},30000);
 setLanguage();
 new MutationObserver(()=>{setLanguage();fullscreenLabel();applyTool(tool);refresh();}).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
-applyTool('view');refresh();updateWallpaper();if(stage)void buildScene({fit:!hadSaved});
+applyTool('view');refresh();updateWallpaper();
+if(stage)void buildScene({fit:!hadSaved||importedLook}).then(()=>{if(carryIssue)note(carryIssue);});
+else if(carryIssue)note(carryIssue);

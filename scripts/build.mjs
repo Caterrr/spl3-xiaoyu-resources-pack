@@ -1,4 +1,5 @@
 import {installSceneNavigation} from './scene-navigation.mjs';
+import {installMainNavigation} from './main-navigation.mjs';
 import {applyGearMaterials} from './gear-materials.mjs';
 import {cpSync,mkdirSync,readFileSync} from 'node:fs';
 import {spawnSync} from 'node:child_process';
@@ -15,3 +16,4 @@ cpSync(root+'src',root+'dist',{recursive:true});
 applyGearMaterials(new URL('../dist/', import.meta.url));
 
 installSceneNavigation(fileURLToPath(new URL('../dist', import.meta.url)));
+installMainNavigation(fileURLToPath(new URL("../dist/",import.meta.url)));
