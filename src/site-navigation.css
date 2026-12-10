@@ -76,3 +76,14 @@ body:has(.site-header[data-site-nav="drill"]) .language-picker{
  .site-header[data-site-nav="drill"] :is(#model-library-menu,#creator-subnavigation,#feature-subnavigation),
  body:has(.site-header[data-site-nav="drill"]) .language-picker{background-color:rgb(12 11 13 / .89)}
 }
+
+/* Inside the question menu, use white text and icons; the trigger keeps its spectrum. */
+.site-header[data-site-nav="drill"] #feature-subnavigation :is(a,button,h2,.menu-spectrum,.feature-option-icon,.social-icon){
+ color:#fff;
+}
+.site-header[data-site-nav="drill"] #feature-subnavigation .menu-spectrum{
+ background:none;-webkit-text-fill-color:currentColor;
+}
+.site-header[data-site-nav="drill"] #feature-subnavigation :is(a,button)::after{background-color:#fff}
+.site-header[data-site-nav="drill"] #feature-subnavigation .contact-option svg [fill]:not([fill="none"]){fill:currentColor}
+.site-header[data-site-nav="drill"] #feature-subnavigation .contact-option svg [stroke]:not([stroke="none"]){stroke:currentColor}
