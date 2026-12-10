@@ -5,7 +5,7 @@
 <title>场景搭建（测试版） · 奇迹鱿鱿</title>
 <link rel="icon" href="./assets/site-icon.ico"><script src="./site-theme.js?v=6d6535262071"></script>
 <link rel="stylesheet" href="./site-theme.css?v=ddcef8eee672"><link rel="stylesheet" href="./styles.css?v=90d4168c5c24"><link rel="stylesheet" href="./typography.css?v=a554d1e98007"><link rel="stylesheet" href="./responsive.css?v=b825bf0f03c3"><link rel="stylesheet" href="./account.css?v=c55eead6082a">
-<link rel="stylesheet" href="./model-menu.css?v=85e07b3c5acc"><link rel="stylesheet" href="./scene-builder/studio.css?v=cce9c03ce7b5">
+<link rel="stylesheet" href="./model-menu.css?v=85e07b3c5acc"><link rel="stylesheet" href="./scene-builder/studio.css?v=b99114e620c4">
 <script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.min.js"}}</script>
 <script src="./model-menu.js?v=48fe600b73f7" defer></script><script type="module" src="./account-ui.js?v=69a185fe6b5f"></script>
 <link rel="stylesheet" href="./customizer-language.css?v=5a6f3e88a9fb">
@@ -14,13 +14,19 @@
 <a class="skip-link" href="#scene-workspace" data-scene-copy="skip">跳到场景工作区</a>
 <!-- scene-site-header -->
 <main id="scene-workspace" class="sb">
+<h1 class="sb-page-heading"><span data-scene-copy="builder">场景搭建</span><small data-scene-copy="beta">测试版</small></h1>
 <header class="sb-title">
+  <div class="sb-workspace-switch">
   <button id="projects" type="button" aria-haspopup="dialog" aria-controls="scene-dialog" aria-label="项目" data-scene-aria="projects">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span data-scene-copy="projects">项目</span>
   </button>
-  <h1><span data-scene-copy="builder">场景搭建</span><small data-scene-copy="beta">测试版</small></h1>
-  <button id="download" class="sb-primary" type="button" aria-haspopup="dialog" aria-controls="scene-dialog">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m-4 4 4-4 4 4M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg><span data-scene-copy="export">导出</span>
+  <div class="sb-segment sb-workspace-modes" role="group" data-scene-aria="workflow">
+    <button type="button" data-workspace="create" aria-pressed="true" data-scene-copy="create">创作</button>
+    <button type="button" data-workspace="export" aria-pressed="false" data-scene-copy="export">导出</button>
+  </div>
+  </div>
+  <button id="download" type="button" aria-haspopup="dialog" aria-controls="scene-dialog" aria-label="下载场景" title="下载场景" data-scene-aria="downloadScene">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m-4 4 4-4 4 4M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>
   </button>
 </header>
 <div class="sb-workspace">
@@ -59,10 +65,11 @@
         <button class="sb-sheet-handle" id="sheet-handle" type="button" aria-label="调整预览高度" title="调整预览高度" data-scene-aria="resize"><span></span></button>
         <div class="sb-stage-gestures">
           <div class="sb-segment sb-stage-modes" aria-label="拖动画面时" data-scene-aria="gestures">
-            <button type="button" data-tool="view" aria-pressed="true" data-scene-copy="view">视角</button>
-            <button type="button" data-tool="move" aria-pressed="false" data-scene-copy="move">移动</button>
+            <button type="button" data-tool="view" aria-pressed="true" aria-label="视角" title="视角" data-scene-aria="view"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><ellipse cx="12" cy="12" rx="3.6" ry="8"/><path d="M4.5 14h15"/></svg><span data-scene-copy="view">视角</span></button>
+            <button type="button" data-tool="move" aria-pressed="false" aria-label="移动" title="移动" data-scene-aria="move"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 13V3m-3 3 3-3 3 3m-3 7-8 5m1-4-1 4 4 1m4-6 8 5m-4 1 4-1-1-4"/></svg><span data-scene-copy="move">移动</span></button>
+            <button type="button" data-tool="pose" aria-pressed="false" aria-label="姿势" title="姿势" data-scene-aria="poseTool"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2"/><path d="M12 22v-7m-3 7v-9l-3-3V5m0 5 4 1h4a3 3 0 0 1 3 3v2m-3-2v8"/></svg><span data-scene-copy="poseTool">姿势</span></button>
           </div>
-          <div class="sb-direction">
+          <div class="sb-direction" id="gesture-direction">
             <button id="axis-toggle" type="button" aria-expanded="false" aria-controls="axis-chips">
               <span id="axis-label" data-scene-copy="axes">方向</span>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
@@ -88,19 +95,19 @@
     </div>
     <input id="import-model" type="file" accept=".glb,model/gltf-binary" hidden>
     <nav class="sb-tabs" data-panel="tools" aria-label="场景设置" data-scene-aria="settings">
-      <button type="button" data-tab="actor" aria-pressed="true" aria-controls="inspector" data-scene-copy="place">摆放</button>
-      <button type="button" data-tab="style" aria-pressed="false" aria-controls="inspector" data-scene-copy="style">穿搭</button>
-      <button type="button" data-tab="pose" aria-pressed="false" aria-controls="inspector" data-scene-copy="pose">动作</button>
-      <button type="button" data-tab="camera" aria-pressed="false" aria-controls="inspector" data-scene-copy="camera">镜头</button>
-      <button type="button" data-tab="light" aria-pressed="false" aria-controls="inspector" data-scene-copy="light">灯光</button>
-      <button type="button" data-tab="wallpaper" aria-pressed="false" aria-controls="inspector" data-scene-copy="canvas">画布</button>
+      <button type="button" data-tab="actor" data-section-mode="both" aria-pressed="true" aria-controls="inspector" data-scene-copy="place">摆放</button>
+      <button type="button" data-tab="style" data-section-mode="create" aria-pressed="false" aria-controls="inspector" data-scene-copy="style">穿搭</button>
+      <button type="button" data-tab="pose" data-section-mode="create" aria-pressed="false" aria-controls="inspector" data-scene-copy="pose">动作</button>
+      <button type="button" data-tab="camera" data-section-mode="create" aria-pressed="false" aria-controls="inspector" data-scene-copy="camera">镜头</button>
+      <button type="button" data-tab="background" data-section-mode="export" aria-pressed="false" aria-controls="inspector" data-scene-copy="background" hidden>背景</button>
+      <button type="button" data-tab="light" data-section-mode="both" aria-pressed="false" aria-controls="inspector" data-scene-copy="light">灯光</button>
+      <button type="button" data-tab="wallpaper" data-section-mode="export" aria-pressed="false" aria-controls="inspector" data-scene-copy="image" hidden>图片</button>
     </nav>
     <div class="sb-fields" id="inspector" tabindex="-1"></div>
   </aside>
 </div>
-<p class="sb-attribution">模型与换装： <a href="https://github.com/Caterrr">小鱼 / Caterrr</a> 。游戏素材归原版权方所有。</p>
 </main>
 <dialog id="scene-dialog" class="sb-dialog" aria-labelledby="dialog-title"><form method="dialog" class="sb-dialog-header"><h2 id="dialog-title"></h2><button value="cancel" aria-label="关闭">×</button></form><div id="dialog-body"></div></dialog>
 <!-- scene-social-dialog -->
-<script type="module" src="./social.js?v=7c1153169a03"></script><script type="module" src="./scene-builder/studio.mjs?v=17870326e618"></script>
+<script type="module" src="./social.js?v=7c1153169a03"></script><script type="module" src="./scene-builder/studio.mjs?v=b49b1af4aee6"></script>
 </body></html>

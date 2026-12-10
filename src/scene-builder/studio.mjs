@@ -4,7 +4,7 @@ import {readLookInput,saveNewLook} from '../look-library.js';
 import {poseThumbnail} from '../pose-thumbnails.js';
 import {listWeapons,compatibleWeapon} from './weapons.mjs?v=a759c90f1473';
 import {saveModelFile,loadModelFile} from '../model-files.js';
-import {makeStage,listModels,findItem,resource,drawBackground,lockStrings} from './render.mjs?v=660f0b0a1d5f';
+import {makeStage,listModels,findItem,resource,drawBackground,lockStrings} from './render.mjs?v=81453e0dd474';
 import {actor,project,readProjects,saveProjects,normalizeProject,uuid,copy,transform,outputSize,limits,lights,sizes,games,sections,binary,clamp} from './project.mjs?v=74e049095f9c';
 
 const $=id=>document.getElementById(id), panel=$('inspector'), dlg=$('scene-dialog'), body=$('dialog-body');
@@ -12,8 +12,8 @@ const nameOfLook=()=>selected()?.name??'搭配';
 const state=readProjects(),hadSaved=state.projects.length>0;
 if(!state.projects.length){const p=project();p.selected=p.actors[0].id;state.projects.push(p);state.current=p.id;}
 let doc=state.projects.find(p=>p.id===state.current)||state.projects[0];
-let view='actor', canvasTool='wallpaper', tool='view', axis='free', joint='', busy=false, playing=false, openLibVersion=0, uiVersion=0, started=hadSaved, stage, cachedImage=null, imageKey=null;
-let past=[],future=[],dragBase=null,lastCamera,saveTimer;
+let workspace='create', view='actor', canvasTool='wallpaper', tool='view', axis='free', joint='', busy=false, playing=false, openLibVersion=0, uiVersion=0, started=hadSaved, stage, cachedImage=null, imageKey=null;
+let past=[],future=[],dragBase=null,lastCamera,saveTimer,backdropStamp,backdropImage;
 const selected=()=>doc.actors.find(a=>a.id===doc.selected)||null;
 let statusTimer;
 const note=(s,quiet=false)=>{
@@ -29,6 +29,9 @@ const help=s=>make('p',s,{class:'sb-help'});
 const copyByLang={
  builder:['场景搭建','Scene Builder','シーン作成','장면 만들기'],beta:['测试版','Beta','ベータ版','베타'],
  skip:['跳到场景工作区','Skip to scene','シーンへ移動','장면 작업 영역으로 건너뛰기'],
+ workflow:['工作区','Workspace','ワークスペース','작업 공간'],create:['创作','Create','作成','제작'],
+ background:['背景','Background','背景','배경'],scene:['场景','Scene','シーン','장면'],
+ downloadScene:['下载场景','Download scene','シーンをダウンロード','장면 다운로드'],
  projects:['项目','Projects','プロジェクト','프로젝트'],export:['导出','Export','書き出し','내보내기'],
  firstAdd:['＋ 添加模型','＋ Add a model','＋ モデルを追加','＋ 모델 추가'],
  add:['添加角色或道具','Add a character or prop','キャラや小物を追加','캐릭터 또는 소품 추가'],
@@ -40,6 +43,7 @@ const copyByLang={
  fit:['适配全景','Fit all models','全体を表示','전체 모델 맞춤'],fullscreen:['全屏预览','Full screen','全画面','전체 화면'],exitFull:['退出全屏','Exit full screen','全画面を終了','전체 화면 종료'],
  undo:['撤销','Undo','元に戻す','실행 취소'],redo:['重做','Redo','やり直す','다시 실행'],
  gestures:['拖动画面时','Drag to','ドラッグで操作','드래그 동작'],view:['视角','View','視点','시점'],move:['移动','Move','移動','이동'],axes:['方向','Axis','方向','방향'],
+ poseTool:['姿势','Pose','ポーズ','포즈'],poseHint:['拖动圆点，调整关节','Drag the dots to pose','丸をドラッグしてポーズを調整','점을 드래그해 자세 조정'],
  duplicate:['复制','Duplicate','複製','복제'],rename:['重命名','Rename','名前を変更','이름 바꾸기'],remove:['移除','Remove','取り除く','제거'],
  settings:['场景设置','Scene settings','シーン設定','장면 설정'],place:['摆放','Place','配置','배치'],style:['穿搭','Style','衣装','꾸미기'],
  pose:['动作','Pose','ポーズ','포즈'],camera:['镜头','Camera','カメラ','카메라'],light:['灯光','Light','照明','조명'],canvas:['画布','Canvas','画面','캔버스'],
@@ -108,7 +112,9 @@ function buttons(){
  $('undo').disabled=busy||!past.length;$('redo').disabled=busy||!future.length;
  for(const id of ['remove','rename','duplicate','toggle-visible','toggle-locked'])$(id).disabled=!selected()||busy||playing;
  $('download').disabled=busy||!stage;
- document.querySelector('[data-tool=move]').disabled=!selected()||busy||playing;
+ const a=selected();
+ document.querySelector('[data-tool=move]').disabled=!a||busy||playing;
+ document.querySelector('[data-tool=pose]').disabled=a?.kind!=='character'||a.hidden||!stage?.entry(a.id)?.ready||busy||playing;
 }
 function select(id){
  if(id===doc.selected)return;
@@ -123,9 +129,13 @@ function tabs(){
  const a=selected();
  if(['style','pose'].includes(view)&&a?.kind!=='character')view='actor';
  for(const b of document.querySelectorAll('[data-tab]')){
+  b.hidden=b.dataset.sectionMode!=='both'&&b.dataset.sectionMode!==workspace;
   b.disabled=['style','pose'].includes(b.dataset.tab)&&a?.kind!=='character';
   b.setAttribute('aria-pressed',String(b.dataset.tab===view));
  }
+ const place=document.querySelector('[data-tab=actor]');
+ place.textContent=t(workspace==='export'?'scene':'place');
+ for(const b of document.querySelectorAll('[data-workspace]'))b.setAttribute('aria-pressed',String(b.dataset.workspace===workspace));
 }
 const axisSets={
  view:[['free',['自由','Free','自由','자유']],['x',['平移','Pan','左右','좌우']],['y',['升降','Lift','上下','상하']],['z',['推拉','Zoom','ズーム','줌']],['rotate',['环绕','Orbit','回転','회전']]],
@@ -140,8 +150,11 @@ function applyTool(next){
  if(tool!==next){axis='free';showAxis(false);}
  tool=next;
  stage?.mode(tool,axis);
- for(const b of document.querySelectorAll('[data-tool]'))b.setAttribute('aria-pressed',String(b.dataset.tool===tool));
- const choices=axisSets[tool],direction=choices.find(([k])=>k===axis)?.[1][langIndex]??t('axes');
+ for(const b of document.querySelectorAll('button[data-tool]'))b.setAttribute('aria-pressed',String(b.dataset.tool===tool));
+ const choices=axisSets[tool];
+ $('gesture-direction').hidden=!choices;
+ if(!choices){showAxis(false);return;}
+ const direction=choices.find(([k])=>k===axis)?.[1][langIndex]??t('axes');
  const activeAxis=axis==='rotate'?'↻':axis.toUpperCase();
  const axisText=axis==='free'?t('axes'):activeAxis;
  $('axis-label').textContent=axisText;
@@ -174,7 +187,7 @@ function refresh(){
  $('toggle-locked').textContent=t(active?.anchored?'unpin':'pin');
  $('roster').hidden=!doc.actors.length;
  $('scene-empty').hidden=!!doc.actors.length;
- if(!active&&tool==='move')applyTool('view');
+ if((!active&&tool==='move')||(tool==='pose'&&(active?.kind!=='character'||active.hidden)))applyTool('view');
  tabs();buttons();updateProjectBadge();void inspector();
 }
 let buildVersion=0,projectChange=0;
@@ -194,17 +207,21 @@ function resume(){projectChange++;dragBase=null;lastCamera=null;stage?.setCamera
 
 function resize(){
  const size=outputSize(doc.wallpaper), box=$('stage-box'), frame=$('frame');
- const output=view==='wallpaper',inset=output?18:0,maxW=box.clientWidth-inset,maxH=box.clientHeight-inset;
+ const output=workspace==='export',inset=output?18:0,maxW=box.clientWidth-inset,maxH=box.clientHeight-inset;
  const ratio=output?size.width/size.height:Math.max(.6,maxW/Math.max(1,maxH));
  const w=Math.round(Math.max(1,Math.min(maxW,maxH*ratio))),h=Math.round(w/ratio);
  frame.style.width=w+'px';frame.style.height=h+'px';
  const c=$('backdrop'), d=Math.min(devicePixelRatio||1,2);
  if(c.width!==Math.round(w*d)||c.height!==Math.round(h*d)){c.width=Math.max(1,Math.round(w*d));c.height=Math.max(1,Math.round(h*d));stage?.resize(w,h);}
- const ctx=c.getContext('2d');if(ctx)drawBackground(ctx,doc.wallpaper,cachedImage);
+ const stamp=JSON.stringify([c.width,c.height,doc.wallpaper]);
+ if(stamp!==backdropStamp||cachedImage!==backdropImage){
+  const ctx=c.getContext('2d');if(ctx)drawBackground(ctx,doc.wallpaper,cachedImage);
+  backdropStamp=stamp;backdropImage=cachedImage;
+ }
 }
 function updateWallpaper(){
  const w=doc.wallpaper, lock=$('lock-preview');
- lock.hidden=view!=='wallpaper'||!w.lock||(canvasTool==='animation'&&!w.exportOverlay);$('lock-time').hidden=$('lock-date').hidden=!w.clock;$('lock-shortcuts').hidden=!w.shortcuts;
+ lock.hidden=workspace!=='export'||!w.lock||(view==='wallpaper'&&canvasTool==='animation'&&!w.exportOverlay);$('lock-time').hidden=$('lock-date').hidden=!w.clock;$('lock-shortcuts').hidden=!w.shortcuts;
  $('lock-time').style.transform='scaleY('+w.clockHeight+')';
  const s=lockStrings();$('lock-date').textContent=s.day;$('lock-time').textContent=s.time;resize();
  if(imageKey!==w.photo){
@@ -360,7 +377,7 @@ function poses(parent,a,core){
 async function inspector(){
  const version=++uiVersion,active=selected(), f=document.createDocumentFragment();
  const focused=document.activeElement;
- const focusAttr=panel.contains(focused)?['data-scene-pose','data-scene-wear','data-output','aria-label'].find(k=>focused.hasAttribute(k)):null;
+ const focusAttr=panel.contains(focused)?['data-scene-pose','data-scene-wear','data-output','data-bg-option','data-ink-preset','data-ink-shuffle','aria-label'].find(k=>focused.hasAttribute(k)):null;
  const finish=()=>{
   if(version!==uiVersion)return;
   const keepFocus=focusAttr&&document.activeElement===focused;
@@ -405,6 +422,7 @@ async function inspector(){
    const wear=make('div');f.append(wear,disclosure('character',t('appearance'),char),disclosure('look-tools',t('wearTools'),looksTools));wardrobe(wear,a,profile,n);
   }
   if(profile&&view==='pose'){
+   if(tool==='pose')f.append(help(t('poseHint')));
    poses(f,a,profile.core);
    const entry=stage?.entry(a.id),bones=[];entry?.made?.rig?.traverse(b=>{if(b.isBone&&b.name&&!bones.includes(b.name))bones.push(b.name);});
    if(bones.length){
@@ -427,6 +445,8 @@ async function inspector(){
   f.append(disclosure('light','手动调光',lightControls(l,set,true)));
   if(active)f.append(disclosure('actor-light','独立补光',flag('启用',!!active.ownLight,v=>actorPatch(active,{ownLight:v?{...l}:null},false)),
    ...(active.ownLight?[lightControls(active.ownLight,p=>actorPatch(active,{ownLight:{...active.ownLight,...p}},false),false)]:[])));
+ }else if(view==='background'){
+  f.append(wallpaper(true));
  }else if(view==='wallpaper'){
   const modes=make('div','',{class:'sb-segment sb-canvas-modes','aria-label':t('canvasTools')});
   modes.append(...[['wallpaper','image'],['animation','animation']].map(([mode,key])=>btn(t(key),()=>{canvasTool=mode;updateWallpaper();void inspector();},{'aria-pressed':String(mode===canvasTool),'data-output':mode})));
@@ -453,27 +473,53 @@ async function looks(a){
  code,row(btn('导入到当前角色',async()=>{const l=await readLookInput(code.value.trim());dlg.close();actorPatch(a,{game:l.game,state:{...l.state},pose:l.state.pose||'rest',weapon:l.state.weapon||''});}),btn('导入为新角色',async()=>{const l=await readLookInput(code.value.trim());dlg.close();addCharacter(l.game,l);})));
  void syncLooks().then(()=>{if(dlg.open&&slot.isConnected)list();}).catch(()=>{});
 }
-function wallpaper(){
+function wallpaper(backgroundOnly=false){
  const w=doc.wallpaper, f=document.createDocumentFragment(),size=outputSize(w),set=patch=>change(()=>Object.assign(w,patch));
  f.append(group(null,menu('尺寸',[['phone','iPhone 1206 × 2622'],['air','iPhone Air 1260 × 2736'],['max','iPhone Max 1320 × 2868'],['pad','iPad 2064 × 2752'],['mini','iPad mini 1488 × 2266'],['portrait','9:16 竖屏'],['square','1:1 方形'],['wide','16:9 横屏'],['custom','自定义']],w.preset,v=>set({preset:v})),
   ...(w.preset==='custom'?[textField('宽度',w.width,v=>set({width:clamp(v||1600,64,8192)}),{type:'number',min:64,max:8192}),textField('高度',w.height,v=>set({height:clamp(v||2000,64,8192)}),{type:'number',min:64,max:8192})]:[]),
   flag('横竖换向',w.landscape,v=>set({landscape:v})),disclosure('resolution','分辨率',menu('分辨率倍率',[.5,1,1.5,2,3,4].map(x=>[x,x+'×']),w.scale,v=>set({scale:+v})),
   help(size.width+' × '+size.height+(size.limited?'（画布大小已限制）':'')))));
- const bg=group('背景',menu('背景类型',[['solid','纯色'],['gradient','渐变'],['pattern','图案'],['photo','照片'],['transparent','透明']],w.background,v=>set({background:v})));
- if(w.background==='solid')bg.append(swatch('背景色',w.solid,v=>set({solid:v})));
+ const names={
+  background:['背景','Background','背景','배경'],solid:['纯色','Solid','単色','단색'],gradient:['渐变','Gradient','グラデーション','그라데이션'],
+  pattern:['图案','Pattern','パターン','패턴'],photo:['照片','Photo','写真','사진'],transparent:['透明','Clear','透明','투명'],
+  ink:['墨点','Ink','インク','잉크'],dot:['波点','Dots','ドット','도트'],stripe:['斜条纹','Stripes','斜め縞','사선'],
+  grid:['网格','Grid','グリッド','격자'],checker:['棋盘','Check','市松','체커'],wave:['波浪','Waves','波','물결'],
+  size:['大小','Size','サイズ','크기'],shuffle:['换一组墨点','Shuffle splats','インクをシャッフル','잉크 재배치'],
+  colors:['配色','Colors','配色','배색'],inkColor:['图案色','Pattern color','模様の色','패턴 색'],baseColor:['底色','Base color','背景色','바탕색']
+ };
+ const label=k=>names[k][langIndex], chips=(className,key,options,value,fn)=>{
+  const e=make('div','',{class:className,role:'group','aria-label':label(key)});
+  e.append(...options.map(k=>btn(label(k),()=>fn(k),{'aria-pressed':String(k===value),'data-bg-option':k})));return e;
+ };
+ const bg=group(null);bg.className='sb-backdrop-settings';
+ bg.append(chips('sb-backdrop-tabs','background',['solid','gradient','pattern','photo','transparent'],w.background,v=>set({background:v})));
+ const card=(key,...elements)=>{const el=group(label(key),...elements);el.className='sb-backdrop-card';return el;};
+ if(w.background==='solid')bg.append(card('colors',swatch(label('baseColor'),w.solid,v=>set({solid:v}))));
  if(w.background==='gradient'){
-  bg.append(row(...w.colors.map((s,i)=>swatch('颜色 '+(i+1),s,v=>set({colors:w.colors.map((x,j)=>j===i?v:x)})))),
-  flag('径向渐变',w.radial,v=>set({radial:v})),slider('角度',w.angle,0,360,1,(v,e)=>liveEdit(()=>w.angle=v,e)));
+  bg.append(card('colors',row(...w.colors.map((s,i)=>swatch(label('colors')+' '+(i+1),s,v=>set({colors:w.colors.map((x,j)=>j===i?v:x)})))),
+  flag('径向渐变',w.radial,v=>set({radial:v})),slider('角度',w.angle,0,360,1,(v,e)=>liveEdit(()=>w.angle=v,e))));
  }
- if(w.background==='pattern')bg.append(menu('图案',[['ink','墨点'],['dot','波点'],['checker','棋盘'],['wave','波浪'],['stripe','条纹'],['grid','网格']],w.pattern,v=>set({pattern:v})),
-  row(swatch('图案色',w.foreground,v=>set({foreground:v})),swatch('底色',w.patternBase,v=>set({patternBase:v}))),
-  slider('图案大小',w.patternScale,.25,5,.05,(v,e)=>liveEdit(()=>w.patternScale=v,e)),btn('换一组图案',()=>set({seed:Math.floor(Math.random()*9999)})));
+ if(w.background==='pattern'){
+  const palettes=[['#ffffff','#25b89a'],['#ff4fa0','#1d1d3b'],['#f5cc26','#6147d4'],['#1c1c1e','#f5cc26'],['#ffffff','#ff5d1c'],['#a5d83d','#2a1a4a'],['#3587ed','#e9f3ff'],['#ffffff','#ef68ae']];
+  const palette=make('div','',{class:'sb-ink-palettes'});
+  palettes.forEach(([foreground,patternBase],i)=>{
+   const b=btn('',()=>set({foreground,patternBase}),{'aria-label':label('colors')+' '+(i+1),'aria-pressed':String(w.foreground===foreground&&w.patternBase===patternBase),'data-ink-preset':String(i)});
+   b.style.setProperty('--ink-fg',foreground);b.style.setProperty('--ink-bg',patternBase);palette.append(b);
+  });
+  const patternSize=slider(label('size'),w.patternScale,.25,3,.05,(v,e)=>liveEdit(()=>w.patternScale=v,e));
+  const output=patternSize.querySelector('output'),range=patternSize.querySelector('input');
+  const format=()=>{output.textContent=Number(range.value).toFixed(1)+'×';};format();range.addEventListener('input',format);
+  bg.append(card('pattern',chips('sb-segment sb-pattern-chips','pattern',['ink','dot','stripe','grid','checker',...(w.pattern==='wave'?['wave']:[])],w.pattern,v=>set({pattern:v})),
+   patternSize,...(w.pattern==='ink'?[btn('⤨  '+label('shuffle'),()=>set({seed:(w.seed+1+Math.floor(Math.random()*9998))%9999}),{'data-ink-shuffle':''})]:[])),
+   card('colors',palette,row(swatch(label('inkColor'),w.foreground,v=>set({foreground:v})),swatch(label('baseColor'),w.patternBase,v=>set({patternBase:v})))));
+ }
  if(w.background==='photo'){
   const f=make('input','',{type:'file',accept:'image/*','aria-label':'上传背景照片'});
   f.addEventListener('change',async()=>{try{const b=f.files?.[0];if(!b)return;if(b.size>24*1024*1024)throw Error('背景照片请小于 24 MB');const id=uuid();const im=await createImageBitmap(b);im.close();await binary(id,b);set({photo:id});}catch(e){error(e);}});
   bg.append(field('背景照片',f),slider('模糊',w.blur,0,32,1,(v,e)=>liveEdit(()=>w.blur=v,e)),slider('压暗',w.dim,0,.9,.02,(v,e)=>liveEdit(()=>w.dim=v,e)));
  }
- f.append(bg,disclosure('export-quality','导出画质',group(null,menu('画质',[['draft','草稿'],['standard','标准'],['high','高'],['ultra','极致']],w.quality,v=>set({quality:v})),menu('图像格式',[['png','PNG 无损'],['jpeg','JPEG 小体积']],w.format,v=>set({format:v})))),disclosure('lock','锁屏预览',group(null,flag('显示锁屏叠层',w.lock,v=>set({lock:v})),flag('日期和时钟',w.clock,v=>set({clock:v})),flag('底部快捷图标',w.shortcuts,v=>set({shortcuts:v})),slider('时钟高度',w.clockHeight,.5,1.8,.05,(v,e)=>liveEdit(()=>w.clockHeight=v,e)),flag('将锁屏界面烘进图片',w.exportOverlay,v=>set({exportOverlay:v})))));
+ if(backgroundOnly)return bg;
+ f.append(disclosure('export-quality','导出画质',group(null,menu('画质',[['draft','草稿'],['standard','标准'],['high','高'],['ultra','极致']],w.quality,v=>set({quality:v})),menu('图像格式',[['png','PNG 无损'],['jpeg','JPEG 小体积']],w.format,v=>set({format:v})))),disclosure('lock','锁屏预览',group(null,flag('显示锁屏叠层',w.lock,v=>set({lock:v})),flag('日期和时钟',w.clock,v=>set({clock:v})),flag('底部快捷图标',w.shortcuts,v=>set({shortcuts:v})),slider('时钟高度',w.clockHeight,.5,1.8,.05,(v,e)=>liveEdit(()=>w.clockHeight=v,e)),flag('将锁屏界面烘进图片',w.exportOverlay,v=>set({exportOverlay:v})))));
  return f;
 }
 const moves=[['orbit','环绕'],['arc','弧线'],['push','推近'],['pull','拉远'],['truck','横移'],['crane','升降'],['dolly','滑动变焦'],['spiral','螺旋']];
@@ -574,7 +620,7 @@ function exportMenu(){
 
 try{
  stage=makeStage($('surface'),(c,end)=>{if(playing||busy)return;if(!end){lastCamera??=copy(doc);doc.camera=c;postpone();}else{if(lastCamera)push(lastCamera);lastCamera=null;doc.camera=c;save();}},
-  select,(id,patch,end)=>{const a=doc.actors.find(x=>x.id===id);if(a&&!a.anchored){liveEdit(()=>Object.assign(a,patch),end);if(end&&view==='actor')void inspector();}});
+  select,(id,patch,end)=>{const a=doc.actors.find(x=>x.id===id);if(a&&(!a.anchored||patch.joints)){liveEdit(()=>Object.assign(a,patch),end);if(end&&(view==='actor'||patch.joints&&view==='pose'))void inspector();}});
  stage.setCamera(doc.camera);
  const resizeObserver=new ResizeObserver(resize);resizeObserver.observe($('stage-box'));
 }catch(e){note('当前浏览器无法开启 WebGL。请在支持硬件加速的浏览器中重试，项目和设置仍可打开。');}
@@ -599,10 +645,19 @@ for(const [id,fn] of [['duplicate',duplicate],['rename',rename],['remove',remove
  ['toggle-locked',()=>{const a=selected();if(a)actorPatch(a,{anchored:!a.anchored},false);}]])
  $(id).addEventListener('click',()=>{const d=$('selection-tools');d.open=false;d.querySelector('summary').focus({preventScroll:true});try{fn();}catch(e){error(e);}});
 $('undo').addEventListener('click',()=>replace(past,future));$('redo').addEventListener('click',()=>replace(future,past));$('fit').addEventListener('click',()=>stage?.frame());
-for(const b of document.querySelectorAll('[data-tool]'))b.addEventListener('click',()=>applyTool(b.dataset.tool));
+for(const b of document.querySelectorAll('button[data-tool]'))b.addEventListener('click',()=>{
+ applyTool(b.dataset.tool);
+ if(tool==='pose'&&workspace==='create'){view='pose';panel.scrollTop=0;refresh();updateWallpaper();}
+});
+const recentTabs={create:'actor',export:'background'};
+for(const b of document.querySelectorAll('[data-workspace]'))b.addEventListener('click',()=>{
+ if(workspace===b.dataset.workspace)return;
+ recentTabs[workspace]=view;workspace=b.dataset.workspace;view=recentTabs[workspace];panel.scrollTop=0;
+ applyTool('view');refresh();updateWallpaper();
+});
 for(const b of document.querySelectorAll('[data-tab]'))b.addEventListener('click',()=>{
  view=b.dataset.tab;panel.scrollTop=0;
- if(['pose','camera','wallpaper'].includes(view))applyTool('view');
+ if(['camera','background','wallpaper'].includes(view))applyTool('view');
  refresh();updateWallpaper();
 });
 const handle=$('sheet-handle'), editor=document.querySelector('.sb');
