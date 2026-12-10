@@ -1,11 +1,4 @@
-/* Keep the name in the preview without changing the gallery's square image ratio. */
-.model-card .model-card-name {
- position:absolute;inset:auto 0 9px;z-index:1;box-sizing:border-box;
- display:block;padding:15px 9px 7px;text-align:start;pointer-events:none;
- background:linear-gradient(transparent,#080808e6 70%);
- color:#fff;font-size:clamp(.75rem,1.1vw,.88rem);font-weight:650;
- line-height:1.22;overflow-wrap:anywhere;
-}
+/* Only show the title in an opened full-screen model preview. */
 #model-dialog[data-show-model-name] #model-title {
  position:static;display:inline-block;box-sizing:border-box;width:auto;height:auto;max-width:100%;
  flex:0 1 auto;margin:4px 0 0;padding:7px 11px;clip-path:none;overflow:visible;white-space:normal;

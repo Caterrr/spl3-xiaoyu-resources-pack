@@ -192,9 +192,9 @@ function showModelError(message='预览加载失败，仍可尝试下载模型�
  modelDialog.dataset.state='error';
  modelStatus.textContent=loadingFailure(message);
 }
-function openModel(item,trigger){
+function openModel(item,trigger,showName){
  modelTrigger=trigger;activeGroup=item;
- modelDialog.toggleAttribute('data-show-model-name',trigger.querySelector('.model-card-name')!==null);
+ modelDialog.toggleAttribute('data-show-model-name',showName);
  modelVariant.replaceChildren();
  modelVariantControl.hidden=!item.mapVariants?.length;
  for(const variant of item.mapVariants||[]){
@@ -278,15 +278,10 @@ async function renderSection(){
    for(const item of items.slice(cursor,cursor+60)){
     const entry=document.createElement('div');entry.className='model-entry';entry.setAttribute('role','listitem');
     const button=document.createElement('button');button.type='button';button.className='model-card';button.setAttribute('aria-label','预览 '+item.name);button.title=item.name;button.setAttribute('aria-haspopup','dialog');
-    const name=namedPreview(button,item);button.title=name;button.setAttribute('aria-label','预览 '+name);
-    const image=document.createElement('img');image.alt=name;image.loading=cursor+fragment.childElementCount<eagerCount?'eager':'lazy';image.decoding='async';image.width=360;image.height=360;image.fetchPriority=cursor+fragment.childElementCount<2?'high':'auto';image.src=resourceUrl(item.poster);
+    bindCatalogLabel(button,item,game.key);
+    const image=document.createElement('img');image.alt=item.name;image.loading=cursor+fragment.childElementCount<eagerCount?'eager':'lazy';image.decoding='async';image.width=360;image.height=360;image.fetchPriority=cursor+fragment.childElementCount<2?'high':'auto';image.src=resourceUrl(item.poster);
     frameWeaponPoster(image,item.poster);
-    button.append(image);
-    if(searchable){
-     const caption=document.createElement('span');caption.className='model-card-name';caption.setAttribute('aria-hidden','true');
-     caption.textContent=name;button.append(caption);
-    }
-    button.addEventListener('click',()=>openModel(item,button));
+    button.append(image);button.addEventListener('click',()=>openModel(item,button,searchable));
     if(item.notes){const flag=document.createElement('span');flag.className='model-note';flag.textContent='i';flag.setAttribute('aria-label',item.notes);flag.title=item.notes;button.append(flag);}
     entry.append(button);fragment.append(entry);
    }
