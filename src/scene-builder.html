@@ -5,7 +5,7 @@
 <title>场景搭建（测试版） · 奇迹鱿鱿</title>
 <link rel="icon" href="./assets/site-icon.ico"><script src="./site-theme.js?v=6d6535262071"></script>
 <link rel="stylesheet" href="./site-theme.css?v=ddcef8eee672"><link rel="stylesheet" href="./styles.css?v=90d4168c5c24"><link rel="stylesheet" href="./typography.css?v=a554d1e98007"><link rel="stylesheet" href="./responsive.css?v=b825bf0f03c3"><link rel="stylesheet" href="./account.css?v=c55eead6082a">
-<link rel="stylesheet" href="./model-menu.css?v=85e07b3c5acc"><link rel="stylesheet" href="./scene-builder/studio.css?v=b99114e620c4">
+<link rel="stylesheet" href="./model-menu.css?v=85e07b3c5acc"><link rel="stylesheet" href="./scene-builder/studio.css?v=d7f83fef59b2">
 <script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.min.js"}}</script>
 <script src="./model-menu.js?v=48fe600b73f7" defer></script><script type="module" src="./account-ui.js?v=69a185fe6b5f"></script>
 <link rel="stylesheet" href="./customizer-language.css?v=5a6f3e88a9fb">
@@ -95,13 +95,17 @@
     </div>
     <input id="import-model" type="file" accept=".glb,model/gltf-binary" hidden>
     <nav class="sb-tabs" data-panel="tools" aria-label="场景设置" data-scene-aria="settings">
-      <button type="button" data-tab="actor" data-section-mode="both" aria-pressed="true" aria-controls="inspector" data-scene-copy="place">摆放</button>
-      <button type="button" data-tab="style" data-section-mode="create" aria-pressed="false" aria-controls="inspector" data-scene-copy="style">穿搭</button>
-      <button type="button" data-tab="pose" data-section-mode="create" aria-pressed="false" aria-controls="inspector" data-scene-copy="pose">动作</button>
-      <button type="button" data-tab="camera" data-section-mode="create" aria-pressed="false" aria-controls="inspector" data-scene-copy="camera">镜头</button>
-      <button type="button" data-tab="background" data-section-mode="export" aria-pressed="false" aria-controls="inspector" data-scene-copy="background" hidden>背景</button>
-      <button type="button" data-tab="light" data-section-mode="both" aria-pressed="false" aria-controls="inspector" data-scene-copy="light">灯光</button>
-      <button type="button" data-tab="wallpaper" data-section-mode="export" aria-pressed="false" aria-controls="inspector" data-scene-copy="image" hidden>图片</button>
+      <button type="button" data-tab="character" data-section-mode="create" aria-pressed="true" aria-controls="inspector" aria-label="角色" title="角色" data-scene-aria="character"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z"/></svg><span data-scene-copy="character">角色</span></button>
+      <button type="button" data-tab="appearance" data-section-mode="create" aria-pressed="false" aria-controls="inspector" aria-label="外观" title="外观" data-scene-aria="appearanceTab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13 14 3l6 6-10 10H4zm5-4 3 3m0-6 3 3m0-6 3 3"/></svg><span data-scene-copy="appearanceTab">外观</span></button>
+      <button type="button" data-tab="style" data-section-mode="create" aria-pressed="false" aria-controls="inspector" aria-label="穿搭" title="穿搭" data-scene-aria="style"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 4-5 3 2 5 3-1v9h8v-9l3 1 2-5-5-3a4 4 0 0 1-8 0Z"/></svg><span data-scene-copy="style">穿搭</span></button>
+      <button type="button" data-tab="pose" data-section-mode="create" aria-pressed="false" aria-controls="inspector" aria-label="姿势" title="姿势" data-scene-aria="pose"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm-9 5 4-3 6 2 4 3m-7-4-2 6-5 4m5-4 5 1 2 5"/></svg><span data-scene-copy="pose">姿势</span></button>
+      <button type="button" data-tab="actor" data-section-mode="both" aria-pressed="false" aria-controls="inspector" aria-label="场景" title="场景" data-scene-aria="scene"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zm0 10 5-4 4 4 3-3 6 5"/></svg><span data-scene-copy="scene">场景</span></button>
+      <button type="button" data-tab="favorites" data-section-mode="create" aria-pressed="false" aria-controls="inspector" aria-label="收藏" title="收藏" data-scene-aria="favorites"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20 4 12a4.5 4.5 0 0 1 8-4 4.5 4.5 0 0 1 8 4Z"/></svg><span data-scene-copy="favorites">收藏</span></button>
+      <button type="button" data-tab="background" data-section-mode="export" aria-pressed="false" aria-controls="inspector" aria-label="背景" title="背景" data-scene-aria="background" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 0-9 9h2c2 0 2-2 1-3s0-3 2-3h1c2 0 3-1 3-3ZM7 12h.01M9 8h.01m4-1h.01m4 3h.01"/></svg><span data-scene-copy="background">背景</span></button>
+      <button type="button" data-tab="light" data-section-mode="export" aria-pressed="false" aria-controls="inspector" aria-label="光照" title="光照" data-scene-aria="light" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 19h6m-5 3h4m-6-6c0-3-3-3-3-7a7 7 0 0 1 14 0c0 4-3 4-3 7"/></svg><span data-scene-copy="light">光照</span></button>
+      <button type="button" data-tab="wallpaper" data-section-mode="export" aria-pressed="false" aria-controls="inspector" aria-label="图片" title="图片" data-scene-aria="image" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3zm0 13 6-6 5 5 3-3 4 4m-5-9h.01"/></svg><span data-scene-copy="image">图片</span></button>
+      <button type="button" data-tab="quality" data-section-mode="export" aria-pressed="false" aria-controls="inspector" aria-label="画质" title="画质" data-scene-aria="quality" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v6m-3-3h6m4 6v6m-3-3h6m-14-4 2 5 5 2-5 2-2 4-2-4-5-2 5-2Z"/></svg><span data-scene-copy="quality">画质</span></button>
+      <button type="button" data-tab="animation" data-section-mode="export" aria-pressed="false" aria-controls="inspector" aria-label="动画" title="动画" data-scene-aria="animation" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM7 5v14M17 5v14m-10-7H3m18 0h-4"/></svg><span data-scene-copy="animation">动画</span></button>
     </nav>
     <div class="sb-fields" id="inspector" tabindex="-1"></div>
   </aside>
@@ -109,5 +113,5 @@
 </main>
 <dialog id="scene-dialog" class="sb-dialog" aria-labelledby="dialog-title"><form method="dialog" class="sb-dialog-header"><h2 id="dialog-title"></h2><button value="cancel" aria-label="关闭">×</button></form><div id="dialog-body"></div></dialog>
 <!-- scene-social-dialog -->
-<script type="module" src="./social.js?v=7c1153169a03"></script><script type="module" src="./scene-builder/studio.mjs?v=90bcc43bf9ef"></script>
+<script type="module" src="./social.js?v=7c1153169a03"></script><script type="module" src="./scene-builder/studio.mjs?v=6f9cfeee6de4"></script>
 </body></html>
