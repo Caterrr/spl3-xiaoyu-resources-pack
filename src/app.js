@@ -18,6 +18,15 @@ const fileRuntime=import('./model-files.js?v=a8179dcb47a1');
 const modelDownloads=new Map();
 const modelDialog=document.querySelector('#model-dialog');
 const modelStage=document.querySelector('#model-stage');
+const searchableSections=new Set(['weapons','headgear','clothes','shoes','clothing']);
+function namedPreview(element,item){
+ const original=item.name||item.id;
+ const display=weaponDisplayNames[game.key+'/'+original]||original;
+ bindCatalogLabel(element,item,game.key);
+ element.dataset.localizedModel=display;
+ if(element.dataset.englishModel===original)element.dataset.englishModel=display;
+ return display;
+}
 const modelStatus=document.querySelector('#model-status');
 const modelProgress=document.querySelector('#model-progress');
 const modelVariant=document.querySelector('#model-variant');
@@ -185,6 +194,7 @@ function showModelError(message='预览加载失败，仍可尝试下载模型�
 }
 function openModel(item,trigger){
  modelTrigger=trigger;activeGroup=item;
+ modelDialog.toggleAttribute('data-show-model-name',trigger.querySelector('.model-card-name')!==null);
  modelVariant.replaceChildren();
  modelVariantControl.hidden=!item.mapVariants?.length;
  for(const variant of item.mapVariants||[]){
@@ -198,8 +208,7 @@ function selectModelVariant(){
  const item=activeGroup.mapVariants?.find(variant=>variant.item.id===modelVariant.value)?.item||activeGroup;
  activeItem=item;
  const title=document.querySelector('#model-title');
- bindCatalogLabel(title,activeGroup,game.key);
- title.textContent=activeGroup.name;
+ title.textContent=namedPreview(title,activeGroup);
  for(const format of ['blend','glb']){
   const link=document.querySelector('#download-'+format);link.dataset.downloadKey=item.id+':'+format;link.removeAttribute('aria-busy');link.removeAttribute('aria-disabled');
   const downloadResource=resourceUrl(item[format]);
@@ -249,7 +258,7 @@ async function renderSection(){
  content.replaceChildren();
  const status=document.createElement('p');status.className='library-status';status.setAttribute('role','status');status.textContent='加载中';content.append(status);
  try{
-  const section=active.dataset.section;
+  const section=active.dataset.section,searchable=searchableSections.has(section);
   if(!catalogs.has(section)){
    const early=window.libraryCatalogRequest;
    const data=early?.game===game.key&&early.section===section?await early.promise:await fetch(window.libraryCatalogUrls?.[game.key+':'+section]||'./catalog/'+game.key+'/'+section+'.json?v=production-20261103').then(response=>{if(!response.ok)throw Error(response.status);return response.json();});
@@ -269,10 +278,15 @@ async function renderSection(){
    for(const item of items.slice(cursor,cursor+60)){
     const entry=document.createElement('div');entry.className='model-entry';entry.setAttribute('role','listitem');
     const button=document.createElement('button');button.type='button';button.className='model-card';button.setAttribute('aria-label','预览 '+item.name);button.title=item.name;button.setAttribute('aria-haspopup','dialog');
-    bindCatalogLabel(button,item,game.key);
-    const image=document.createElement('img');image.alt=item.name;image.loading=cursor+fragment.childElementCount<eagerCount?'eager':'lazy';image.decoding='async';image.width=360;image.height=360;image.fetchPriority=cursor+fragment.childElementCount<2?'high':'auto';image.src=resourceUrl(item.poster);
+    const name=namedPreview(button,item);button.title=name;button.setAttribute('aria-label','预览 '+name);
+    const image=document.createElement('img');image.alt=name;image.loading=cursor+fragment.childElementCount<eagerCount?'eager':'lazy';image.decoding='async';image.width=360;image.height=360;image.fetchPriority=cursor+fragment.childElementCount<2?'high':'auto';image.src=resourceUrl(item.poster);
     frameWeaponPoster(image,item.poster);
-    button.append(image);button.addEventListener('click',()=>openModel(item,button));
+    button.append(image);
+    if(searchable){
+     const caption=document.createElement('span');caption.className='model-card-name';caption.setAttribute('aria-hidden','true');
+     caption.textContent=name;button.append(caption);
+    }
+    button.addEventListener('click',()=>openModel(item,button));
     if(item.notes){const flag=document.createElement('span');flag.className='model-note';flag.textContent='i';flag.setAttribute('aria-label',item.notes);flag.title=item.notes;button.append(flag);}
     entry.append(button);fragment.append(entry);
    }
@@ -306,7 +320,7 @@ async function renderSection(){
   const filter=section==='weapons'?createCatalogFilter({
    label:'按武器类型筛选',all:'全部武器',labels:weaponTypeLabels,keyFor:weaponType,iconFor:weaponTypeIcon
   },refreshFilter):game.key==='spl3'&&['headgear','clothes','shoes'].includes(section)?createGearBrandFilter(refreshFilter):null;
-  if(['weapons','headgear','clothes','shoes','clothing'].includes(section)){
+  if(searchable){
    const label=section==='weapons'?interfaceText('搜索武器'):interfaceText('搜索服装');
    search=makeCatalogSearch({label,placeholder:'',changed:refreshFilter});
    search.wrapper.addEventListener('click',event=>{if(event.target===search.wrapper)search.wrapper.querySelector('input').focus();});

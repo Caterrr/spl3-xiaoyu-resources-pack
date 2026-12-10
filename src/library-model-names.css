@@ -1,0 +1,13 @@
+/* Keep the name in the preview without changing the gallery's square image ratio. */
+.model-card .model-card-name {
+ position:absolute;inset:auto 0 9px;z-index:1;box-sizing:border-box;
+ display:block;padding:15px 9px 7px;text-align:start;pointer-events:none;
+ background:linear-gradient(transparent,#080808e6 70%);
+ color:#fff;font-size:clamp(.75rem,1.1vw,.88rem);font-weight:650;
+ line-height:1.22;overflow-wrap:anywhere;
+}
+#model-dialog[data-show-model-name] #model-title {
+ display:inline-block;margin-block-start:4px;padding:7px 11px;max-width:100%;
+ border-radius:8px;background:#101010d9;color:#fff;
+ font-size:clamp(.875rem,2vw,1.05rem);font-weight:650;line-height:1.25;
+}
