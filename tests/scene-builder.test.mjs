@@ -57,7 +57,8 @@ test('the same real navigation is applied across main and nested site documents'
    assert.match(h,/data-nav-solo href="\.\/customizer\.html\?mode=solo"/);
    assert.match(h,/data-game="spl3" data-section="sub-special"/);
    assert.match(h,/data-nav-view="spl3" hidden inert>[\s\S]*?class="gear-subnavigation"/);
-   assert.match(h,/data-nav-view="raiders" hidden inert>[\s\S]*?href="\.\/customizer\.html\?game=raiders"/);
+   assert.match(h,/data-nav-view="raiders" hidden inert>/);
+   assert.doesNotMatch(h,/data-section="customizer"/);
    assert.match(h,/data-nav-view="phantom" hidden inert/);
    assert.match(h,/data-site-theme-open/);
    assert.match(h,/data-language type="button"/);

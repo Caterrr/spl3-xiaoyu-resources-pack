@@ -64,10 +64,11 @@ function rebuildHeader(header,prefix,page){
   const categories=Object.entries(gameLabels).map(([id,zh])=>{
     const game=takeList(header,'game-subnavigation-'+id);
     if(!game)throw Error('Missing original category navigation: '+id);
-    // Retain paths and data-section values bound by app.js. The old Raiders
-    // link omitted game=raiders; mark it explicitly now that Solo has a default.
-    const clean=game.items.replace(/\saria-current="page"/g,'')
-      .replace(/(<a\b[^>]*href="[^"]*\/customizer\.html)(" data-game="raiders")/g,'$1?game=raiders$2');
+    // Keep the game's catalog categories; creation lives in the top-level menu.
+    const filters=game.items.replace(/\saria-current="page"/g,'');
+    const clean=id==='spl3'||id==='raiders'
+      ? filters.replace(/<li\b[^>]*>\s*<a\b[^>]*\bdata-section="customizer"[^>]*>[\s\S]*?<\/a>\s*<\/li>/g,'')
+      : filters;
     return '<li id="nav-game-'+id+'" data-nav-view="'+id+'" hidden inert>'+back+'<h2 tabindex="-1">'+zh+'</h2><ul>'+clean+'</ul></li>';
   }).join('');
   const isLibrary=['index.html','library.html'].includes(page);
