@@ -7,7 +7,8 @@
  line-height:1.22;overflow-wrap:anywhere;
 }
 #model-dialog[data-show-model-name] #model-title {
- display:inline-block;margin-block-start:4px;padding:7px 11px;max-width:100%;
+ position:static;display:inline-block;box-sizing:border-box;width:auto;height:auto;max-width:100%;
+ flex:0 1 auto;margin:4px 0 0;padding:7px 11px;clip-path:none;overflow:visible;white-space:normal;
  border-radius:8px;background:#101010d9;color:#fff;
  font-size:clamp(.875rem,2vw,1.05rem);font-weight:650;line-height:1.25;
 }
