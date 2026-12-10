@@ -1,0 +1,5 @@
+[data-scene-handoff-lang]{display:none!important}
+html:lang(zh) [data-scene-handoff-lang=zh],html:lang(en) [data-scene-handoff-lang=en],html:lang(ja) [data-scene-handoff-lang=ja],html:lang(ko) [data-scene-handoff-lang=ko]{display:inline!important}
+#open-scene.scene-handoff-button{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 12px;background:#ffffff0d;border:1px solid #ffffff3a;border-radius:8px;color:inherit;font:inherit;font-size:.8rem;line-height:1.25;cursor:pointer;white-space:normal}
+#open-scene.scene-handoff-button:enabled:is(:hover,:focus-visible){border-color:var(--site-accent-text,var(--accent));color:var(--site-accent-text,var(--accent))}
+#open-scene.scene-handoff-button:disabled{opacity:.4;cursor:default}
