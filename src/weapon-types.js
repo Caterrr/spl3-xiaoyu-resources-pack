@@ -16,6 +16,7 @@ export const weaponTypeLabels = new Map(types.map(([family, label]) => [family, 
 const iconCodes = new Map(types.map(([family, , icon]) => [family, icon]));
 
 export function weaponType(item) {
+  if (weaponTypeLabels.has(item.weaponFamily)) return item.weaponFamily;
   const name = (item.source || item.name).replace(/^WmnG?_/, '');
   return name.startsWith('Roller_Brush') ? 'Brush' : name.split('_')[0];
 }

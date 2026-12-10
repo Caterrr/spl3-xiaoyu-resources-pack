@@ -1,9 +1,9 @@
 import {makeCatalogSearch,matchesCatalog} from '../catalog-search.js?v=361a76f9323f';
 import {bindColorInput, inkChanged, mountHairGradient} from '../hair-gradient-control.js?v=fa1c8e027c5e';
 import {mountHeadgearControls} from '../customizer-headgear-controls.js?v=97068973fd67';
-import {catalogEnglish, interfaceText} from '../customizer-language.js?v=85d1b7b76ae2';
+import {catalogEnglish, interfaceText} from '../customizer-language.js?v=4f8c2393a691';
 import {createGearBrandFilter} from '../gear-brand-filter.js?v=464715626e68';
-import {compatibleWeapon, createWeaponMount, setupWeaponPicker} from '../pose-weapons.js?v=9fc1ba01f73b';
+import {compatibleWeapon, createWeaponMount, setupWeaponPicker} from '../pose-weapons.js?v=5a5257fa071a';
 import {loadingFailure} from '../loading-failure.js?v=69a02a24ac31';
 import {capturePng, setupExportDialog} from '../customizer-png.js?v=39fec9bfe480';
 import * as THREE from '../vendor/three/build/three.module.min.js';

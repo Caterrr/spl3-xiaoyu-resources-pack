@@ -2,7 +2,7 @@ import {createHash} from 'node:crypto';
 import {readFileSync,readdirSync,writeFileSync} from 'node:fs';
 import {join,relative,sep} from 'node:path';
 
-const gameLabels={spl3:'喷3',raiders:'涂击队',phantom:'秩序'};
+const gameLabels={spl3:'喷3',raiders:'涂击队',phantom:'秩序',spl2:'喷射战士 2'};
 const icons={
   guestbook:'<path d="M20.5 11.4a7.4 7.4 0 0 1-7.5 7.2H9l-4.5 2 .9-4a7 7 0 0 1-1.9-5.2A7.4 7.4 0 0 1 11 4h2a7.4 7.4 0 0 1 7.5 7.4Z"/><path d="M8.5 10h7m-7 3.5h4.5"/>',
   about:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/>',
@@ -60,8 +60,14 @@ function featureMarkup(header,prefix,page){
 
 function rebuildHeader(header,prefix,page){
   if(header.includes('data-site-nav="drill"'))return header;
-  const root=Object.entries(gameLabels).map(([id,zh],i)=>item('<button type="button" class="nav-drill-next" data-nav-next="'+id+'" aria-controls="nav-game-'+id+'"><span>'+zh+'</span></button>',i)).join('');
+  const gameName=(id,zh)=>id==='spl2'?label('spl2',zh):zh;
+  const root=Object.entries(gameLabels).map(([id,zh],i)=>item('<button type="button" class="nav-drill-next" data-nav-next="'+id+'" aria-controls="nav-game-'+id+'"><span>'+gameName(id,zh)+'</span></button>',i)).join('');
   const categories=Object.entries(gameLabels).map(([id,zh])=>{
+    if(id==='spl2'){
+      const sections=[['weapons','武器'],['characters','角色'],['maps','地图']];
+      const links=sections.map(([section,name],i)=>item('<a href="'+prefix+'library.html?game=spl2&amp;section='+section+'" data-game="spl2" data-section="'+section+'">'+name+'</a>',i)).join('');
+      return '<li id="nav-game-spl2" data-nav-view="spl2" hidden inert>'+back+'<h2 tabindex="-1">'+gameName(id,zh)+'</h2><ul>'+links+'</ul></li>';
+    }
     const game=takeList(header,'game-subnavigation-'+id);
     if(!game)throw Error('Missing original category navigation: '+id);
     // Keep the game's catalog categories; creation lives in the top-level menu.

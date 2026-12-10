@@ -3,10 +3,10 @@
   if(!header)return;
   const hover=matchMedia('(hover:hover) and (pointer:fine)');
   const labels={
-    zh:{library:'模型库',create:'奇迹鱿鱿',solo:'单人模式',group:'多人场景（测试版）',back:'返回上一级'},
-    en:{library:'Library',create:'Create',solo:'Solo mode',group:'Group Scenes (Beta)',back:'Back one level'},
-    ja:{library:'モデル庫',create:'きせかえ',solo:'ソロモード',group:'グループ撮影（ベータ版）',back:'前のメニューに戻る'},
-    ko:{library:'모델',create:'꾸미기',solo:'싱글 모드',group:'단체 장면 (베타)',back:'이전 메뉴로 돌아가기'},
+    zh:{spl2:'喷射战士 2',library:'模型库',create:'奇迹鱿鱿',solo:'单人模式',group:'多人场景（测试版）',back:'返回上一级'},
+    en:{spl2:'Splatoon 2',library:'Library',create:'Create',solo:'Solo mode',group:'Group Scenes (Beta)',back:'Back one level'},
+    ja:{spl2:'スプラトゥーン2',library:'モデル庫',create:'きせかえ',solo:'ソロモード',group:'グループ撮影（ベータ版）',back:'前のメニューに戻る'},
+    ko:{spl2:'스플래툰 2',library:'모델',create:'꾸미기',solo:'싱글 모드',group:'단체 장면 (베타)',back:'이전 메뉴로 돌아가기'},
   };
   function updateCopy(){
     const copy=labels[document.documentElement.lang.split('-')[0]]||labels.zh;

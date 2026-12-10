@@ -1,4 +1,4 @@
-export const games={spl3:'喷3',raiders:'涂击队',phantom:'秩序'};
+export const games={spl2:'喷2',spl3:'喷3',raiders:'涂击队',phantom:'秩序'};
 export const sections={characters:'角色',props:'杂物',decor:'装饰',weapons:'武器',skills:'技能',scenes:'场景',maps:'地图'};
 export const sizes={phone:[1206,2622],air:[1260,2736],max:[1320,2868],pad:[2064,2752],mini:[1488,2266],portrait:[1080,1920],square:[1600,1600],wide:[1920,1080],custom:[1600,2000]};
 export const lights={
@@ -60,7 +60,7 @@ export function normalizeProject(input){
   if(!a||typeof a!=='object')continue;
   const kind=['prop','import'].includes(a.kind)?a.kind:'character';
   const game=Object.hasOwn(games,a.game)?a.game:'spl3';
-  if(kind==='character'&&game==='phantom')continue;
+  if(kind==='character'&&(game==='phantom'||game==='spl2'))continue;
   const id=text(a.id,90);if(!id||used.has(id))continue;used.add(id);
   if(kind==='prop'&&(!Object.hasOwn(sections,a.section)||!text(a.itemId,220)))continue;
   if(kind==='import'&&!text(a.assetId,100))continue;

@@ -1,8 +1,9 @@
+import {siteModelUrls} from '../site-model-urls.mjs';
 import {frameWeaponPoster} from '../weapon-poster.js?v=4a9077c8a383';
-import {interfaceText, bindCatalogLabel, catalogEnglish} from '../customizer-language.js?v=85d1b7b76ae2';
-import {compatibleWeapon} from '../pose-weapons.js?v=9fc1ba01f73b';
+import {interfaceText, bindCatalogLabel, catalogEnglish} from '../customizer-language.js?v=4f8c2393a691';
+import {compatibleWeapon} from '../pose-weapons.js?v=5a5257fa071a';
 import {loadingFailure} from '../loading-failure.js?v=69a02a24ac31';
-import {StudioStage,characterSource,dimensions,paintBackground} from './studio-stage.js?v=030b0324828b';
+import {StudioStage,characterSource,dimensions,paintBackground} from './studio-stage.js?v=5e617d84f0ff';
 import {actor,project,records,writeProject,lightPresets,handoff,handoffURL} from './studio-store.js';
 
 const el=id=>document.getElementById(id);
@@ -10,6 +11,7 @@ const option=(label,value)=>new Option(label,value);
 const note=text=>{el('status').textContent=text;};
 const gameNames={spl3:'喷 3',raiders:'涂击队'};
 const sections={
+  spl2:{weapons:'武器',characters:'角色模型',maps:'地图'},
   spl3:{weapons:'武器','sub-special':'技能',props:'杂物',decor:'装饰',maps:'地图',scenes:'场景',characters:'角色模型',clothes:'衣服',headgear:'发饰',shoes:'鞋子'},
   raiders:{weapons:'武器',skills:'技能',props:'杂物',decor:'装饰',maps:'地图',scenes:'场景',characters:'角色模型',clothing:'服装'},
   phantom:{weapons:'武器',skills:'技能',props:'杂物',decor:'装饰',maps:'地图',scenes:'场景',characters:'角色模型'}
@@ -414,7 +416,7 @@ async function looks(){
 for(const b of document.querySelectorAll('[data-character]'))b.onclick=safe(()=>add(character(b.dataset.character)));
 function librarySections(){
   el('lib-section').replaceChildren(...Object.entries(sections[el('lib-game').value]).map(([id,name])=>option(name,id)));
-  el('lib-section').value='props';
+  el('lib-section').value=el('lib-game').value==='spl2'?'weapons':'props';
 }
 const base=document.querySelector('meta[name=resource-base]').content;
 async function library(){
@@ -425,7 +427,8 @@ async function library(){
     if(!response.ok)throw Error('目录暂时无法读取');
     const data=await response.json();
     if(ticket!==libraryRevision)return;
-    libraryItems=(data.items||[]).flatMap(item=>[item,...(item.mapVariants||[]).map(v=>({...v.item,name:item.name+' · '+v.label}))]).filter(item=>item.glb&&item.glbBytes&&item.glbSha256);
+    const items=game==='spl2'?(data.items||[]).map(siteModelUrls):(data.items||[]);
+    libraryItems=items.flatMap(item=>[item,...(item.mapVariants||[]).map(v=>({...v.item,name:item.name+' · '+v.label}))]).filter(item=>item.glb&&item.glbBytes&&item.glbSha256);
     limit=36;drawLibrary();
   }catch(e){if(ticket===libraryRevision)el('results').textContent=loadingFailure('模型列表加载失败。');}
 }

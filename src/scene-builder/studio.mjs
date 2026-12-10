@@ -4,10 +4,10 @@ import {savedLooks, syncLooks, changeLook as changeSavedLook} from '../account.j
 import {readLookInput,saveNewLook} from '../look-library.js';
 import {createScenePreviews} from './look-previews.mjs?v=05e2009ae261';
 import {poseThumbnail} from '../pose-thumbnails.js';
-import {listWeapons,compatibleWeapon} from './weapons.mjs?v=a759c90f1473';
+import {listWeapons,compatibleWeapon} from './weapons.mjs?v=cd24930b4849';
 import {saveModelFile,loadModelFile} from '../model-files.js';
-import {makeStage,listModels,findItem,resource,drawBackground,lockStrings} from './render.mjs?v=81453e0dd474';
-import {actor,project,readProjects,saveProjects,normalizeProject,uuid,copy,transform,outputSize,limits,lights,sizes,games,sections,binary,clamp,initialCamera} from './project.mjs?v=74e049095f9c';
+import {makeStage,listModels,findItem,resource,drawBackground,lockStrings} from './render.mjs?v=92a27a6bd199';
+import {actor,project,readProjects,saveProjects,normalizeProject,uuid,copy,transform,outputSize,limits,lights,sizes,games,sections,binary,clamp,initialCamera} from './project.mjs?v=1e98fe57a8b4';
 
 const $=id=>document.getElementById(id), panel=$('inspector'), dlg=$('scene-dialog'), body=$('dialog-body');
 const nameOfLook=()=>selected()?.name??'搭配';
@@ -290,7 +290,14 @@ function open(title,...items){$('dialog-title').textContent=title;body.replaceCh
 function library(){
  let game='spl3',section='props',query='',page=0;const count=30;
  const search=make('input','',{type:'text',placeholder:'查找模型名称或编号','aria-label':'查找模型'}),grid=make('div','',{class:'sb-library-list'}),foot=make('div','',{class:'sb-row'}),stateText=make('p','',{role:'status'});
- const header=row(menu('游戏',Object.entries(games),game,v=>{game=v;page=0;void draw();}),menu('分类',Object.entries(sections),section,v=>{section=v;page=0;void draw();}));
+ const sectionMenu=menu('分类',Object.entries(sections),section,v=>{section=v;page=0;void draw();});
+ const header=row(menu('游戏',Object.entries(games),game,v=>{
+  game=v;page=0;const select=sectionMenu.querySelector('select');
+  const available=game==='spl2'?[['weapons',sections.weapons],['characters',sections.characters],['maps',sections.maps]]:Object.entries(sections);
+  select.replaceChildren(...available.map(([value,label])=>option(label,value)));
+  if(!available.some(([value])=>value===section))section=available[0][0];
+  select.value=section;void draw();
+ }),sectionMenu);
  open('模型库',header,search,stateText,grid,foot);
  search.addEventListener('input',()=>{query=search.value.toLowerCase().trim();page=0;void draw();});
  async function draw(){

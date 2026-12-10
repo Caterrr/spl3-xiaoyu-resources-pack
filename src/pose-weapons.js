@@ -1,5 +1,5 @@
 import {makeCatalogSearch,matchesCatalog} from './catalog-search.js?v=361a76f9323f';
-import {weaponType, weaponTypeLabels} from './weapon-types.js?v=d7cc4ac98aa7';
+import {weaponType, weaponTypeLabels} from './weapon-types.js?v=2f7a149f7c5d';
 import {frameWeaponPoster} from './weapon-poster.js?v=4a9077c8a383';
 import {Group} from 'three';
 import {GLTFLoader} from './vendor/three/examples/jsm/loaders/GLTFLoader.js';
@@ -9,9 +9,10 @@ import {dispose, tint} from './customizer-core.js?v=da202eb84f08';
 import displayNames from './weapon-display-names.js?v=64ab2533d74d';
 import closedBrellas from './closed-brellas.js?v=730c5369eb27';
 
+import {siteModelUrls} from './site-model-urls.mjs';
 const classes = {Blst:'Blaster', Brsh:'Brush', Chrg:'Charger', Mnvr:'Maneuver', Rllr:'Roller',
   Sber:'Saber', Shlt:'Shelter', Shtr:'Shooter', Slsh:'Slosher', Spnr:'Spinner', Strn:'Stringer'};
-const games = {spl3:'喷3', phantom:'秩序', raiders:'涂击队'};
+const games = {spl2:'喷2', spl3:'喷3', phantom:'秩序', raiders:'涂击队'};
 const catalogs = new Map();
 const assetBase = document.querySelector('meta[name=resource-base]')?.content || 'https://ink-armory-aisaka-1010.cater-dcy.chatgpt.site/';
 
@@ -28,7 +29,7 @@ function catalog(game) {
     catalogs.set(game, fetch(url, {cache:'no-cache'}).then(async response => {
       if (!response.ok) throw Error('武器目录加载失败');
       const {items} = await response.json();
-      return items.map(item => {
+      return (game === 'spl2' ? items.map(siteModelUrls) : items).map(item => {
         const family = weaponType(item);
         return {...item, label:displayNames[game+'/'+item.name] || item.name, blend:new URL(item.blend,assetBase).href, glb:new URL(item.glb,assetBase).href,
           poster:item.poster && new URL(item.poster,assetBase).href,

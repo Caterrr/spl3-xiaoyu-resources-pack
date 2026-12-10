@@ -2,6 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
+import {loadingFailure} from '../src/loading-failure.js';
 
 const source=readFileSync(new URL('../src/app.js',import.meta.url),'utf8');
 const item={id:'item',name:'Sample',poster:'./model.webp',blend:'./file.blend',glb:'./file.glb',glbBytes:42,blendBytes:42};
@@ -23,13 +24,14 @@ function gallery({hasWebGL=true}={}){
  };
  const URLMock=class extends URL{static createObjectURL(){return 'blob:test';}static revokeObjectURL(){}};
  const context=vm.createContext({
-  document,window:{libraryGame:{key:'spl3',defaultSection:'weapons'},addEventListener(){},Spl3Metrics:{previewStart:()=>({error:e=>events.push(e),ready:()=>events.push('ready'),cancel(){}})}},
+  loadingFailure, weaponDisplayNames:{}, bindCatalogLabel(){}, frameWeaponPoster(){},
+  document,window:{libraryGame:{key:'spl3',defaultSection:'weapons',sections:[['weapons','武器']]},addEventListener(){},Spl3Metrics:{previewStart:()=>({error:e=>events.push(e),ready:()=>events.push('ready'),cancel(){}})}},
   location:{href:'https://example.test/library.html'},URL:URLMock,AbortController,setTimeout,requestAnimationFrame:fn=>fn(),
   customElements:{get:()=>({})}, runtimeModule:()=>{calls.runtime++;return Promise.resolve();},
   fileModule:Promise.resolve({loadModelFile:async (_item,format)=>{calls.transfers.push(format);return new Blob(['asset']);},saveModelFile(){}}),
   fetch:async()=>({ok:true,json:async()=>({items:[]})})
  });
- vm.runInContext(source.replace("import('./model-files.js?v=a8179dcb47a1')",'fileModule').replace("import('./vendor/model-viewer.min.js')",'runtimeModule()'),context);
+ vm.runInContext(source.replace(/^import .* from .*;$/gm,'').replace("import('./model-files.js?v=a8179dcb47a1')",'fileModule').replace("import('./vendor/model-viewer.min.js')",'runtimeModule()'),context);
  return {calls,events,get:key=>document.querySelector(key),select:()=>{context.item=item;return vm.runInContext('activeGroup=item; selectModelVariant();',context);},setWebGL:v=>{hasWebGL=v;}};
 }
 

@@ -1,11 +1,12 @@
 import weaponDisplayNames from './weapon-display-names.js?v=64ab2533d74d';
 import {makeCatalogSearch,matchesCatalog} from './catalog-search.js?v=361a76f9323f';
 import {frameWeaponPoster} from './weapon-poster.js?v=4a9077c8a383';
-import {bindCatalogLabel,catalogEnglish,interfaceText} from './customizer-language.js?v=85d1b7b76ae2';
+import {bindCatalogLabel,catalogEnglish,interfaceText} from './customizer-language.js?v=4f8c2393a691';
 import {createCatalogFilter} from './catalog-filter.js?v=02862b94c2a1';
-import {weaponType, weaponTypeIcon, weaponTypeLabels} from './weapon-types.js?v=d7cc4ac98aa7';
+import {weaponType, weaponTypeIcon, weaponTypeLabels} from './weapon-types.js?v=2f7a149f7c5d';
 import {createGearBrandFilter} from './gear-brand-filter.js?v=464715626e68';
 import {loadingFailure} from './loading-failure.js?v=69a02a24ac31';
+import {siteModelUrls} from './site-model-urls.mjs';
 const resourceBase=document.querySelector('meta[name=resource-base]')?.content||'';
 const resourceUrl=path=>new URL(path,resourceBase||location.href).href;
 const game=window.libraryGame;
@@ -253,16 +254,17 @@ async function renderSection(){
  const requested=new URL(location.href).searchParams.get('section');
  const active=links.find(link=>link.dataset.section===requested)||links.find(link=>link.dataset.section===game.defaultSection)||links[0];
  for(const link of links){if(link===active)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');}
- const label=game.sections.find(([section])=>section===active.dataset.section)?.[1]||'模型库';
+ const section=active?.dataset.section||(game.sections.some(([key])=>key===requested)?requested:game.defaultSection);
+ const label=game.sections.find(([key])=>key===section)?.[1]||'模型库';
  content.setAttribute('aria-label',label);document.title=label+' · '+game.name+'模型库';
  content.replaceChildren();
  const status=document.createElement('p');status.className='library-status';status.setAttribute('role','status');status.textContent='加载中';content.append(status);
  try{
-  const section=active.dataset.section,searchable=searchableSections.has(section);
+  const searchable=searchableSections.has(section);
   if(!catalogs.has(section)){
    const early=window.libraryCatalogRequest;
    const data=early?.game===game.key&&early.section===section?await early.promise:await fetch(window.libraryCatalogUrls?.[game.key+':'+section]||'./catalog/'+game.key+'/'+section+'.json?v=production-20261103').then(response=>{if(!response.ok)throw Error(response.status);return response.json();});
-   catalogs.set(section,data);
+   catalogs.set(section,game.key==='spl2'?{...data,items:data.items.map(siteModelUrls)}:data);
   }
   if(version!==renderVersion)return;
   const data=catalogs.get(section);status.remove();

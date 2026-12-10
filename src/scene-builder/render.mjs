@@ -3,8 +3,9 @@ import {OrbitControls} from '../vendor/three/examples/jsm/controls/OrbitControls
 import {GLTFLoader} from '../vendor/three/examples/jsm/loaders/GLTFLoader.js';
 import {loadProfile} from '../look-profiles.js';
 import {loadModelFile} from '../model-files.js';
-import {createWeaponMount} from '../pose-weapons.js?v=9fc1ba01f73b';
-import {binary,camera,clamp,outputSize,poseAt,transform} from './project.mjs?v=74e049095f9c';
+import {createWeaponMount} from '../pose-weapons.js?v=5a5257fa071a';
+import {binary,camera,clamp,outputSize,poseAt,transform} from './project.mjs?v=1e98fe57a8b4';
+import {siteModelUrls} from '../site-model-urls.mjs';
 const base=document.querySelector('meta[name=resource-base]').content;
 const records=new Map();
 const rads=x=>T.MathUtils.degToRad(x);
@@ -16,7 +17,7 @@ export async function listModels(game,section){
   const part=game==='spl3'&&section==='skills'?'sub-special':section;
   const response=await fetch(new URL('../catalog/'+game+'/'+part+'.json',import.meta.url),{cache:'no-cache'});
   if(!response.ok)throw Error('该模型分类暂时无法加载');
-  const json=await response.json();return (json.items||[]).flatMap(row=>Array.isArray(row.variants)?row.variants.map(v=>({...row,...v,variants:undefined})):row).filter(x=>x.id&&x.glb);
+  const json=await response.json();const rows=game==='spl2'?json.items.map(siteModelUrls):json.items||[];return rows.flatMap(row=>Array.isArray(row.variants)?row.variants.map(v=>({...row,...v,variants:undefined})):row).filter(x=>x.id&&x.glb);
  })().catch(e=>{records.delete(key);throw e;}));
  return records.get(key);
 }

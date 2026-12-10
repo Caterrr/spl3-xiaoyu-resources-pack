@@ -1,11 +1,45 @@
 import {findOrAddLanguageSwitcher,attachLanguagePicker,confirmLanguageNotice,needsChineseStartupNotice} from './language-notice.js?v=d0537faf7034';
 import weaponNamesZh from './weapon-display-names.js?v=64ab2533d74d';
 import {weaponNames, splatoonGear, raidersGear} from './customizer-names-en.js?v=7ea76c11ccc1';
-import japaneseStrings from './customizer-language-ja.js?v=29a6f2feff75';
-import koreanStrings from './customizer-language-ko.js?v=25d06ed22bf8';
+import japaneseStrings from './customizer-language-ja.js?v=3cf5ecfb0710';
+import koreanStrings from './customizer-language-ko.js?v=0e2509f3a272';
 
 const strings = Object.fromEntries(`
 奇迹鱿鱿|Inkling Customizer
+喷2|Splatoon 2
+精英章鱼兵|Enemy Octoling
+专业模型枪MG|Aerospray MG
+专业模型枪RG|Aerospray RG
+专业模型枪PG|Aerospray PG
+N-ZAP85|N-ZAP '85
+N-ZAP89|N-ZAP '89
+N-ZAP83|N-ZAP '83
+喷射清洁枪|Jet Squelcher
+喷射清洁枪 改装|Custom Jet Squelcher
+开瓶喷泉枪|Squeezer
+开瓶喷泉枪 金属箔|Foil Squeezer
+14式竹筒枪·甲|Bamboozler 14 Mk I
+14式竹筒枪·乙|Bamboozler 14 Mk II
+14式竹筒枪·丙|Bamboozler 14 Mk III
+满溢泡澡泼桶|Bloblobber
+满溢泡澡泼桶 装饰|Bloblobber Deco
+对战场地 105（共通层）|Battle stage 105 (common layer)
+斯普拉射击枪（Kensa）|Kensa Splattershot
+北斋|Octobrush
+北斋·新艺术|Octobrush Nouveau
+高压油管枪|Goo Tuber
+高压油管枪 改装|Custom Goo Tuber
+爆炸泼桶|Explosher
+爆炸泼桶 改装|Custom Explosher
+斯普拉旋转枪（Kensa）|Kensa Mini Splatling
+消防栓旋转枪 改装|Custom Hydra Splatling
+熊先生印章伞|Grizzco Brella
+熊先生印章狙击枪|Grizzco Charger
+英雄北斋 Lv.1／复刻|Herobrush Lv.1 / Replica
+英雄北斋 Lv.2|Herobrush Lv.2
+英雄旋转枪 Lv.1／复刻|Hero Splatling Lv.1 / Replica
+英雄旋转枪 Lv.2|Hero Splatling Lv.2
+旧3号的英雄射击枪|Agent 3’s Hero Shot
 喷3|Splatoon 3
 涂击队|Raiders
 饭田·踌躇|Marina Agitando
