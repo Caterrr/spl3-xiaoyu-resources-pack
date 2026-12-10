@@ -51,7 +51,8 @@ test('the same real navigation is applied across main and nested site documents'
   for(const f of ['index.html','scene-builder.html']){
    const h=readFileSync(join(dir,f),'utf8').match(/<header class="site-header"[^>]*>[\s\S]*?<\/header>/)[0];
    assert.equal((h.match(/data-scene-builder/g)||[]).length,1);
-   assert.equal((h.match(/class="feature-option-icon"/g)||[]).length,6);
+   assert.equal((h.match(/class="feature-option-icon"/g)||[]).length,5);
+   assert.doesNotMatch(h, /href="[^"]*render-contest\.html"/);
    assert.doesNotMatch(h,/href="\.\/index\.html"/);
    assert.match(h,/data-nav-solo href="\.\/customizer\.html\?mode=solo"/);
    assert.match(h,/data-game="spl3" data-section="sub-special"/);

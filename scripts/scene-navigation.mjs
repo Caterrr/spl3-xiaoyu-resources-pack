@@ -46,7 +46,6 @@ function featureMarkup(header,prefix,page){
     theme?.replace(/(<button\b[^>]*>)/,'$1'+icon('theme')),
     f('updates','changelog.html','更新日志',' data-updates-link'),
     '<button class="nav-drill-next nav-contact-option" data-nav-next="contact" type="button" aria-controls="nav-contact">'+icon('contact')+spectrum('联系')+'</button>',
-    f('contest','render-contest.html','小鱼渲染大赛（维护中）'),
   ];
   const contacts=takeList(header,'contact-subnavigation')?.items;
   const oldQuestion=header.match(/<button\b[^>]*\baria-controls="feature-subnavigation"[^>]*>[\s\S]*?<\/button>/)?.[0];
