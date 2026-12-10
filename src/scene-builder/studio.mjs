@@ -49,7 +49,7 @@ const option=(label,value)=>new Option(label,value), row=(...elements)=>{const e
 const btn=(s,action,attrs={})=>{const e=make('button',s,{type:'button',...attrs});e.addEventListener('click',()=>Promise.resolve().then(action).catch(error));return e;};
 const help=s=>make('p',s,{class:'sb-help'});
 const copyByLang={
- builder:['场景搭建','Scene Builder','シーン作成','장면 만들기'],beta:['测试版','Beta','ベータ版','베타'],
+ builder:['多人场景','Group Scenes','グループ撮影','단체 장면'],beta:['测试版','Beta','ベータ版','베타'],
  skip:['跳到场景工作区','Skip to scene','シーンへ移動','장면 작업 영역으로 건너뛰기'],
  workflow:['工作区','Workspace','ワークスペース','작업 공간'],create:['创作','Create','作成','제작'],
  background:['背景','Background','背景','배경'],scene:['场景','Scene','シーン','장면'],

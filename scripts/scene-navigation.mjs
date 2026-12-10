@@ -76,7 +76,7 @@ function rebuildHeader(header,prefix,page){
     '<ul class="game-subnavigation" id="model-library-menu" inert><li data-nav-view="root"><ul>'+root+'</ul></li>'+categories+'</ul></li>';
   const isCreator=['customizer.html','scene-builder.html'].includes(page);
   const solo='<a data-nav-solo href="'+prefix+'customizer.html?mode=solo"'+(page==='customizer.html'?' aria-current="page"':'')+'>'+label('solo','单人模式')+'</a>';
-  const group='<a data-scene-builder href="'+prefix+'scene-builder.html"'+(page==='scene-builder.html'?' aria-current="page"':'')+'>'+label('group','多人场景')+'</a>';
+  const group='<a data-scene-builder href="'+prefix+'scene-builder.html"'+(page==='scene-builder.html'?' aria-current="page"':'')+'>'+label('group','多人场景（测试版）')+'</a>';
   const create='<li class="game-menu" data-nav-menu="create" data-open="false" data-active="'+isCreator+'">'+titleButton('creator-subnavigation','create','奇迹鱿鱿')+
     '<ul class="game-subnavigation" id="creator-subnavigation" inert>'+item(solo,0)+item(group,1)+'</ul></li>';
   const categoriesNav='<nav class="category-navigation" aria-label="主要导航"><ul class="navigation game-navigation">'+library+create+'</ul></nav>';

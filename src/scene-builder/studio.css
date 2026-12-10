@@ -407,3 +407,16 @@
 .sb-wear-tabs {display:flex;justify-content:stretch;gap:3px;}
 .sb .sb-wear-tabs button {flex:1 1 0;min-width:0;padding-inline:2px;}
 .sb-body-choices {grid-template-columns:repeat(2,minmax(0,1fr));}
+
+#credit-dialog .scene-credit-feedback {margin:10px 0 0;color:#c1c1c1;font-size:.9rem;line-height:1.55;}
+#credit-dialog :is(.scene-credit-feedback,#credit-title)>a {color:var(--site-accent-text,var(--accent));text-decoration:underline;text-underline-offset:3px;}
+
+#credit-dialog .scene-credit-byline {line-height:1.55;}
+#credit-dialog .scene-credit-byline #credit-author {display:inline;font:inherit;}
+#credit-dialog .scene-credit-byline #credit-author a {display:inline;}
+#credit-dialog .scene-credit-byline .credit-platform[hidden] {display:none;}
+#credit-dialog .scene-credit-byline a,
+#credit-dialog .scene-credit-byline a .credit-name {
+  color:var(--site-accent-text,var(--accent));font:inherit;
+  text-decoration:underline;text-underline-offset:3px;text-decoration-color:currentColor;
+}
