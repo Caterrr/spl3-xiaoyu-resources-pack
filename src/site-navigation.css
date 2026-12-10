@@ -45,5 +45,34 @@ html .site-header[data-site-nav="drill"] .game-navigation>li>.game-menu-trigger{
 }
 @media(max-width:700px){
  body:has(.site-header[data-site-nav="drill"] [data-nav-menu="models"][data-open="true"]){overflow-anchor:none}
- .site-header[data-site-nav="drill"] #model-library-menu{height:calc(100dvh - 88px);max-height:none}
+}
+/* Compact header menus: fit the active content instead of the device height. */
+.site-header[data-site-nav="drill"] :is(#model-library-menu,#creator-subnavigation),
+.site-header[data-site-nav="drill"] .feature-menu>#feature-subnavigation{
+ height:auto;min-height:0;
+ max-height:min(540px,calc(100dvh - 112px - env(safe-area-inset-bottom)));
+ padding:8px 14px;scrollbar-width:thin;
+}
+.site-header[data-site-nav="drill"] #model-library-menu{width:min(220px,calc(100vw - 2 * var(--site-nav-edge)))}
+.site-header[data-site-nav="drill"] #creator-subnavigation{width:min(190px,calc(100vw - 2 * var(--site-nav-edge)))}
+.site-header[data-site-nav="drill"] .feature-menu>#feature-subnavigation{width:min(272px,calc(100vw - 2 * var(--site-nav-edge)))}
+body:has(.site-header[data-site-nav="drill"]) .language-picker{
+ width:min(152px,calc(100vw - 24px));padding:8px 14px;
+ max-height:calc(100dvh - 112px - env(safe-area-inset-bottom));
+}
+@media(max-width:840px){
+ .site-header[data-site-nav="drill"] #model-library-menu{left:var(--site-nav-edge);right:auto;width:min(206px,calc(100vw - 2 * var(--site-nav-edge)))}
+ .site-header[data-site-nav="drill"] #creator-subnavigation{left:clamp(24px,22vw,94px);right:auto;width:min(178px,calc(100vw - 35vw))}
+ .site-header[data-site-nav="drill"] .feature-menu>#feature-subnavigation{left:auto;right:var(--site-nav-edge);width:min(250px,calc(100vw - 2 * var(--site-nav-edge)))}
+}
+
+.site-header[data-site-nav="drill"] :is(#model-library-menu,#creator-subnavigation,#feature-subnavigation),
+body:has(.site-header[data-site-nav="drill"]) .language-picker{
+ background-color:rgb(12 11 13 / .70);
+ -webkit-backdrop-filter:blur(16px);
+ backdrop-filter:blur(16px);
+}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+ .site-header[data-site-nav="drill"] :is(#model-library-menu,#creator-subnavigation,#feature-subnavigation),
+ body:has(.site-header[data-site-nav="drill"]) .language-picker{background-color:rgb(12 11 13 / .89)}
 }
