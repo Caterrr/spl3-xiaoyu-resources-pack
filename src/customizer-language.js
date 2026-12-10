@@ -9,6 +9,8 @@ const strings = Object.fromEntries(`
 喷3|Splatoon 3
 涂击队|Raiders
 饭田·踌躇|Marina Agitando
+8号（秩序篇）|Agent 8 (Side Order)
+8号（章鱼扩展包）|Agent 8 (Octo Expansion)
 秩序|Side Order
 小鱼渲染大赛|Xiaoyu Render Contest
 小鱼渲染大赛（维护中）|Xiaoyu Render Contest (Maintenance)
