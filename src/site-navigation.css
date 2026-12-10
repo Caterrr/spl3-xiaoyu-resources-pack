@@ -1,0 +1,49 @@
+/* Keep the original menu typography, underline, utility controls and colors. */
+.site-header[data-site-nav="drill"]{--site-nav-edge:max(12px,env(safe-area-inset-left),env(safe-area-inset-right))}
+.site-header[data-site-nav="drill"] .header-layout{display:flex;flex-flow:row nowrap;justify-content:space-between;align-items:center;gap:8px}
+.site-header[data-site-nav="drill"] .category-navigation{flex:1 1 auto;width:auto;min-width:0}
+html .site-header[data-site-nav="drill"] .game-navigation{display:flex;flex-flow:row nowrap;justify-content:flex-start;align-items:center;gap:clamp(10px,2.7vw,34px)!important}
+html .site-header[data-site-nav="drill"] .game-navigation>li{display:block}
+html .site-header[data-site-nav="drill"] .game-navigation>li>.game-menu-trigger{min-width:0;width:auto;justify-content:flex-start;padding-inline:0;white-space:nowrap}
+.site-header[data-site-nav="drill"] .game-navigation>li>.game-menu-trigger:hover::after{transform:scaleX(1)}
+.site-header[data-site-nav="drill"] .social-links{display:flex;flex-flow:row nowrap;align-items:center;gap:4px;margin:0;flex:none}
+.site-header[data-site-nav="drill"] .social-links > :is(button,.feature-menu){flex:none}
+.site-header[data-site-nav="drill"] .feature-menu>.game-menu-trigger{width:44px;height:44px;display:grid;place-items:center}
+.site-header[data-site-nav="drill"] .game-subnavigation{border:0;border-radius:0;box-shadow:none;background:#100f0fed;backdrop-filter:blur(16px);padding:12px 16px 16px;overflow:auto;overscroll-behavior:contain}
+.site-header[data-site-nav="drill"] .feature-menu>#feature-subnavigation{width:min(272px,calc(100vw - 2 * var(--site-nav-edge)));right:0;left:auto}
+.site-header[data-site-nav="drill"] #model-library-menu{overflow-anchor:none;max-height:min(590px,calc(100dvh - 100px))}
+.site-header[data-site-nav="drill"] .game-subnavigation [hidden]{display:none!important}
+.site-header[data-site-nav="drill"] .game-subnavigation [data-nav-view]>ul:not(.gear-subnavigation){margin:0;padding:0;list-style:none}
+.site-header[data-site-nav="drill"] .game-subnavigation [data-nav-view]>h2{font:400 1em/1.4 var(--font-navigation);margin:4px 0 8px;color:var(--accent);outline:0}
+.site-header[data-site-nav="drill"] .game-subnavigation :is(.nav-drill-next,.nav-drill-back){display:flex;align-items:center;min-height:46px;padding:10px 0;color:#bbb;font:inherit;background:none;border:0;cursor:pointer;text-align:start}
+.site-header[data-site-nav="drill"] .nav-drill-next{width:100%;justify-content:space-between}
+.site-header[data-site-nav="drill"] .nav-drill-next::after{content:"";flex:none;width:6px;height:6px;margin-inline-end:3px;border:solid currentColor;border-width:1px 1px 0 0;transform:rotate(45deg)}
+.site-header[data-site-nav="drill"] .game-subnavigation .nav-drill-back{min-width:44px;font-family:system-ui,sans-serif}
+.site-header[data-site-nav="drill"] .game-subnavigation :is(.nav-drill-next,.nav-drill-back):is(:hover,:focus-visible){color:#fff}
+.site-header[data-site-nav="drill"] #nav-game-spl3 .gear-menu-caret{margin-inline-start:0}
+.site-header[data-site-nav="drill"] .game-subnavigation a{white-space:normal}
+.site-header[data-site-nav="drill"] #feature-subnavigation [data-nav-view="root"] :is(a,button){display:flex;align-items:center;gap:10px}
+.site-header[data-site-nav="drill"] #feature-subnavigation .nav-contact-option{width:max-content}
+.site-header[data-site-nav="drill"] #feature-subnavigation .nav-contact-option::after{display:none}
+.site-header[data-site-nav="drill"] .feature-option-icon{width:19px;height:19px;flex:0 0 19px}
+.site-header[data-site-nav="drill"] #feature-subnavigation .menu-spectrum{min-width:0;overflow-wrap:anywhere}
+.site-header[data-site-nav="drill"] [data-nav-view][data-nav-motion="forward"]:not([hidden]){animation:site-nav-forward 220ms var(--ease) both}
+.site-header[data-site-nav="drill"] [data-nav-view][data-nav-motion="back"]:not([hidden]){animation:site-nav-back 220ms var(--ease) both}
+@keyframes site-nav-forward{from{transform:translateX(18px);opacity:0}to{transform:translateX(0);opacity:1}}
+@keyframes site-nav-back{from{transform:translateX(-18px);opacity:0}to{transform:translateX(0);opacity:1}}
+@media(prefers-reduced-motion:reduce){.site-header[data-site-nav="drill"] [data-nav-view]{animation:none!important}}
+@media(max-width:840px){
+ .site-header[data-site-nav="drill"] .header-layout{padding-inline:var(--site-nav-edge)}
+ html .site-header[data-site-nav="drill"] .game-navigation{gap:clamp(6px,2.5vw,18px)!important;--menu-font-size:clamp(14px,3.8vw,16px)}
+ .site-header[data-site-nav="drill"] .game-menu{position:static}
+ .site-header[data-site-nav="drill"] .game-menu::before{display:none}
+ .site-header[data-site-nav="drill"] .game-menu>.game-subnavigation,
+ .site-header[data-site-nav="drill"] .feature-menu>#feature-subnavigation{left:var(--site-nav-edge);right:var(--site-nav-edge);top:100%;width:auto;max-height:calc(100dvh - 100px)}
+ .site-header[data-site-nav="drill"] .social-links{gap:0}
+ .site-header[data-site-nav="drill"] .social-links>button{width:44px;height:44px;padding-inline:0}
+ .site-header[data-site-nav="drill"] .game-menu-caret{margin-inline-start:4px}
+}
+@media(max-width:700px){
+ body:has(.site-header[data-site-nav="drill"] [data-nav-menu="models"][data-open="true"]){overflow-anchor:none}
+ .site-header[data-site-nav="drill"] #model-library-menu{height:calc(100dvh - 88px);max-height:none}
+}

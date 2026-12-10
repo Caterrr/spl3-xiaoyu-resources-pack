@@ -179,3 +179,32 @@ html[data-game=spl3] [data-edition=spl3],html[data-game=raiders] [data-edition=r
 .restore-default:hover,.restore-default[data-armed] {color:#f1f0ee}
 .restore-default[data-armed] {text-decoration-color:var(--editor-active)}
 .customizer-page #open-export {--action-icon:url("./assets/action-download.svg")}
+
+/* Unified solo editor: same model stage and actions, compact top toolbar. */
+.customizer-page .solo-heading{margin-bottom:10px;padding-bottom:12px;gap:8px;flex-wrap:nowrap}
+.customizer-page .solo-heading-title{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
+.solo-edition{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;padding:3px;isolation:isolate;position:relative;min-width:0;border-radius:999px;background:#242424;border:1px solid #393939}
+.solo-edition::before{content:"";position:absolute;z-index:-1;inset:3px auto 3px 3px;width:calc(50% - 3px);border-radius:999px;background:#4a4a4a;transform:translateX(0);transition:transform .2s ease}
+.solo-edition[data-game=raiders]::before{transform:translateX(100%)}
+.solo-edition a{display:grid;place-items:center;min-height:42px;padding:0 12px;white-space:nowrap;color:#b4b2b0;border-radius:999px;font-size:14px;text-decoration:none}
+.solo-edition a:is([aria-current],:hover){color:#fff}
+.customizer-page .solo-heading-actions{flex:none;flex-wrap:nowrap;gap:6px}
+.customizer-page .solo-heading-actions button{min-width:44px;padding-inline:11px;white-space:nowrap;font-size:14px}
+.customizer-page .solo-heading-actions svg{width:16px;height:16px;flex:none}
+.customizer-page .solo-scene-handoff{justify-content:flex-start;margin-top:8px}
+.customizer-page .solo-scene-handoff button{min-height:42px}
+@media(max-width:540px){
+ .customizer-page .solo-heading{gap:4px}
+ .customizer-page .solo-heading-actions{gap:4px}
+ .customizer-page .solo-heading-actions button{padding-inline:6px;gap:3px}
+ .customizer-page #content .solo-heading-actions button{font-size:12px}
+ .customizer-page .solo-heading-actions svg{width:14px;height:14px}
+ .solo-edition a{padding-inline:6px;font-size:12px}
+ html:not([lang|=zh]) .solo-heading-actions [data-scene-handoff-lang]{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+}
+@media(prefers-reduced-motion:reduce){.solo-edition::before{transition:none}}
+@media(max-width:350px){
+ .customizer-page #content.container{padding-inline:max(12px,env(safe-area-inset-left)) max(12px,env(safe-area-inset-right))}
+ .solo-edition a{padding-inline:5px}
+}
+.customizer-page .solo-heading-actions :is(#open-looks,#open-export)::before{content:none}

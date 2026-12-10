@@ -8,7 +8,7 @@
 <meta name="description" content="奇迹鱿鱿：搭配涂击队角色、发型与服装，实时预览并下载带骨骼和贴图的 GLB。">
 <link rel="icon" href="./assets/site-icon.ico"><link rel="stylesheet" href="./styles.css?v=90d4168c5c24">
 <link rel="stylesheet" href="./model-menu.css?v=85e07b3c5acc"><link rel="stylesheet" href="./typography.css?v=a554d1e98007">
-<link rel="stylesheet" href="./responsive.css?v=b825bf0f03c3"><link rel="stylesheet" href="./customizer.css?v=1a752216c604">
+<link rel="stylesheet" href="./responsive.css?v=b825bf0f03c3"><link rel="stylesheet" href="./customizer.css?v=50d12017cea3">
 <link rel="stylesheet" href="./catalog-filter.css?v=434b465ec1b1">
 <link rel="stylesheet" href="./pose-grid.css?v=f041fec4e372">
 <link rel="stylesheet" href="./page-motion.css?v=fade-420">
@@ -110,9 +110,10 @@
 </div>
 </header>
 <main id="content" class="container" aria-label="奇迹鱿鱿">
-<div class="customizer-heading">
-  <h1><span data-editor-name>奇迹鱿鱿</span> <small><span data-edition="spl3">喷3</span><span data-edition="raiders">涂击队</span></small></h1>
-  <div class="heading-actions"><button type="button" id="open-looks" class="looks-trigger" aria-haspopup="dialog" aria-controls="saved-looks" disabled>收藏搭配</button><button type="button" id="open-export" aria-haspopup="dialog" aria-controls="export-options" disabled>下载模型</button><button type="button" id="open-portrait" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 7.5h4l1.5-2.8h7L17 7.5h4v12H3z"/><circle cx="12" cy="13.2" r="3.5"/></svg><span data-language-notice="editor-copy" data-scene-handoff-lang="zh">拍照</span><span data-language-notice="editor-copy" data-scene-handoff-lang="en">Take a photo</span><span data-language-notice="editor-copy" data-scene-handoff-lang="ja">撮影</span><span data-language-notice="editor-copy" data-scene-handoff-lang="ko">사진 찍기</span></button><button type="button" class="scene-handoff-button" id="open-scene" disabled><span data-language-notice="editor-copy" data-scene-handoff-lang="zh">带这个角色去场景搭建</span><span data-language-notice="editor-copy" data-scene-handoff-lang="en">Take this character to Scene Builder</span><span data-language-notice="editor-copy" data-scene-handoff-lang="ja">このキャラでシーンを作る</span><span data-language-notice="editor-copy" data-scene-handoff-lang="ko">이 캐릭터로 장면 만들기</span></button></div>
+<div class="customizer-heading solo-heading">
+  <h1 class="solo-heading-title"><span data-editor-name>奇迹鱿鱿</span></h1>
+  <div class="solo-edition" role="group" aria-label="选择游戏"><a href="./customizer.html?mode=solo&amp;game=spl3" data-solo-edition="spl3"><span data-language-notice="editor-copy" data-scene-handoff-lang="zh">喷3</span><span data-language-notice="editor-copy" data-scene-handoff-lang="en">Splatoon 3</span><span data-language-notice="editor-copy" data-scene-handoff-lang="ja">スプラ3</span><span data-language-notice="editor-copy" data-scene-handoff-lang="ko">스플래툰 3</span></a><a href="./customizer.html?mode=solo&amp;game=raiders" data-solo-edition="raiders"><span data-language-notice="editor-copy" data-scene-handoff-lang="zh">涂击队</span><span data-language-notice="editor-copy" data-scene-handoff-lang="en">Raiders</span><span data-language-notice="editor-copy" data-scene-handoff-lang="ja">レイダース</span><span data-language-notice="editor-copy" data-scene-handoff-lang="ko">레이더스</span></a></div>
+  <div class="heading-actions solo-heading-actions"><button type="button" id="open-looks" class="looks-trigger" aria-haspopup="dialog" aria-controls="saved-looks" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 8.7c0 4.4-8.8 9.1-8.8 9.1s-8.8-4.7-8.8-9.1a4.5 4.5 0 0 1 8.8-1.5 4.5 4.5 0 0 1 8.8 1.5Z"/></svg><span data-language-notice="editor-copy" data-scene-handoff-lang="zh">收藏</span><span data-language-notice="editor-copy" data-scene-handoff-lang="en">Save</span><span data-language-notice="editor-copy" data-scene-handoff-lang="ja">保存</span><span data-language-notice="editor-copy" data-scene-handoff-lang="ko">저장</span></button><button type="button" id="open-export" aria-haspopup="dialog" aria-controls="export-options" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4"/></svg><span data-language-notice="editor-copy" data-scene-handoff-lang="zh">下载</span><span data-language-notice="editor-copy" data-scene-handoff-lang="en">Download</span><span data-language-notice="editor-copy" data-scene-handoff-lang="ja">ダウンロード</span><span data-language-notice="editor-copy" data-scene-handoff-lang="ko">다운로드</span></button><button type="button" id="open-portrait" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 7.5h4l1.5-2.8h7L17 7.5h4v12H3z"/><circle cx="12" cy="13.2" r="3.5"/></svg><span data-language-notice="editor-copy" data-scene-handoff-lang="zh">拍照</span><span data-language-notice="editor-copy" data-scene-handoff-lang="en">Photo</span><span data-language-notice="editor-copy" data-scene-handoff-lang="ja">撮影</span><span data-language-notice="editor-copy" data-scene-handoff-lang="ko">촬영</span></button></div>
 </div>
 <div class="customizer-layout">
   <div class="preview-column">
@@ -135,6 +136,7 @@
 </button></div>
       </section>
       <p class="download-status" id="preview-feedback" role="status"></p>
+      <div class="heading-actions solo-scene-handoff"><button type="button" class="scene-handoff-button" id="open-scene" disabled><span data-language-notice="editor-copy" data-scene-handoff-lang="zh">带这个角色去场景搭建</span><span data-language-notice="editor-copy" data-scene-handoff-lang="en">Take this character to Scene Builder</span><span data-language-notice="editor-copy" data-scene-handoff-lang="ja">このキャラでシーンを作る</span><span data-language-notice="editor-copy" data-scene-handoff-lang="ko">이 캐릭터로 장면 만들기</span></button></div>
     </div>
 
   </div>
@@ -236,4 +238,4 @@
 <a id="social-qr-frame" class="social-qr-frame" target="_blank" rel="noopener noreferrer" hidden><img id="social-qr-image" class="social-qr-image" alt=""></a>
 <p id="social-pending" class="social-pending" role="status">加载中</p>
 </dialog>
-<script src="./model-menu.js?v=48fe600b73f7" defer></script><script type="module" src="./social.js?v=7c1153169a03"></script><script src="./site-analytics.js?v=19d2794a7ecf" defer></script><script type="module" src="./customizer.js?v=a4545c35fad0"></script></body></html>
+<script src="./model-menu.js?v=48fe600b73f7" defer></script><script type="module" src="./social.js?v=7c1153169a03"></script><script src="./site-analytics.js?v=19d2794a7ecf" defer></script><script type="module" src="./customizer.js?v=3a3ce2ad0cff"></script></body></html>

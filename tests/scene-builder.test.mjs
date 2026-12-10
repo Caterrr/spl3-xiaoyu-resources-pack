@@ -30,24 +30,46 @@ test('timeline camera and object transforms interpolate without forcing the last
  assert.equal(poseAt(keys,1).camera.fov,42);
  assert.equal(poseAt(keys,2).actors.a.x,4);
 });
-test('question-mark menus get one scene link, with preview-relative paths',()=>{
- const dir=mkdtempSync(join(tmpdir(),'scene-menu-test-')),nested=join(dir,'studio-preview');
+function navFixture(dir) {
+ const source=new URL('../src/',import.meta.url);
+ for(const file of ['index.html','scene-builder.html','site-navigation.css','site-navigation.js']){
+  writeFileSync(join(dir,file),readFileSync(new URL(file,source)));
+ }
+ const nested=join(dir,'studio-preview');
+ mkdirSync(nested);
+ writeFileSync(join(nested,'customizer.html'),readFileSync(new URL('studio-preview/customizer.html',source)));
+ return nested;
+}
+
+test('the same real navigation is applied across main and nested site documents',()=>{
+ const dir=mkdtempSync(join(tmpdir(),'scene-menu-test-'));
  try{
-  mkdirSync(nested);
-  const page='<header class="site-header"><ul id="feature-subnavigation"><li>About</li></ul></header>';
-  writeFileSync(join(dir,'index.html'),page);writeFileSync(join(nested,'customizer.html'),page);writeFileSync(join(dir,'scene-builder.html'),'<!-- scene-site-header -->');
+  const nested=navFixture(dir);
   installSceneNavigation(dir);installSceneNavigation(dir);
   assert.match(readFileSync(join(nested,'customizer.html'),'utf8'),/href="\.\.\/scene-builder\.html"/);
-  for(const f of ['index.html','scene-builder.html'])assert.equal(readFileSync(join(dir,f),'utf8').match(/data-scene-builder/g).length,1);
+  assert.match(readFileSync(join(nested,'customizer.html'),'utf8'),/src="\.\.\/site-navigation\.js\?v=[0-9a-f]{12}"/);
+  for(const f of ['index.html','scene-builder.html']){
+   const h=readFileSync(join(dir,f),'utf8').match(/<header class="site-header"[^>]*>[\s\S]*?<\/header>/)[0];
+   assert.equal((h.match(/data-scene-builder/g)||[]).length,1);
+   assert.equal((h.match(/class="feature-option-icon"/g)||[]).length,6);
+   assert.doesNotMatch(h,/href="\.\/index\.html"/);
+   assert.match(h,/data-nav-solo href="\.\/customizer\.html\?mode=solo"/);
+   assert.match(h,/data-game="spl3" data-section="sub-special"/);
+   assert.match(h,/data-nav-view="spl3" hidden inert>[\s\S]*?class="gear-subnavigation"/);
+   assert.match(h,/data-nav-view="raiders" hidden inert>[\s\S]*?href="\.\/customizer\.html\?game=raiders"/);
+   assert.match(h,/data-nav-view="phantom" hidden inert/);
+   assert.match(h,/data-site-theme-open/);
+   assert.match(h,/data-language type="button"/);
+   const ids=[...h.matchAll(/\sid="([^"]+)"/g)].map(m=>m[1]);
+   assert.equal(ids.length,new Set(ids).size);
+  }
  }finally{rmSync(dir,{force:true,recursive:true});}
 });
 
 test('every rendered contact menu gains one X link with the right destination, without changing plain pages',()=>{
  const dir=mkdtempSync(join(tmpdir(),'scene-x-contact-'));
  try{
-  const nav='<header class="site-header"><ul id="contact-subnavigation"><li>Instagram</li><li style="--menu-order:3"><a class="contact-option" href="https://github.com/Caterrr">GitHub</a></li></ul></header>';
-  writeFileSync(join(dir,'index.html'),nav);
-  writeFileSync(join(dir,'scene-builder.html'),'<!-- scene-site-header -->');
+  navFixture(dir);
   writeFileSync(join(dir,'plain.html'),'<main>Plain</main>');
   installSceneNavigation(dir);installSceneNavigation(dir);
   for(const file of ['index.html','scene-builder.html']){
