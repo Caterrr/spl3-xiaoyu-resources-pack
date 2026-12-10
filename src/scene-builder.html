@@ -5,7 +5,7 @@
 <title>多人场景（测试版） · 奇迹鱿鱿</title>
 <link rel="icon" href="./assets/site-icon.ico"><script src="./site-theme.js?v=6d6535262071"></script>
 <link rel="stylesheet" href="./site-theme.css?v=ddcef8eee672"><link rel="stylesheet" href="./styles.css?v=90d4168c5c24"><link rel="stylesheet" href="./typography.css?v=a554d1e98007"><link rel="stylesheet" href="./responsive.css?v=b825bf0f03c3"><link rel="stylesheet" href="./account.css?v=c55eead6082a">
-<link rel="stylesheet" href="./model-menu.css?v=85e07b3c5acc"><link rel="stylesheet" href="./scene-builder/studio.css?v=983ab8875bf2">
+<link rel="stylesheet" href="./model-menu.css?v=85e07b3c5acc"><link rel="stylesheet" href="./scene-builder/studio.css?v=1a99b886f459">
 <script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.min.js"}}</script>
 <script src="./model-menu.js?v=48fe600b73f7" defer></script><script type="module" src="./account-ui.js?v=69a185fe6b5f"></script>
 <link rel="stylesheet" href="./customizer-language.css?v=5a6f3e88a9fb">
@@ -17,6 +17,7 @@
 <a class="skip-link" href="#scene-workspace" data-scene-copy="skip">跳到场景工作区</a>
 <!-- scene-site-header -->
 <main id="scene-workspace" class="sb">
+<div class="sb-heading-row">
 <h1 class="sb-page-heading"><span data-scene-copy="builder">多人场景</span><small data-scene-copy="beta">测试版</small></h1>
 <header class="sb-title">
   <div class="sb-workspace-switch">
@@ -32,6 +33,7 @@
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m-4 4 4-4 4 4M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>
   </button>
 </header>
+</div>
 <div class="sb-workspace">
   <section class="sb-stage" id="stage-panel" aria-label="场景预览，拖动旋转，双指或滚轮缩放" data-scene-aria="preview">
     <div class="sb-stagebox" id="stage-box">
@@ -99,7 +101,6 @@
     <input id="import-model" type="file" accept=".glb,model/gltf-binary" hidden>
     <nav class="sb-tabs" data-panel="tools" aria-label="场景设置" data-scene-aria="settings">
       <button type="button" data-tab="character" data-section-mode="create" aria-pressed="true" aria-controls="inspector" aria-label="角色" title="角色" data-scene-aria="character"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z"/></svg><span data-scene-copy="character">角色</span></button>
-      <button type="button" data-tab="appearance" data-section-mode="create" aria-pressed="false" aria-controls="inspector" aria-label="外观" title="外观" data-scene-aria="appearanceTab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13 14 3l6 6-10 10H4zm5-4 3 3m0-6 3 3m0-6 3 3"/></svg><span data-scene-copy="appearanceTab">外观</span></button>
       <button type="button" data-tab="style" data-section-mode="create" aria-pressed="false" aria-controls="inspector" aria-label="穿搭" title="穿搭" data-scene-aria="style"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 4-5 3 2 5 3-1v9h8v-9l3 1 2-5-5-3a4 4 0 0 1-8 0Z"/></svg><span data-scene-copy="style">穿搭</span></button>
       <button type="button" data-tab="pose" data-section-mode="create" aria-pressed="false" aria-controls="inspector" aria-label="姿势" title="姿势" data-scene-aria="pose"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm-9 5 4-3 6 2 4 3m-7-4-2 6-5 4m5-4 5 1 2 5"/></svg><span data-scene-copy="pose">姿势</span></button>
       <button type="button" data-tab="actor" data-section-mode="both" aria-pressed="false" aria-controls="inspector" aria-label="场景" title="场景" data-scene-aria="scene"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zm0 10 5-4 4 4 3-3 6 5"/></svg><span data-scene-copy="scene">场景</span></button>
@@ -124,5 +125,5 @@
   </div>
 </dialog>
 <!-- scene-social-dialog -->
-<script type="module" src="./social.js?v=7c1153169a03"></script><script type="module" src="./scene-builder/studio.mjs?v=9f4c911e32c2"></script>
+<script type="module" src="./social.js?v=7c1153169a03"></script><script type="module" src="./scene-builder/studio.mjs?v=ab2727825479"></script>
 </body></html>

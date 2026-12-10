@@ -96,14 +96,13 @@ export function createLookPreview(stage, assetsFor, {interactive=false}={}){
     renderer.setSize(width,height,false);render();
     renderer.domElement.hidden=false;
   }
-  async function capture(){
+  async function capture({width=1152,height=1440}={}){
     const entry=current;
     if(!entry||!renderer||!bounds)throw Error('Look preview is not ready');
     if(entry.pose!==entry.saved.pose||entry.weapon!==entry.saved.weapon||status.textContent){
       const ready=await setPose(entry.saved.pose,entry.saved.weapon);
       if(!ready||entry!==current)throw Error('Look preview changed');
     }
-    const width=1152,height=1440;
     const lens=new THREE.OrthographicCamera();
     frame(lens,width,height);
     const ratio=renderer.getPixelRatio();

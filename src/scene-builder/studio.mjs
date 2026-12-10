@@ -2,6 +2,7 @@ import {readSceneHandoff,clearSceneHandoff} from './handoff.mjs';
 import {loadProfile} from '../look-profiles.js';
 import {savedLooks, syncLooks, changeLook as changeSavedLook} from '../account.js';
 import {readLookInput,saveNewLook} from '../look-library.js';
+import {createScenePreviews} from './look-previews.mjs?v=05e2009ae261';
 import {poseThumbnail} from '../pose-thumbnails.js';
 import {listWeapons,compatibleWeapon} from './weapons.mjs?v=a759c90f1473';
 import {saveModelFile,loadModelFile} from '../model-files.js';
@@ -10,6 +11,7 @@ import {actor,project,readProjects,saveProjects,normalizeProject,uuid,copy,trans
 
 const $=id=>document.getElementById(id), panel=$('inspector'), dlg=$('scene-dialog'), body=$('dialog-body');
 const nameOfLook=()=>selected()?.name??'搭配';
+const previews=createScenePreviews({loadProfile,resource,hasWebGL:()=>Boolean(stage)});
 const state=readProjects(),hadSaved=state.projects.length>0;
 if(!state.projects.length){const p=project();p.selected=p.actors[0].id;state.projects.push(p);state.current=p.id;}
 let doc=state.projects.find(p=>p.id===state.current)||state.projects[0];
@@ -147,7 +149,7 @@ function updateVisual(){
  stage.setupLight(doc.lighting);
  const entry=selected();stage.mark(entry?.id);updateWallpaper();
 }
-const characterTabs=['character','appearance','style','pose','favorites'];
+const characterTabs=['character','style','pose','favorites'];
 function tabs(){
  const a=selected();
  if(characterTabs.includes(view)&&view!=='favorites'&&a?.kind!=='character')view='actor';
@@ -342,11 +344,14 @@ const wardrobeLabels={
 const actorWear=(cat,k)=>cat[{outfit:'clothes',bottom:'bottoms'}[k]||k]||(k==='outfit'?cat.outfits:[])||[];
 const eligibleWear=(cat,k,n)=>actorWear(cat,k).filter(i=>(i.empty||!i.variants||i.variants[n.gender])&&(!i.species||i.species===n.species));
 const hairColors=['#ff5d1c','#f5cc26','#a5d83d','#25b89a','#3587ed','#6147d4','#b546da','#ef68ae','#eeeeee','#222222'];
-function wearChoice(it,n,k,action,attrs={}){
+function wearChoice(it,n,k,action,attrs={},imageOnly=false){
  const b=btn('',action,{'aria-pressed':String(n[k]===it.id),class:'sb-choice','data-scene-wear':String(it.id),title:it.name||String(it.id),...attrs});
  const poster=it.variants?.[n.gender]?.poster||it.poster;
  if(poster){const el=make('img','',{alt:'',loading:'lazy'});el.src=resource(poster);b.append(el);}
- b.append(make('span',it.name||String(it.id)));return b;
+ if(!imageOnly)b.append(make('span',it.name||String(it.id)));
+ if(imageOnly&&!poster)b.append(make('span','◌',{'aria-hidden':'true'}));
+ if(imageOnly){b.classList.add('sb-image-choice');b.setAttribute('aria-label',it.name||String(it.id));b.removeAttribute('title');}
+ return b;
 }
 function wardrobe(parent,a,profile,n){
  const categories=['headgear','outfit','bottom','shoes'].filter(k=>actorWear(profile.catalog,k).length);
@@ -391,7 +396,11 @@ function poses(parent,a,core){
   grid.replaceChildren(...ps.slice(0,poseRows).map(p=>{
    const label=p.id==='win15'?'斜举手':p.label;
    const el=btn('',()=>actorPatch(a,{pose:p.id,weapon:compatibleWeapon(p.id,a.weapon)}),{class:'sb-choice','data-scene-pose':p.id,'aria-pressed':String(p.id===a.pose),title:label});
-   const im=poseThumbnail(p.id);if(im)el.append(im);el.append(make('span',label,{class:'sb-choice-label'}));return el;
+   const im=poseThumbnail(p.id);
+   if(im)el.append(im);
+   else {const preview=make('span','',{class:'sb-pose-preview'});el.append(preview);
+    previews.observe(preview,{game:a.game,state:{...a.state,pose:p.id,weapon:''}},'pose');}
+   el.append(make('span',label,{class:'sb-choice-label'}));return el;
   }));
   footer.replaceChildren(...(!ps.length?[help('没有匹配项')]:ps.length>poseRows?[btn('加载更多',()=>{poseRows+=20;draw();})]:[]));
   footer.hidden=!footer.childElementCount;
@@ -445,7 +454,7 @@ async function inspector(){
    if(chars.length||a.attach)f.append(disclosure('attachment','绑定到角色',g));
   }
   }
- }else if(['character','appearance','style','pose'].includes(view)){
+ }else if(['character','style','pose'].includes(view)){
   if(active?.kind!=='character'){f.append(help('选择或添加角色。'));finish();return;}
   const a=active;
   const profile=await loadProfile(a.game).catch(e=>{f.append(help(e.message));return null;});
@@ -463,14 +472,15 @@ async function inspector(){
        const items=eligibleWear(cat,k,n);if(items.length)fields[k]=pick(items).id;
       }fields.color=pick(hairColors.slice(0,8));if(cat.eyes?.length)fields.eye=Math.floor(Math.random()*cat.eyes.length);changeLook(a,fields);}),
       btn('恢复默认',()=>actorPatch(a,{state:{},pose:'stand',joints:{},hands:{},weapon:''}))));
-   }else if(view==='appearance'){
+
+
     const grid=make('div','',{class:'sb-library-list'});
-    grid.append(...eligibleWear(cat,'hair',n).map(it=>wearChoice(it,n,'hair',()=>changeLook(a,{hair:it.id}))));
+    grid.append(...eligibleWear(cat,'hair',n).map(it=>wearChoice(it,n,'hair',()=>changeLook(a,{hair:it.id}),{},true)));
     f.append(group(t('hair'),grid));
     const brows=make('div','',{class:'sb-library-list'});
     const matched=(cat.brows||[]).filter(x=>x.species===n.species&&x.gender===n.gender);
     const options=matched.length?matched:[0,1,2,3].map(style=>({style,name:t('brows')+' '+(style+1)}));
-    brows.append(...options.map(it=>wearChoice({...it,id:it.style},n,'brow',()=>changeLook(a,{brow:it.style}))));
+    brows.append(...options.map(it=>wearChoice({...it,id:it.style},n,'brow',()=>changeLook(a,{brow:it.style}),{},true)));
     f.append(group(t('brows'),brows));
     const swatches=(arr,state,onPick)=>{const box=make('div','',{class:'sb-ink-palettes'});arr.forEach(([c,name,id])=>{
       if(!/^#[0-9a-f]{6}$/i.test(c||''))return;const b=btn('',()=>onPick(id),{'aria-label':name,'aria-pressed':String(state===id)});b.style.background=c;box.append(b);
@@ -534,10 +544,15 @@ function lightControls(l,set,global){
  return g;
 }
 function looksPanel(a){
- const host=make('div'),slot=make('div');
+ const host=make('div'),slot=make('div','',{class:'sb-favorite-list'});
  const apply=l=>actorPatch(a,{game:l.game,state:{...l.state},pose:l.state.pose||'rest',weapon:l.state.weapon||''});
  function list(){
-  const rows=savedLooks().map(l=>row(make('span',l.name+' · '+games[l.game]),btn('换上',()=>apply(l),{disabled:a?null:''}),btn('加入场景',()=>addCharacter(l.game,l)),btn('删除',()=>{if(confirm('删除收藏「'+l.name+'」？')){changeSavedLook(l,true);list();}})));
+  const rows=savedLooks().map(l=>{
+   const card=make('article','',{class:'sb-favorite-card'}),thumb=make('div','',{class:'sb-favorite-thumb'});
+   const text=make('div','',{class:'sb-favorite-caption'});text.append(make('strong',l.name),make('small',games[l.game]));
+   const actions=row(btn('换上',()=>apply(l),{disabled:a?null:''}),btn('加入场景',()=>addCharacter(l.game,l)),btn('删除',()=>{if(confirm('删除收藏「'+l.name+'」？')){changeSavedLook(l,true);list();}}));
+   card.append(thumb,text,actions);previews.observe(thumb,l,'outfit');return card;
+  });
   slot.replaceChildren(...(rows.length?rows:[help('还没有收藏。保存当前搭配后，可以一键换回或加入场景。')]));
  }
  const code=make('input','',{type:'text',placeholder:'输入分享码或搭配链接','aria-label':'搭配分享码'});
