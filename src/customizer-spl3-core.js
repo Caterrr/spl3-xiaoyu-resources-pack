@@ -3,7 +3,7 @@ import {DEFAULT_HAIR_GRADIENT, hairGradientMaps, normalizeHairGradient} from './
 import * as THREE from './vendor/three/build/three.module.min.js';
 import {GLTFExporter} from './vendor/three/examples/jsm/exporters/GLTFExporter.js';
 import {clone} from './vendor/three/examples/jsm/utils/SkeletonUtils.js';
-import {loadAsset,joinAsset,prepareTints,dispose,tint,tintCharacter,setEye,SKIN_PRESETS,BASE_SKIN,normalizeHairTip,normalizeSkinSelection,restoreSkinSave,prepareSkin,setSkinColor} from './customizer-core.js?v=c45c0d8889fd';
+import {loadAsset,joinAsset,prepareTints,dispose,tint,tintCharacter,setEye,SKIN_PRESETS,BASE_SKIN,normalizeHairTip,normalizeSkinSelection,restoreSkinSave,prepareSkin,setSkinColor} from './customizer-core.js?v=4b4def273953';
 import {loadHeadgearFit,applyHeadgearFit,mountLibraryHeadgear,hasAlternateHeadgear,standardHeadgearPlacement,alternateHeadgearStyle,headgearPlacementMatrix,applyHeadgearPlacement,createHeadgearAdjustment} from './customizer-spl3-headgear.js?v=1ad62f5d6f0b';
 import {defaultAdjustment,hideEarsIndex,readHeadgearAdjustment,saveHeadgearAdjustment} from './customizer-headgear-adjustment.js?v=6d0f40c15ff3';
 import {exportPoseAnimations} from './customizer-spl3-poses.js?v=6289de83490a';

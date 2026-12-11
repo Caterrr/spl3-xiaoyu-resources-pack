@@ -1,8 +1,8 @@
 import {findOrAddLanguageSwitcher,attachLanguagePicker,confirmLanguageNotice,needsChineseStartupNotice} from './language-notice.js?v=d0537faf7034';
 import weaponNamesZh from './weapon-display-names.js?v=64ab2533d74d';
 import {weaponNames, splatoonGear, raidersGear} from './customizer-names-en.js?v=7ea76c11ccc1';
-import japaneseStrings from './customizer-language-ja.js?v=3cf5ecfb0710';
-import koreanStrings from './customizer-language-ko.js?v=0e2509f3a272';
+import japaneseStrings from './customizer-language-ja.js?v=4b4def273953';
+import koreanStrings from './customizer-language-ko.js?v=4b4def273953';
 
 const strings = Object.fromEntries(`
 奇迹鱿鱿|Inkling Customizer
@@ -39,6 +39,64 @@ N-ZAP83|N-ZAP '83
 英雄北斋 Lv.2|Herobrush Lv.2
 英雄旋转枪 Lv.1／复刻|Hero Splatling Lv.1 / Replica
 英雄旋转枪 Lv.2|Hero Splatling Lv.2
+双重清洁枪|Dualie Squelchers
+双重清洁枪 改装|Custom Dualie Squelchers
+英雄机动枪 Lv.1／复刻|Hero Dualies Lv.1 / Replica
+英雄机动枪 Lv.2|Hero Dualies Lv.2
+新叶射击枪（Kensa）|Kensa Splattershot Jr.
+.52加仑（Kensa）|Kensa .52 Gal
+顶尖射击枪（Kensa）|Kensa Splattershot Pro
+快速爆破枪（Kensa）|Kensa Rapid Blaster
+北斋（Kensa）|Kensa Octobrush
+开尔文525（Kensa）|Kensa Glooga Dualies
+远距爆破枪|Range Blaster
+远距爆破枪 改装|Custom Range Blaster
+远距爆破枪（Grim）|Grim Range Blaster
+L3卷管枪|L-3 Nozzlenose
+L3卷管枪D|L-3 Nozzlenose D
+公升4K|E-liter 4K
+公升4K 改装|Custom E-liter 4K
+4K准星枪|E-liter 4K Scope
+4K准星枪 改装|Custom E-liter 4K Scope
+飞溅泼桶|Slosher
+飞溅泼桶 装饰|Slosher Deco
+斯普拉旋转枪|Mini Splatling
+斯普拉旋转枪 联名|Zink Mini Splatling
+溅镀枪|Dapple Dualies
+溅镀枪·新艺术|Dapple Dualies Nouveau
+火热爆破枪|Blaster
+冲涂爆破枪|Clash Blaster
+冲涂爆破枪 新型|Clash Blaster Neo
+火热爆破枪 改装|Custom Blaster
+熊先生印章爆破枪|Grizzco Blaster
+新星爆破枪|Luna Blaster
+新星爆破枪 新型|Luna Blaster Neo
+快速爆破枪|Rapid Blaster
+快速爆破枪 装饰|Rapid Blaster Deco
+快速爆破枪 精英|Rapid Blaster Pro
+快速爆破枪 精英装饰|Rapid Blaster Pro Deco
+四重弹跳手枪 黑|Dark Tetra Dualies
+开尔文525|Glooga Dualies
+开尔文525 装饰|Glooga Dualies Deco
+斯普拉机动枪（Kensa）|Kensa Splat Dualies
+四重弹跳手枪 白|Light Tetra Dualies
+H3卷管枪（樱桃）|Cherry H-3 Nozzlenose
+H3卷管枪|H-3 Nozzlenose
+H3卷管枪D|H-3 Nozzlenose D
+章鱼射击枪 复制|Octo Shot Replica
+回旋泼桶|Sloshing Machine
+回旋泼桶 新型|Sloshing Machine Neo
+飞溅泼桶（苏打）|Soda Slosher
+洗笔桶|Tri-Slosher
+洗笔桶·新艺术|Tri-Slosher Nouveau
+英雄射击枪 Lv.1|Hero Shot Lv.1
+英雄射击枪 Lv.2|Hero Shot Lv.2
+英雄泼桶 Lv.2|Hero Slosher Lv.2
+英雄泼桶 Lv.1／复刻|Hero Slosher Lv.1 / Replica
+小萤（和服与阳伞）|Marie (kimono and parasol)
+新章鱼兵套装（女款）|Neo Octoling set (girl)
+新章鱼兵套装（男款）|Neo Octoling set (boy)
+机器人炸弹|Autobomb
 旧3号的英雄射击枪|Agent 3’s Hero Shot
 喷3|Splatoon 3
 涂击队|Raiders

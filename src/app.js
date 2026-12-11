@@ -1,7 +1,7 @@
 import weaponDisplayNames from './weapon-display-names.js?v=64ab2533d74d';
 import {makeCatalogSearch,matchesCatalog} from './catalog-search.js?v=361a76f9323f';
 import {frameWeaponPoster} from './weapon-poster.js?v=4a9077c8a383';
-import {bindCatalogLabel,catalogEnglish,interfaceText} from './customizer-language.js?v=4f8c2393a691';
+import {bindCatalogLabel,catalogEnglish,interfaceText} from './customizer-language.js?v=4b4def273953';
 import {createCatalogFilter} from './catalog-filter.js?v=02862b94c2a1';
 import {weaponType, weaponTypeIcon, weaponTypeLabels} from './weapon-types.js?v=2f7a149f7c5d';
 import {createGearBrandFilter} from './gear-brand-filter.js?v=464715626e68';
@@ -141,6 +141,19 @@ async function loadModel(item){
   viewer.addEventListener('model-visibility',event=>{if(version===modelVersion&&modelDialog.open&&event.detail.visible)attempt?.ready();});
   let pickerStarted=false;
   viewer.addEventListener('load',()=>{if(version===modelVersion){
+   if(item.nativeBombMotions)import('./bomb-motion.mjs').then(m=>m.mountMotion(viewer,signal,item.nativeBombMotions));
+   if(item.eyeProfile==='spl2-eye-highlight-v1'){
+    import('./npc-eyes.mjs').then(async ({applyNpcEyes,viewerEyeMaterials})=>{
+     if(signal.aborted || !viewer.model)return;
+     await applyNpcEyes(viewerEyeMaterials(viewer),await blob.arrayBuffer(),signal);
+     if(!signal.aborted){const eye=viewer.model.materials.find(m=>m.name==='M_Eye');eye?.setDoubleSided(eye.getDoubleSided());}
+    }).catch(()=>{if(!signal.aborted)modelStatus.textContent='眼部高光未能载入，当前显示通用 GLB 外观';});
+   }
+   if(item.rasterProfile==='spl2-additive-lens'){
+    import('./layout-materials.mjs').then(({applyViewerLayoutBlend})=>{
+     if(version===modelVersion && viewer.model)applyViewerLayoutBlend(viewer);
+    });
+   }
    const section=item.section||new URL(location.href).searchParams.get('section')||game.defaultSection;
    if(section==='characters'){
     const actions=document.querySelector('#model-frame-actions'), dice=document.querySelector('#model-dice');
@@ -162,7 +175,7 @@ async function loadModel(item){
    }
    if(!pickerStarted && ['sub-special','weapons'].includes(section)){
     pickerStarted=true;
-    import('./weapon-ink/picker.mjs?v=9f937cf28ef5').then(({enableInk})=>enableInk({
+    import('./weapon-ink/picker.mjs?v=4b4def273953').then(({enableInk})=>enableInk({
      item,signal,original:blob,size,
      links:{blend:document.querySelector('#download-blend'),glb:document.querySelector('#download-glb')},
      loadBlend:()=>fileRuntime.then(({loadModelFile})=>loadModelFile(item,'blend',{signal})),

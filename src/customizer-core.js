@@ -269,6 +269,10 @@ export function tint(tints,color,hairTipColor='',range=DEFAULT_HAIR_GRADIENT){
   const tip=hairTipColor && hairTipColor!==color ? [1,3,5].map(i=>linear[parseInt(hairTipColor.slice(i,i+2),16)]) : null;
   const {hairGradientStart:start, hairGradientLength:length} = tip ? normalizeHairGradient(range) : DEFAULT_HAIR_GRADIENT;
   for(const t of tints){
+    if(t.originalEmission) {
+      t.material.emissive.setRGB(...rgb);
+      continue;
+    }
     const tipKey=t.makeHairDepths && tip ? hairTipColor : '';
     const sameRange = !tipKey || (t.gradientStart===start && t.gradientLength===length);
     if(t.lastColor===color && t.lastTip===tipKey && sameRange)continue;

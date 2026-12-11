@@ -16,7 +16,7 @@ export async function loadWeaponSurfaces(item, glb, signal) {
   if (!profile || profile.glb !== item.glbSha256 || profile.blend !== item.blendSha256) return [];
   const blend = await loadModelFile(item, 'blend', {signal});
   signal.throwIfAborted();
-  const worker = new Worker(new URL('./character-worker.mjs?v=c3feb4e2e732', import.meta.url), {type:'module'});
+  const worker = new Worker(new URL('./character-worker.mjs?v=4b4def273953', import.meta.url), {type:'module'});
   let cancel;
   try {
     return await new Promise((resolve, reject) => {
@@ -42,6 +42,10 @@ export function attachWeaponTints({scene, parser}, surfaces) {
     const {materials, width, height, black, white, paint} = surface;
     for (const material of used) {
       if (!materials.includes(parser.associations.get(material)?.materials)) continue;
+      if (surface.emissive) {
+        bindings.push({material, originalEmission:material.emissive.clone()});
+        continue;
+      }
       const original = material.map;
       const canvas = document.createElement('canvas');
       canvas.width = width;

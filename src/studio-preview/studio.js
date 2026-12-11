@@ -1,9 +1,9 @@
 import {siteModelUrls} from '../site-model-urls.mjs';
 import {frameWeaponPoster} from '../weapon-poster.js?v=4a9077c8a383';
-import {interfaceText, bindCatalogLabel, catalogEnglish} from '../customizer-language.js?v=4f8c2393a691';
-import {compatibleWeapon} from '../pose-weapons.js?v=5a5257fa071a';
+import {interfaceText, bindCatalogLabel, catalogEnglish} from '../customizer-language.js?v=4b4def273953';
+import {compatibleWeapon} from '../pose-weapons.js?v=4b4def273953';
 import {loadingFailure} from '../loading-failure.js?v=69a02a24ac31';
-import {StudioStage,characterSource,dimensions,paintBackground} from './studio-stage.js?v=5e617d84f0ff';
+import {StudioStage,characterSource,dimensions,paintBackground} from './studio-stage.js?v=4b4def273953';
 import {actor,project,records,writeProject,lightPresets,handoff,handoffURL} from './studio-store.js';
 
 const el=id=>document.getElementById(id);
@@ -11,7 +11,7 @@ const option=(label,value)=>new Option(label,value);
 const note=text=>{el('status').textContent=text;};
 const gameNames={spl3:'喷 3',raiders:'涂击队'};
 const sections={
-  spl2:{weapons:'武器',characters:'角色模型',maps:'地图'},
+  spl2:{weapons:'武器',characters:'角色模型',maps:'地图','sub-special':'技能'},
   spl3:{weapons:'武器','sub-special':'技能',props:'杂物',decor:'装饰',maps:'地图',scenes:'场景',characters:'角色模型',clothes:'衣服',headgear:'发饰',shoes:'鞋子'},
   raiders:{weapons:'武器',skills:'技能',props:'杂物',decor:'装饰',maps:'地图',scenes:'场景',characters:'角色模型',clothing:'服装'},
   phantom:{weapons:'武器',skills:'技能',props:'杂物',decor:'装饰',maps:'地图',scenes:'场景',characters:'角色模型'}

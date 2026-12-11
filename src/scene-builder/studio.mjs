@@ -2,11 +2,11 @@ import {readSceneHandoff,clearSceneHandoff} from './handoff.mjs';
 import {loadProfile} from '../look-profiles.js';
 import {savedLooks, syncLooks, changeLook as changeSavedLook} from '../account.js';
 import {readLookInput,saveNewLook} from '../look-library.js';
-import {createScenePreviews} from './look-previews.mjs?v=05e2009ae261';
+import {createScenePreviews} from './look-previews.mjs?v=4b4def273953';
 import {poseThumbnail} from '../pose-thumbnails.js';
-import {listWeapons,compatibleWeapon} from './weapons.mjs?v=cd24930b4849';
+import {listWeapons,compatibleWeapon} from './weapons.mjs?v=4b4def273953';
 import {saveModelFile,loadModelFile} from '../model-files.js';
-import {makeStage,listModels,findItem,resource,drawBackground,lockStrings} from './render.mjs?v=92a27a6bd199';
+import {makeStage,listModels,findItem,resource,drawBackground,lockStrings} from './render.mjs?v=4b4def273953';
 import {actor,project,readProjects,saveProjects,normalizeProject,uuid,copy,transform,outputSize,limits,lights,sizes,games,sections,binary,clamp,initialCamera} from './project.mjs?v=1e98fe57a8b4';
 
 const $=id=>document.getElementById(id), panel=$('inspector'), dlg=$('scene-dialog'), body=$('dialog-body');
@@ -293,7 +293,7 @@ function library(){
  const sectionMenu=menu('分类',Object.entries(sections),section,v=>{section=v;page=0;void draw();});
  const header=row(menu('游戏',Object.entries(games),game,v=>{
   game=v;page=0;const select=sectionMenu.querySelector('select');
-  const available=game==='spl2'?[['weapons',sections.weapons],['characters',sections.characters],['maps',sections.maps]]:Object.entries(sections);
+  const available=game==='spl2'?[['weapons',sections.weapons],['characters',sections.characters],['maps',sections.maps],['skills',sections.skills]]:Object.entries(sections);
   select.replaceChildren(...available.map(([value,label])=>option(label,value)));
   if(!available.some(([value])=>value===section))section=available[0][0];
   select.value=section;void draw();

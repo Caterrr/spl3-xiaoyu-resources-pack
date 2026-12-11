@@ -1,4 +1,4 @@
-import {unpackBlend,prepareInk,inkSurfaces,colorBlend,colorGlb} from './model.mjs?v=ink-live-1';
+import {unpackBlend,prepareInk,inkSurfaces,colorBlend,colorGlb} from './model.mjs?v=4b4def273953';
 
 let native,scene,profile;
 self.onmessage=async ({data})=>{
@@ -15,6 +15,10 @@ self.onmessage=async ({data})=>{
         result=[];
         for(const surface of inkSurfaces(scene,data.hex)) {
           // CanvasTexture uploads bottom-up. glTF image rows start at the top.
+          if(surface.emissiveFactor) {
+            result.push(surface);
+            continue;
+          }
           const {rgba,width,height}=surface, stride=width*4;
           const flipped=new Uint8ClampedArray(rgba.length);
           for(let y=0;y<height;y++)

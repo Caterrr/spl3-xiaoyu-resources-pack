@@ -1,4 +1,4 @@
-import {createWeaponMount} from '../pose-weapons.js?v=5a5257fa071a';
+import {createWeaponMount} from '../pose-weapons.js?v=4b4def273953';
 import * as THREE from '../vendor/three/build/three.module.min.js';
 import {OrbitControls} from '../vendor/three/examples/jsm/controls/OrbitControls.js';
 import {GLTFLoader} from '../vendor/three/examples/jsm/loaders/GLTFLoader.js';
@@ -225,8 +225,18 @@ export class StudioStage {
         object=slot.model.character;
       } else {
         const blob=await loadModelFile(actor.item,'glb',{signal:slot.controller.signal});
-        const asset=await new GLTFLoader().parseAsync(await blob.arrayBuffer(),'');
+        const data=await blob.arrayBuffer();
+        const asset=await new GLTFLoader().parseAsync(data,'');
+        if(actor.item?.nativeBombMotions)(await import('../bomb-motion.mjs')).restPose(THREE,asset);
         object=asset.scene;
+        if(actor.item.eyeProfile==='spl2-eye-highlight-v1'){
+          const {applyNpcEyes,sceneEyeMaterials}=await import('../npc-eyes.mjs');
+          await applyNpcEyes(sceneEyeMaterials(object),data,slot.controller.signal);
+        }
+        if(actor.item.rasterProfile==='spl2-additive-lens'){
+          const {applyLayoutBlend}=await import('../layout-materials.mjs');
+          object.traverse(node=>{if(node.isMesh)for(const material of [].concat(node.material))applyLayoutBlend(material);});
+        }
       }
       if (this.slots.get(actor.id)!==slot) {dispose(object);return;}
       const box=new THREE.Box3().setFromObject(object);

@@ -1,1 +1,1 @@
-export const profiles={raiders:{catalog:'../catalog/raiders/customizer.json?v=ae8a8b7c47f6',core:'../customizer-core.js?v=da202eb84f08'},spl3:{catalog:'../catalog/spl3/customizer.json?v=ae8a8b7c47f6',core:'../customizer-spl3-core.js?v=fb24ad59fbcd'}};
+export const profiles={raiders:{catalog:'../catalog/raiders/customizer.json?v=ae8a8b7c47f6',core:'../customizer-core.js?v=4b4def273953'},spl3:{catalog:'../catalog/spl3/customizer.json?v=ae8a8b7c47f6',core:'../customizer-spl3-core.js?v=4b4def273953'}};

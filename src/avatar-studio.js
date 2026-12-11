@@ -1,17 +1,17 @@
-import {bindColorInput, inkChanged, mountHairGradient} from './hair-gradient-control.js?v=fa1c8e027c5e';
-import {loadProfile} from './look-profiles.js?v=fa5e3ce163ea';
-import {mountHeadgearControls} from './customizer-headgear-controls.js?v=97068973fd67';
+import {bindColorInput, inkChanged, mountHairGradient} from './hair-gradient-control.js?v=4b4def273953';
+import {loadProfile} from './look-profiles.js?v=4b4def273953';
+import {mountHeadgearControls} from './customizer-headgear-controls.js?v=4b4def273953';
 import {setupAvatarBackground} from './avatar-background.js?v=a97a3ea5a0c3';
-import {interfaceText} from './customizer-language.js?v=4f8c2393a691';
-import {compatibleWeapon, createWeaponMount, setupWeaponPicker} from './pose-weapons.js?v=5a5257fa071a';
+import {interfaceText} from './customizer-language.js?v=4b4def273953';
+import {compatibleWeapon, createWeaponMount, setupWeaponPicker} from './pose-weapons.js?v=4b4def273953';
 import {loadingFailure} from './loading-failure.js?v=69a02a24ac31';
 import {setupExportDialog} from './customizer-png.js?v=39fec9bfe480';
 import {setupPosePanel} from './customizer-pose-menu.js?v=f747b1bf894e';
 import {savePhoto,session as activeAccount} from './account.js?v=1e2a4621f8bd';
 import * as THREE from './vendor/three/build/three.module.min.js';
 import {facialControls, portraitCameras, actionCamera, framedPng} from './customizer-portrait.js?v=8114399722a9';
-import {lookAction} from './look-state.js?v=f201221417bc';
-import {mountSavedLooks, readStored, writeStored} from './saved-looks.js?v=d75086bc97b3';
+import {lookAction} from './look-state.js?v=4b4def273953';
+import {mountSavedLooks, readStored, writeStored} from './saved-looks.js?v=4b4def273953';
 
 const $ = id => document.getElementById(id);
 const headgearControls=mountHeadgearControls($('outfits'),$('headgear-style'),value=>change({headgearAdjustment:value}));

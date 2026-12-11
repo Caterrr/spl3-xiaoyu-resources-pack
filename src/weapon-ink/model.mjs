@@ -32,6 +32,11 @@ export function colorBlend(raw,profile,hex) {
       throw Error('Unexpected Blender ink socket');
     return {at:offset,skip:12,bytes:rgb};
   });
+  for(const offset of profile.emissionOffsets || []) {
+    if([0,1,2].some(c=>view.getFloat32(offset+c*4,true)!==1))
+      throw Error('Unexpected Blender emission socket');
+    edits.push({at:offset,skip:12,bytes:rgb});
+  }
   if(profile.graph) {
     // Each record edits node links or inserts a MixRGB node. Original image and mesh blocks stay intact.
     const patch=decompress(Uint8Array.from(atob(profile.graph),c=>c.charCodeAt(0)));
@@ -133,10 +138,11 @@ export async function prepareInk(glb,raw,profile) {
     const alpha=original?sampler(original,width,height,wrap,false,transform):()=>1;
     paint.push({material:row.material,width,height,base,alpha,mask});
   }
-  return {doc,bin,recipes,targets,paint};
+  return {doc,bin,recipes,targets,paint,emissionMaterials:profile.emissionMaterials || []};
 }
 export function* inkSurfaces(prepared,hex) {
   const tint=colorChannels(hex);
+  if(prepared.emissionMaterials.length) yield {materials:prepared.emissionMaterials,emissiveFactor:tint};
   for(const [key,{original,w,h,base,mask,ao}] of prepared.recipes) {
     const {width,height}=original, rgba=original.rgba.slice();
     const resized=w!==width || h!==height;
@@ -180,7 +186,11 @@ export async function colorGlb(prepared,hex) {
     const bufferView=doc.bufferViews.push({buffer:0,byteOffset:size,byteLength:png.size})-1;
     size+=png.size;return doc.images.push({bufferView,mimeType:'image/png'})-1;
   }
-  for(const {materials,width,height,rgba,paint} of inkSurfaces(prepared,hex)) {
+  for(const {materials,width,height,rgba,paint,emissiveFactor} of inkSurfaces(prepared,hex)) {
+    if(emissiveFactor) {
+      for(const index of materials) doc.materials[index].emissiveFactor=emissiveFactor;
+      continue;
+    }
     const image=await appendImage(width,height,rgba);
     for(const index of materials) {
       const pbr=doc.materials[index].pbrMetallicRoughness, slot=pbr.baseColorTexture;

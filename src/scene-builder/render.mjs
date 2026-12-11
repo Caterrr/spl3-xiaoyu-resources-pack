@@ -3,7 +3,7 @@ import {OrbitControls} from '../vendor/three/examples/jsm/controls/OrbitControls
 import {GLTFLoader} from '../vendor/three/examples/jsm/loaders/GLTFLoader.js';
 import {loadProfile} from '../look-profiles.js';
 import {loadModelFile} from '../model-files.js';
-import {createWeaponMount} from '../pose-weapons.js?v=5a5257fa071a';
+import {createWeaponMount} from '../pose-weapons.js?v=4b4def273953';
 import {binary,camera,clamp,outputSize,poseAt,transform} from './project.mjs?v=1e98fe57a8b4';
 import {siteModelUrls} from '../site-model-urls.mjs';
 const base=document.querySelector('meta[name=resource-base]').content;
@@ -14,7 +14,7 @@ export const resource=path=>new URL(path,path?.startsWith('/spl3-xiaoyu-resource
 export async function listModels(game,section){
  const key=game+':'+section;
  if(!records.has(key))records.set(key,(async()=>{
-  const part=game==='spl3'&&section==='skills'?'sub-special':section;
+  const part=(game==='spl3'||game==='spl2')&&section==='skills'?'sub-special':section;
   const response=await fetch(new URL('../catalog/'+game+'/'+part+'.json',import.meta.url),{cache:'no-cache'});
   if(!response.ok)throw Error('该模型分类暂时无法加载');
   const json=await response.json();const rows=game==='spl2'?json.items.map(siteModelUrls):json.items||[];return rows.flatMap(row=>Array.isArray(row.variants)?row.variants.map(v=>({...row,...v,variants:undefined})):row).filter(x=>x.id&&x.glb);
@@ -148,7 +148,7 @@ export function makeStage(surface,onCamera,onSelect,onTransform){
   l2.position.copy(center).add(new T.Vector3(-.6,1,-.65));group.add(l1,l2);e.extra=group;scene.add(group);
  }
  async function build(e,a){
-  const now=++e.gen;e.abort?.abort();e.abort=new AbortController();loading++;
+  const now=++e.gen;e.abort?.abort();e.abort=new AbortController();const signal=e.abort.signal;loading++;
   try{
    let actual,made,held,item,profile,pose;
    if(a.kind==='character'){
@@ -162,7 +162,19 @@ export function makeStage(surface,onCamera,onSelect,onTransform){
     let data;
     if(a.kind==='import'){const blob=await binary(a.assetId);if(!blob)throw Error('本地导入文件不在当前浏览器');data=await blob.arrayBuffer();}
     else{item=await findItem(a);data=await (await loadModelFile(item,'glb',{signal:e.abort.signal})).arrayBuffer();}
-    actual=(await new GLTFLoader().parseAsync(data,'')).scene;
+    const asset=await new GLTFLoader().parseAsync(data,'');
+    if(item?.nativeBombMotions)(await import('../bomb-motion.mjs')).restPose(T,asset);
+    actual=asset.scene;
+    if(item?.eyeProfile==='spl2-eye-highlight-v1'){
+     const {applyNpcEyes,sceneEyeMaterials}=await import('../npc-eyes.mjs');
+     await applyNpcEyes(sceneEyeMaterials(actual),data,signal);
+    }
+    if(item?.rasterProfile==='spl2-additive-lens'){
+     const {applyLayoutBlend}=await import('../layout-materials.mjs');
+     actual.traverse(node=>{
+      if(node.isMesh)for(const material of [].concat(node.material))applyLayoutBlend(material);
+     });
+    }
     fitOnGround(actual,['scenes','maps'].includes(a.section)?8:1.15);
    }
    if(now!==e.gen||!desired.has(a.id)){held?.clear();dispose(actual);return;}

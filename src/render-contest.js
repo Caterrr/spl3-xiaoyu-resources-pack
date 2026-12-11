@@ -38,7 +38,7 @@ async function character(){
   $('subject-title').textContent=look?.name||'本期角色';
   status('character-status',look?'':'参赛角色准备中，公布后即可导入和投稿。');
   if(!look)return;
-  const [{createLookPreview},{loadProfile}]=await Promise.all([import('./look-preview.js?v=1fede069ab08'),import('./look-profiles.js?v=fa5e3ce163ea')]);
+  const [{createLookPreview},{loadProfile}]=await Promise.all([import('./look-preview.js?v=4b4def273953'),import('./look-profiles.js?v=4b4def273953')]);
   if(ticket!==previewVersion)return;
   preview??=createLookPreview($('character-stage'),loadProfile,{interactive:true});
   await preview.show(look);

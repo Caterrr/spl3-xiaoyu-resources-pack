@@ -1,4 +1,4 @@
-import {interfaceText} from '../customizer-language.js?v=2012be9c5e16';
+import {interfaceText} from '../customizer-language.js?v=4b4def273953';
 let profiles;
 function getProfiles() {
   return profiles??=fetch(new URL('./materials.json?v=e67a294bc2df',import.meta.url)).then(r=>{
@@ -7,7 +7,7 @@ function getProfiles() {
   }).catch(error=>{profiles=undefined;throw error;});
 }
 function createWorker() {
-  const worker=new Worker(new URL('./worker.mjs?v=ink-live-1',import.meta.url),{type:'module'});
+  const worker=new Worker(new URL('./worker.mjs?v=4b4def273953',import.meta.url),{type:'module'});
   const pending=new Map();let seq=0,failed;
   function rejectAll(error) {
     for(const job of pending.values())job.reject(error);
@@ -32,7 +32,7 @@ function createWorker() {
 }
 // Update only the colour textures so the same scene and camera remain interactive.
 function liveMaterials(viewer) {
-  const slots=new Map();
+  const slots=new Map(), originalEmission=new Map();
   function slotFor(index) {
     if(slots.has(index))return slots.get(index);
     const pbr=viewer.model.materials[index].pbrMetallicRoughness;
@@ -51,7 +51,15 @@ function liveMaterials(viewer) {
   }
   return {
     show(surfaces) {
-      for(const {width,height,rgba,materials,paint} of surfaces) {
+      for(const {width,height,rgba,materials,paint,emissiveFactor} of surfaces) {
+        if(emissiveFactor) {
+          for(const index of materials) {
+            const material=viewer.model.materials[index];
+            if(!originalEmission.has(index)) originalEmission.set(index,material.emissiveFactor.slice());
+            material.setEmissiveFactor(emissiveFactor);
+          }
+          continue;
+        }
         const image=new ImageData(rgba,width,height);
         for(const index of materials) {
           const slot=slotFor(index);
@@ -73,6 +81,8 @@ function liveMaterials(viewer) {
       }
     },
     restore() {
+      for(const [index,value] of originalEmission) viewer.model.materials[index].setEmissiveFactor(value);
+      originalEmission.clear();
       for(const slot of slots.values())if(slot.active) {
         slot.pbr.baseColorTexture.setTexture(slot.original);
         slot.pbr.setBaseColorFactor(slot.factor);
@@ -131,7 +141,7 @@ export function bindInkHover(box, signal) {
 }
 
 export async function enableInk({item,signal,original,links,loadBlend,viewer,size,ready}) {
-  const profile=(await getProfiles())[item.id];
+  const profile=item.inkProfile === undefined ? (await getProfiles())[item.id] : item.inkProfile;
   if(signal.aborted || !profile || profile.glb!==item.glbSha256 || profile.blend!==item.blendSha256)return;
   const box=document.querySelector('#weapon-ink'), swatches=box.querySelector('.ink-swatches');
   const summary=box.querySelector('summary'),custom=box.querySelector('[type=color]');

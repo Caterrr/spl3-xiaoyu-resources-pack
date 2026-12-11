@@ -4,8 +4,8 @@ import {frameWeaponPoster} from './weapon-poster.js?v=4a9077c8a383';
 import {Group} from 'three';
 import {GLTFLoader} from './vendor/three/examples/jsm/loaders/GLTFLoader.js';
 import {loadModelFile} from './model-files.js?v=a8179dcb47a1';
-import {loadWeaponSurfaces, attachWeaponTints} from './weapon-ink/character.mjs?v=1452637d8e68';
-import {dispose, tint} from './customizer-core.js?v=da202eb84f08';
+import {loadWeaponSurfaces, attachWeaponTints} from './weapon-ink/character.mjs?v=4b4def273953';
+import {dispose, tint} from './customizer-core.js?v=4b4def273953';
 import displayNames from './weapon-display-names.js?v=64ab2533d74d';
 import closedBrellas from './closed-brellas.js?v=730c5369eb27';
 
@@ -45,8 +45,9 @@ function catalog(game) {
 // onto each mesh, with the right-hand original placed at negative X.
 export function weaponParts(scene, item) {
   if (item.family !== 'Maneuver') return [scene];
-  if (item.game === 'spl3') {
-    const pair = [0, 1].map(i => scene.getObjectByName('双枪实例_' + i));
+  if (item.game === 'spl3' || item.game === 'spl2') {
+    const names = item.game === 'spl2' ? ['Spl2Weapon_R', 'Spl2Weapon_L'] : ['双枪实例_0', '双枪实例_1'];
+    const pair = names.map(name => scene.getObjectByName(name));
     if (pair.some(part => !part)) throw Error('双枪组件缺失');
     for (const part of pair) part.position.set(0, 0, 0);
     return pair;
@@ -86,7 +87,11 @@ export function createWeaponMount() {
     if (bindings.length) {
       const removed = new Set(bindings);
       holder.tints = holder.tints.filter(entry => !removed.has(entry));
-      for (const {material,original} of bindings) {
+      for (const {material,original,originalEmission} of bindings) {
+        if (originalEmission) {
+          material.emissive.copy(originalEmission);
+          continue;
+        }
         material.map.dispose();
         material.map = original;
       }
