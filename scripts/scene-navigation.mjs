@@ -64,7 +64,7 @@ function rebuildHeader(header,prefix,page){
   const root=Object.entries(gameLabels).map(([id,zh],i)=>item('<button type="button" class="nav-drill-next" data-nav-next="'+id+'" aria-controls="nav-game-'+id+'"><span>'+gameName(id,zh)+'</span></button>',i)).join('');
   const categories=Object.entries(gameLabels).map(([id,zh])=>{
     if(id==='spl2'){
-      const sections=[['weapons','武器'],['characters','角色'],['maps','地图'],['sub-special','技能']];
+      const sections=[['weapons','武器'],['characters','角色'],['maps','地图'],['sub-special','技能'],['props','杂物']];
       const links=sections.map(([section,name],i)=>item('<a href="'+prefix+'library.html?game=spl2&amp;section='+section+'" data-game="spl2" data-section="'+section+'">'+name+'</a>',i)).join('');
       return '<li id="nav-game-spl2" data-nav-view="spl2" hidden inert>'+back+'<h2 tabindex="-1">'+gameName(id,zh)+'</h2><ul>'+links+'</ul></li>';
     }
