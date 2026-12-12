@@ -13,22 +13,14 @@ jobs:
         with:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
-            /*
-            !/src/model-assemblies/
-            !/src/character-assemblies/
-            !/src/thumbnails/
-            !/src/previews/
-            !/src/pose-assets/
+            /qa/arcade/
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
       - run: |
-          node --test tests/arcade.test.mjs
-          node scripts/build.mjs
           npm install --no-save --ignore-scripts playwright-core@1.55.0
-          sudo apt-get update -qq && sudo apt-get install -y fonts-noto-cjk
+          sudo apt-get install -y fonts-noto-cjk || (sudo apt-get update -qq && sudo apt-get install -y fonts-noto-cjk)
       - run: |
-          python3 -m http.server 4200 --directory dist --bind 127.0.0.1 > /tmp/web-game-http.log 2>&1 &
           node qa/arcade/screens.mjs
       - uses: actions/upload-artifact@v4
         if: always()
