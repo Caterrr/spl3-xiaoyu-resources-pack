@@ -2,10 +2,26 @@
 // repository revision that built the page, retaining the loader's hash checks.
 import {readFileSync, writeFileSync, readdirSync, unlinkSync} from 'node:fs';
 import {createHash} from 'node:crypto';
-import {join} from 'node:path';
+import {join, relative} from 'node:path';
+import {execFileSync} from 'node:child_process';
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 
-export function publishSpl2Catalogs(dist, source, repository, revision) {
+// A sparse Pages checkout omits the model bytes. Verify each reference against
+// its committed blob ID. Normal checkouts still verify all payload bytes.
+function indexBlobs(source) {
+  const entries = execFileSync('git',['ls-files','--stage','-z','--',
+    'model-assemblies/spl2-*/chunks/*.bin','character-assemblies/spl2-*/chunks/*.bin'],
+    {cwd:source,encoding:'utf8',maxBuffer:16*1024*1024});
+  const index = new Map();
+  for(const entry of entries.split('\0')) {
+    const match = /^100644 ([0-9a-f]{40}) 0\t(.+)$/.exec(entry);
+    if(match) index.set(match[2],match[1]);
+  }
+  return index;
+}
+
+export function publishSpl2Catalogs(dist, source, repository, revision, sparse=false) {
+  const blobs = sparse ? indexBlobs(source) : null;
   if (!/^[\w.-]+\/[\w.-]+$/.test(repository) || !/^[0-9a-f]{40}$/.test(revision))
     throw new Error('Missing Pages source revision');
   const base = new URL('https://raw.githubusercontent.com/'+repository+'/'+revision+'/src/');
@@ -27,13 +43,22 @@ export function publishSpl2Catalogs(dist, source, repository, revision) {
         for (const chunk of manifest.chunks) {
           if (!/^\.\/chunks\/[0-9a-f]{64}\.bin$/.test(chunk.url)) throw new Error('Invalid chunk path');
           const part = join(source,ref,'..',chunk.url);
-          const data = readFileSync(part);
-          if (sha(data)!==chunk.sha256 || offset!==chunk.offset || data.length!==chunk.bytes)
-            throw new Error('Invalid chunk for '+row.id);
-          payload.update(data);
-          offset += data.length;
+          if (chunk.url!=='./chunks/'+chunk.sha256+'.bin' || offset!==chunk.offset ||
+              !Number.isSafeInteger(chunk.bytes) || chunk.bytes<=0)
+            throw new Error('Invalid chunk layout for '+row.id);
+          if (sparse) {
+            const oid=blobs.get(relative(source,part));
+            if (!oid || oid!==chunk.gitBlob) throw new Error('Missing or changed blob for '+row.id);
+          } else {
+            const data = readFileSync(part);
+            const oid = createHash('sha1').update('blob '+data.length+'\0').update(data).digest('hex');
+            if (sha(data)!==chunk.sha256 || data.length!==chunk.bytes || oid!==chunk.gitBlob)
+              throw new Error('Invalid chunk for '+row.id);
+            payload.update(data);
+          }
+          offset += chunk.bytes;
         }
-        if (payload.digest('hex')!==row[format+'Sha256'] || manifest.sha256!==row[format+'Sha256'] ||
+        if ((!sparse && payload.digest('hex')!==row[format+'Sha256']) || manifest.sha256!==row[format+'Sha256'] ||
             offset!==manifest.bytes || offset!==row[format+'Bytes']) throw new Error('Invalid model '+row.id);
         manifests.add(join(dist,ref));
         row[format] = new URL(ref,base).href;

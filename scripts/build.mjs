@@ -23,5 +23,5 @@ installSceneNavigation(fileURLToPath(new URL('../dist', import.meta.url)));
 // of the repository for large Splatoon 2 downloads and WebGL payloads.
 if (publicPages) {
   const {publishSpl2Catalogs} = await import('./pages-models.mjs');
-  publishSpl2Catalogs(root+'dist',root+'src', process.env.GITHUB_REPOSITORY, process.env.GITHUB_SHA);
+  publishSpl2Catalogs(root+'dist',root+'src', process.env.GITHUB_REPOSITORY, process.env.GITHUB_SHA, process.env.SPL2_SPARSE === 'true');
 }
