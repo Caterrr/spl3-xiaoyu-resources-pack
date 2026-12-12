@@ -64,8 +64,13 @@ function rebuildHeader(header,prefix,page){
   const root=Object.entries(gameLabels).map(([id,zh],i)=>item('<button type="button" class="nav-drill-next" data-nav-next="'+id+'" aria-controls="nav-game-'+id+'"><span>'+gameName(id,zh)+'</span></button>',i)).join('');
   const categories=Object.entries(gameLabels).map(([id,zh])=>{
     if(id==='spl2'){
-      const sections=[['weapons','武器'],['characters','角色'],['headgear','发饰'],['clothes','衣服'],['shoes','鞋子'],['accessories','配件'],['maps','地图'],['enemies','敌人'],['scenes','场景'],['sub-special','技能'],['props','杂物']];
-      const links=sections.map(([section,name],i)=>item('<a href="'+prefix+'library.html?game=spl2&amp;section='+section+'" data-game="spl2" data-section="'+section+'">'+name+'</a>',i)).join('');
+      const sections=[['weapons','武器'],['characters','角色'],['gear'],['accessories','配件'],['maps','地图'],['enemies','敌人'],['scenes','场景'],['sub-special','技能'],['props','杂物']];
+      const gear=takeList(header,'game-subnavigation-spl3')?.items.match(/<li class="gear-menu"[^>]*>[\s\S]*?<\/ul>\s*<\/li>/)?.[0];
+      if(!gear)throw Error('Missing gear navigation template');
+      const links=sections.map(([section,name],i)=>{
+        if(section==='gear')return gear.replaceAll('spl3','spl2').replace(/--menu-order:\d+/,'--menu-order:'+i);
+        return item('<a href="'+prefix+'library.html?game=spl2&amp;section='+section+'" data-game="spl2" data-section="'+section+'">'+name+'</a>',i);
+      }).join('');
       return '<li id="nav-game-spl2" data-nav-view="spl2" hidden inert>'+back+'<h2 tabindex="-1">'+gameName(id,zh)+'</h2><ul>'+links+'</ul></li>';
     }
     const game=takeList(header,'game-subnavigation-'+id);
