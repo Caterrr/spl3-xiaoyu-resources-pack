@@ -2,14 +2,16 @@
 window.Arcade = (() => {
   const memory = new Map();
   const key = 'ink.arcade.v1.';
+  const unsaved = new Set();
   function get(name, fallback=null) {
+    if(unsaved.has(name))return memory.get(name) ?? fallback;
     try { return JSON.parse(localStorage.getItem(key+name)) ?? fallback; }
     catch { return memory.get(name) ?? fallback; }
   }
   function set(name, value) {
     memory.set(name,value);
-    try { localStorage.setItem(key+name,JSON.stringify(value)); return true; }
-    catch { return false; }
+    try { localStorage.setItem(key+name,JSON.stringify(value)); unsaved.delete(name); return true; }
+    catch { unsaved.add(name); return false; }
   }
   const player=get('player') || Array.from(crypto.getRandomValues(new Uint8Array(32)),n=>n.toString(16).padStart(2,'0')).join('');
   set('player',player);

@@ -186,3 +186,11 @@ html,body,#shop{touch-action:manipulation;touch-action:pan-x pan-y;overscroll-be
 .weapons .entry img{flex:none}
 @media(max-width:375px){.row h1{font-size:17px}.row h1.long{font-size:14px}.weapons .entry{font-size:14px}}
 @media(max-width:340px){header{padding:0 11px}.row h1{font-size:16px}.weapons .entry{font-size:13px}}
+
+@media(min-width:800px) and (min-height:560px){
+  #shade:has(:is(.people,.weapons)){align-items:center;padding-block:24px}
+  #sheet:has(:is(.people,.weapons)){border-radius:24px;max-height:min(80dvh,700px);box-shadow:0 8px 32px #0006}
+}
+@media(pointer:coarse){
+  #closer,#sound,#tabs button:not(.categories button){min-height:44px;min-width:44px}
+}
