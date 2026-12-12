@@ -11,14 +11,17 @@ for(const path of ['src/app.js','src/customizer.js','src/studio-preview/customiz
 }
 
 mkdirSync(root+'dist',{recursive:true});
-cpSync(root+'src',root+'dist',{recursive:true});
+const publicPages = process.env.GITHUB_ACTIONS === 'true' && process.env.GITHUB_REPOSITORY === 'Caterrr/spl3-xiaoyu-resources-pack';
+cpSync(root+'src',root+'dist',{recursive:true,filter: path =>
+  !publicPages || !/\/(character|model)-assemblies\/spl2-[\w-]+\/chunks$/.test(path)
+});
 applyGearMaterials(new URL('../dist/', import.meta.url));
 
 installSceneNavigation(fileURLToPath(new URL('../dist', import.meta.url)));
 
 // Keep local previews self-contained. The public build uses the same revision
 // of the repository for large Splatoon 2 downloads and WebGL payloads.
-if (process.env.GITHUB_ACTIONS === 'true' && process.env.GITHUB_REPOSITORY === 'Caterrr/spl3-xiaoyu-resources-pack') {
+if (publicPages) {
   const {publishSpl2Catalogs} = await import('./pages-models.mjs');
-  publishSpl2Catalogs(root+'dist', process.env.GITHUB_REPOSITORY, process.env.GITHUB_SHA);
+  publishSpl2Catalogs(root+'dist',root+'src', process.env.GITHUB_REPOSITORY, process.env.GITHUB_SHA);
 }
