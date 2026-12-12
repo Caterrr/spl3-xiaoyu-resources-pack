@@ -6,7 +6,7 @@ import {createScenePreviews} from './look-previews.mjs?v=4b4def273953';
 import {poseThumbnail} from '../pose-thumbnails.js';
 import {listWeapons,compatibleWeapon} from './weapons.mjs?v=4b4def273953';
 import {saveModelFile,loadModelFile} from '../model-files.js';
-import {makeStage,listModels,findItem,resource,drawBackground,lockStrings} from './render.mjs?v=234c02bbe3ca';
+import {makeStage,listModels,findItem,resource,drawBackground,lockStrings} from './render.mjs?v=1afdae3fdbd7';
 import {actor,project,readProjects,saveProjects,normalizeProject,uuid,copy,transform,outputSize,limits,lights,sizes,games,sections,binary,clamp,initialCamera} from './project.mjs?v=1e98fe57a8b4';
 
 const $=id=>document.getElementById(id), panel=$('inspector'), dlg=$('scene-dialog'), body=$('dialog-body');
@@ -67,7 +67,7 @@ const copyByLang={
  fit:['适配全景','Fit all models','全体を表示','전체 모델 맞춤'],fullscreen:['全屏预览','Full screen','全画面','전체 화면'],exitFull:['退出全屏','Exit full screen','全画面を終了','전체 화면 종료'],
  undo:['撤销','Undo','元に戻す','실행 취소'],redo:['重做','Redo','やり直す','다시 실행'],
  gestures:['拖动画面时','Drag to','ドラッグで操作','드래그 동작'],view:['视角','View','視点','시점'],move:['移动','Move','移動','이동'],axes:['方向','Axis','方向','방향'],
- poseTool:['姿势','Pose','ポーズ','포즈'],poseHint:['拖动圆点调整关节，拖动眼部圆环调整视线','Drag dots to pose and eye rings to adjust gaze','点をドラッグしてポーズを、目のリングで視線を調整','점을 드래그해 자세를, 눈의 원을 드래그해 시선을 조정'],
+ poseTool:['姿势','Pose','ポーズ','포즈'],poseHint:['拖动圆点摆姿势，选中后拖动彩环旋转，拖动眼圈调视线','Drag dots to pose, colored rings to rotate, and eye circles to aim','点をドラッグしてポーズを調整。色付きのリングで回転、目の輪で視線を調整','점을 드래그해 자세를, 색상 고리로 회전을, 눈의 원으로 시선을 조절하세요'],
  duplicate:['复制','Duplicate','複製','복제'],rename:['重命名','Rename','名前を変更','이름 바꾸기'],remove:['移除','Remove','取り除く','제거'],
  settings:['场景设置','Scene settings','シーン設定','장면 설정'],place:['摆放','Place','配置','배치'],style:['穿搭','Style','衣装','꾸미기'],
  character:['角色','Character','キャラ','캐릭터'],appearanceTab:['外观','Appearance','外見','외형'],favorites:['收藏','Favorites','お気に入り','즐겨찾기'],
@@ -505,10 +505,10 @@ async function inspector(){
    f.append(row(btn('随机一个姿势',()=>{const p=profile.core.previewPoses.filter(x=>x.id!=='rest');if(p.length)actorPatch(a,{pose:p[Math.floor(Math.random()*p.length)].id,joints:{},hands:{}});}),btn('还原姿势',()=>actorPatch(a,{joints:{},hands:{}}))));
    const entry=stage?.entry(a.id),bones=[];entry?.made?.rig?.traverse(b=>{if(b.isBone&&b.name&&!bones.includes(b.name))bones.push(b.name);});
    if(bones.length){
-    joint=bones.includes(joint)?joint:bones[0];const g=group(null,menu('关节',bones.map(b=>[b,b]),joint,v=>{joint=v;void inspector();}));
+    joint=bones.includes(joint)?joint:bones[0];const g=group(null,menu('关节',bones.map(b=>[b,b]),joint,v=>{joint=v;stage.selectJoint(v);void inspector();}));
     const b=entry.made.rig.getObjectByName(joint);
     const rot=a.joints?.[joint]||[b.rotation.x,b.rotation.y,b.rotation.z].map(x=>Math.round(x*180/Math.PI));
-    for(const [i,k] of ['X','Y','Z'].entries())g.append(slider(k,rot[i],-180,180,1,(v,end)=>liveEdit(()=>{const q=[...(a.joints?.[joint]||rot)];q[i]=v;a.joints={...a.joints,[joint]:q};b.rotation[k.toLowerCase()]=v*Math.PI/180;stage.draw();},end,true)));
+    for(const [i,k] of ['X','Y','Z'].entries())g.append(slider(k,Math.round(rot[i]),-180,180,1,(v,end)=>liveEdit(()=>{const q=[...(a.joints?.[joint]||rot)];q[i]=v;a.joints={...a.joints,[joint]:q};b.rotation[k.toLowerCase()]=v*Math.PI/180;stage.draw();},end,true)));
     g.append(btn('清除关节细调',()=>actorPatch(a,{joints:{},hands:{}})));f.append(disclosure('joints',t('joints'),g));
    }
   }
@@ -721,7 +721,8 @@ function exportMenu(){
 
 try{
  stage=makeStage($('surface'),(c,end)=>{if(playing||busy)return;if(!end){lastCamera??=copy(doc);doc.camera=c;postpone();}else{if(lastCamera)push(lastCamera);lastCamera=null;doc.camera=c;save();}},
-  select,(id,patch,end)=>{const a=doc.actors.find(x=>x.id===id);if(a&&(!a.anchored||patch.joints)){liveEdit(()=>Object.assign(a,patch),end);if(end&&(view==='actor'||patch.joints&&view==='pose'))void inspector();}});
+  select,(id,patch,end)=>{const a=doc.actors.find(x=>x.id===id);if(a&&(!a.anchored||patch.joints)){liveEdit(()=>Object.assign(a,patch),end);if(end&&(view==='actor'||patch.joints&&view==='pose'))void inspector();}},
+  name=>{if(joint!==name){joint=name;if(view==='pose')void inspector();}});
  stage.setCamera(doc.camera);
  const resizeObserver=new ResizeObserver(resize);resizeObserver.observe($('stage-box'));
 }catch(e){note('当前浏览器无法开启 WebGL。请在支持硬件加速的浏览器中重试，项目和设置仍可打开。');}

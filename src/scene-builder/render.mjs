@@ -1,5 +1,6 @@
 import * as T from 'three';
-import {createGaze} from './gaze.mjs?v=f56252bdd833';
+import {rotationRings,pickRing,ringDrag,rotateJoint} from './rotation-rings.mjs?v=6683247b83ba';
+import {createGaze,gazeVector} from './gaze.mjs?v=f56252bdd833';
 import {OrbitControls} from '../vendor/three/examples/jsm/controls/OrbitControls.js';
 import {GLTFLoader} from '../vendor/three/examples/jsm/loaders/GLTFLoader.js';
 import {loadProfile} from '../look-profiles.js';
@@ -44,7 +45,7 @@ function applyHands(rig,hands){
   }
  }
 }
-export function makeStage(surface,onCamera,onSelect,onTransform){
+export function makeStage(surface,onCamera,onSelect,onTransform,onJoint){
  const renderer=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});
  renderer.setClearColor(0,0);renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;
  const canvas=renderer.domElement;canvas.setAttribute('aria-label','三维场景，可用视图工具旋转或移动物件');canvas.tabIndex=0;surface.append(canvas);
@@ -55,7 +56,7 @@ export function makeStage(surface,onCamera,onSelect,onTransform){
   ...['L','R'].flatMap(side=>[['Wrist_'+side,'Arm_1_'+side,'Arm_2_'+side],['Arm_2_'+side,'Arm_1_'+side],['Ankle_'+side,'Leg_1_'+side,'Leg_2_'+side],['Leg_2_'+side,'Leg_1_'+side]])
  ];
  const links=[['Head','Neck'],['Neck','Skl_Root'],...['L','R'].flatMap(side=>[['Neck','Arm_1_'+side],['Arm_1_'+side,'Arm_2_'+side],['Arm_2_'+side,'Wrist_'+side],['Skl_Root','Leg_1_'+side],['Leg_1_'+side,'Leg_2_'+side],['Leg_2_'+side,'Ankle_'+side]])];
- let jointDrag=null,posePoint='',screenHandles=[];
+ let jointDrag=null,posePoint='',screenHandles=[],rings=[];
  const scene=new T.Scene(),root=new T.Group(),current=new Map();scene.add(root);
  const cam=new T.PerspectiveCamera(34,1,.01,2000);cam.position.set(.25,1.03,3.8);
  const orbit=new OrbitControls(cam,canvas);orbit.target.set(0,.65,0);orbit.enableDamping=false;orbit.minDistance=.05;orbit.maxDistance=800;
@@ -97,6 +98,7 @@ export function makeStage(surface,onCamera,onSelect,onTransform){
   if(selectedBox.visible)selectedBox.setFromObject(entry.wrapper);draw();
  }
  function mode(which,lane){
+  if(which!=='pose')posePoint='';
   tool=which;axis=lane;surface.dataset.tool=tool;
   orbit.enabled=!locked&&(which==='pose'||which==='view'&&['free','rotate'].includes(axis));
   orbit.enableRotate=true;orbit.enablePan=axis==='free';orbit.enableZoom=axis==='free';mark(selected);
@@ -213,7 +215,7 @@ export function makeStage(surface,onCamera,onSelect,onTransform){
  }
  function drawJoints(){
   const rig=poseRig(),w=canvas.clientWidth,h=canvas.clientHeight;
-  handles.style.display=rig&&w&&h?'':'none';screenHandles=[];
+  handles.style.display=rig&&w&&h?'':'none';screenHandles=[];rings=[];
   if(!rig||!w||!h)return;
   handles.setAttribute('viewBox','0 0 '+w+' '+h);
   const project=name=>{
@@ -235,13 +237,46 @@ export function makeStage(surface,onCamera,onSelect,onTransform){
    screenHandles.push(hit);
    dots.push(svgNode('circle',{cx,cy,r:5,'data-joint':control.name,'data-eye':'',...(control.name===posePoint?{'data-active':''}:{})}));
   }
-  handles.replaceChildren(...lines,...dots);
+  const active=screenHandles.find(h=>h.spec[0]===posePoint);
+  const pivot=active?.drag?rig.getObjectByName('Head'):posePoint&&rig.getObjectByName(posePoint);
+  const center=active?.at||(pivot&&project(posePoint));
+  if(center&&pivot?.isBone&&center[0]>=0&&center[0]<=w&&center[1]>=0&&center[1]<=h){
+   const orientation=cam.quaternion.clone().invert().multiply(worldQuat(pivot));
+   const radius=clamp(Math.min(w,h)*.15,46,64);
+   rings=jointDrag?.rings||rotationRings(center,orientation,radius,screenHandles.map(h=>h.at),w,h);
+  }
+  const overlay=[];
+  for(const back of [true,false])for(const ring of rings){
+   const pts=back?ring.points.slice(32):ring.points.slice(0,33);
+   overlay.push(svgNode('path',{'data-ring':ring.axis,d:'M'+pts.map(([x,y])=>x.toFixed(2)+','+y.toFixed(2)).join('L'),
+    fill:'none',stroke:ring.color,'stroke-width':jointDrag?.ring===ring?3.8:2.3,opacity:back ? .48 : 1}));
+  }
+  for(const ring of rings){
+   const [x,y]=ring.label,label=svgNode('g',{'data-axis-label':ring.axis});
+   label.append(svgNode('circle',{cx:x,cy:y,r:8,style:'fill:'+ring.color}));
+   const text=svgNode('text',{x,y:y+3.5,'text-anchor':'middle'});text.textContent=ring.axis;
+   label.append(text);overlay.push(label);
+  }
+  if(rings.length&&jointDrag?.bone?.isBone&&jointDrag.patch){
+   const {ring,degrees}=jointDrag,[x,y]=ring.center;
+   const readout=svgNode('text',{x:clamp(x,32,w-32),y:y>ring.radius+28?y-ring.radius-13:y+ring.radius+19,
+    'text-anchor':'middle','data-angle':'',fill:ring.color});
+   readout.textContent=ring.axis+' '+degrees+'°';overlay.push(readout);
+  }
+  handles.replaceChildren(...lines,...overlay,...dots);
  }
  function jointHit(event){
   const r=canvas.getBoundingClientRect();let distance=event.pointerType==='touch'?25:15,hit=null;
   for(const h of screenHandles){
    const d=Math.hypot(event.clientX-r.left-h.at[0],event.clientY-r.top-h.at[1]);
    if(d<distance){distance=d;hit=h;}
+  }
+  if(rings.length){
+   const p=[event.clientX-r.left,event.clientY-r.top],touch=event.pointerType==='touch';
+   if(!hit||distance>(touch?12:7)){
+    const ring=pickRing(rings,p,touch);
+    if(ring)return {spec:[posePoint],ring,p};
+   }
   }
   return hit;
  }
@@ -257,10 +292,14 @@ export function makeStage(surface,onCamera,onSelect,onTransform){
  function poseDown(event){
   if(tool!=='pose'||event.button!==0)return;
   if(jointDrag){swallow(event);return;}
-  const hit=jointHit(event),rig=poseRig();if(!hit||!rig)return;
+  const hit=jointHit(event),rig=poseRig();if(!rig||!hit)return;
   const [name,...names]=hit.spec;
   const drag={e:current.get(selected),id:event.pointerId,name,x:event.clientX,y:event.clientY,patch:null};
-  if(hit.drag)jointDrag={...drag,eye:hit.drag};
+  if(hit.ring){
+   const bone=rig.getObjectByName(name);
+   const base=bone?.isBone?bone.quaternion.clone():drag.e.spec.joints?.[name]||[0,0,0];
+   jointDrag={...drag,ring:hit.ring,rings,angle:ringDrag(hit.ring,hit.p),bone,base};
+  }else if(hit.drag)jointDrag={...drag,eye:hit.drag};
   else {
    const bones=names.map(n=>rig.getObjectByName(n)),tip=rig.getObjectByName(name);
    const end=world(tip),plane=new T.Plane().setFromNormalAndCoplanarPoint(cam.getWorldDirection(new T.Vector3()),end);
@@ -269,6 +308,7 @@ export function makeStage(surface,onCamera,onSelect,onTransform){
    jointDrag={...drag,bones,tip,plane,offset:end.sub(initial),base:bones.map(b=>b.quaternion.clone())};
   }
   posePoint=name;canvas.setPointerCapture(event.pointerId);draw();swallow(event);
+  if(!hit.drag&&!hit.ring)onJoint?.(name);
  }
  function poseMove(event){
   const g=jointDrag;
@@ -277,6 +317,19 @@ export function makeStage(surface,onCamera,onSelect,onTransform){
   swallow(event);
   if(!g.patch&&Math.hypot(event.clientX-g.x,event.clientY-g.y)<3)return;
   if(tool!=='pose'||current.get(selected)!==g.e||g.e.pending||exporting)return;
+  if(g.ring){
+   const r=canvas.getBoundingClientRect(),angle=g.angle([event.clientX-r.left,event.clientY-r.top]);
+   g.degrees=Math.round(T.MathUtils.radToDeg(angle));
+   const edits={...g.e.spec.joints};
+   if(g.bone?.isBone)edits[g.name]=rotateJoint(g.bone,g.base,g.ring.unit,angle);
+   else {
+    // Eyes are UV controls. Tilt vertically, pan horizontally or orbit the gaze.
+    const [x,y]=g.base,c=Math.cos(angle),s=Math.sin(angle);
+    edits[g.name]=g.ring.axis==='X'?gazeVector(x,y+angle):g.ring.axis==='Y'?gazeVector(x+angle,y):gazeVector(x*c+y*s,y*c-x*s);
+    g.e.gaze.apply(edits);
+   }
+   updateDrag(g,edits);return;
+  }
   if(g.eye){
    const joints={...g.e.spec.joints,[g.name]:g.eye(event.clientX-g.x,event.clientY-g.y)};
    g.e.gaze.apply(joints);
@@ -315,7 +368,7 @@ export function makeStage(surface,onCamera,onSelect,onTransform){
  }
  function poseFinish(event){
   const g=jointDrag;if(g?.id!==event.pointerId)return;
-  jointDrag=null;swallow(event);
+  jointDrag=null;swallow(event);if(g.ring)draw();
   if(g.patch){onTransform(g.e.spec.id,g.patch,true);g.e.code=modelCode(g.e.spec);}
  }
  canvas.addEventListener('pointerdown',poseDown,true);
@@ -402,7 +455,7 @@ export function makeStage(surface,onCamera,onSelect,onTransform){
    if(cameraGesture.changed){onCamera?.(snapCamera(),true);active=null;}
    cameraGesture=null;
   }
-  if((tool==='view'||tool==='pose')&&active&&event.type!=='pointercancel'&&Math.hypot(event.clientX-active[0],event.clientY-active[1])<6){const id=pick(event.clientX,event.clientY);if(id)onSelect(id);}active=null;
+  if((tool==='view'||tool==='pose')&&active&&event.type!=='pointercancel'&&Math.hypot(event.clientX-active[0],event.clientY-active[1])<6){const id=pick(event.clientX,event.clientY);if(tool==='pose'&&posePoint){posePoint='';draw();}if(id)onSelect(id);}active=null;
   keys.delete(event.pointerId);
   if(!gesture)return;
   const e=current.get(gesture.id);
@@ -496,7 +549,7 @@ export function makeStage(surface,onCamera,onSelect,onTransform){
    if(scene.overrideMaterial!==old)scene.overrideMaterial?.dispose();scene.overrideMaterial=old;floor.visible=shadow;renderer.setPixelRatio(ratio);renderer.setSize(s.x,s.y,false);selectedBox.visible=former;exporting=false;photo?.close();draw();
   }
  }
- setCamera({});return {canvas,sync,resize,mode,mark,frame,bounds,setCamera,getCamera:snapCamera,setupLight,capture,prepareAnimation,endAnimation,animationAt,draw,entry:id=>current.get(id),applyPlacement:a=>{const e=current.get(a.id);if(e){e.spec=a;apply(e,a);extraLight(e,a.ownLight);draw();}},retry:()=>{for(const e of current.values())if(e.error)e.code=null;},hasMissing:()=>[...current.values()].some(e=>!e.spec.hidden&&(!!e.error||!e.ready)),loading:()=>loading};
+ setCamera({});return {canvas,sync,resize,mode,mark,selectJoint(name){if(tool==='pose'){posePoint=name;draw();}},frame,bounds,setCamera,getCamera:snapCamera,setupLight,capture,prepareAnimation,endAnimation,animationAt,draw,entry:id=>current.get(id),applyPlacement:a=>{const e=current.get(a.id);if(e){e.spec=a;apply(e,a);extraLight(e,a.ownLight);draw();}},retry:()=>{for(const e of current.values())if(e.error)e.code=null;},hasMissing:()=>[...current.values()].some(e=>!e.spec.hidden&&(!!e.error||!e.ready)),loading:()=>loading};
 }
 function inkRandom(seed){
  let state=BigInt.asUintN(64,BigInt(Math.trunc(seed))*0x9E3779B97F4A7C15n)|1n;
