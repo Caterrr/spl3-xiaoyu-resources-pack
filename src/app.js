@@ -273,7 +273,7 @@ async function renderSection(){
  content.replaceChildren();
  const status=document.createElement('p');status.className='library-status';status.setAttribute('role','status');status.textContent='加载中';content.append(status);
  try{
-  const searchable=searchableSections.has(section);
+  const searchable=game.key==='spl2'||searchableSections.has(section);
   if(!catalogs.has(section)){
    const early=window.libraryCatalogRequest;
    const data=early?.game===game.key&&early.section===section?await early.promise:await fetch(window.libraryCatalogUrls?.[game.key+':'+section]||'./catalog/'+game.key+'/'+section+'.json?v=production-20261103').then(response=>{if(!response.ok)throw Error(response.status);return response.json();});
@@ -331,7 +331,7 @@ async function renderSection(){
    label:'按武器类型筛选',all:'全部武器',labels:weaponTypeLabels,keyFor:weaponType,iconFor:weaponTypeIcon
   },refreshFilter):game.key==='spl3'&&['headgear','clothes','shoes'].includes(section)?createGearBrandFilter(refreshFilter):null;
   if(searchable){
-   const label=section==='weapons'?interfaceText('搜索武器'):interfaceText('搜索服装');
+   const label=!searchableSections.has(section)?interfaceText('搜索'):section==='weapons'?interfaceText('搜索武器'):interfaceText('搜索服装');
    search=makeCatalogSearch({label,placeholder:'',changed:refreshFilter});
    search.wrapper.addEventListener('click',event=>{if(event.target===search.wrapper)search.wrapper.querySelector('input').focus();});
    const tools=document.createElement('div');tools.className='catalog-tools';
