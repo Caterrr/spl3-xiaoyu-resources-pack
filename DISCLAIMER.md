@@ -1,6 +1,146 @@
-# 版权声明与免责声明
+[日本語](#ja) · [English](#en) · [简体中文](#zh)
 
-*Copyright Notice & Disclaimer*
+<a name="ja"></a>
+
+# 著作権に関する声明と免責事項
+
+本声明は、『スプラトゥーン』モデルライブラリのウェブサイトおよびその [GitHub リポジトリ](https://github.com/Caterrr/spl3-xiaoyu-resources-pack)（以下、総称して「当サイト」といいます）に適用されます。
+
+## 01. 当サイトについて
+
+当サイトは、個人が趣味で制作・運営する非営利のファンプロジェクトです。『スプラトゥーン』シリーズのファンの皆さまに、3Dモデルの研究、Blenderの学習、技術交流、非営利の二次創作に役立つ参考資料を提供することを目的としています。
+
+当サイトは任天堂株式会社およびその関連会社とは一切の提携・協力関係になく、これらの会社から許諾、協賛、公認を受けていません。
+
+## 02. 知的財産権の帰属
+
+当サイトで扱う『スプラトゥーン』シリーズのゲームタイトル、ロゴ、キャラクターデザイン、3Dモデル、テクスチャ、マテリアル、ボーン、アニメーション、楽曲、効果音、アイコン、アートワーク、その他のゲーム素材に関する著作権、商標権およびその他の知的財産権は、任天堂株式会社または各権利者に帰属します。
+
+掲載している素材は、インターネット上で公開されている資料や、運営者が個人で整理したゲーム関連の資料に由来します。学習・研究のための参考資料としてのみ掲載しており、運営者は元の素材に対する所有権や知的財産権を主張しません。
+
+素材の抽出、分類、形式変換、修復、リギングのやり直しなどの技術的な処理を行っても、元の素材に関する権利の帰属は変わりません。
+
+## 03. 商用利用の禁止
+
+当サイトは開設以来、すべて無料で運営しています。運営者が当サイトや掲載しているゲーム素材を利用して商業活動を行ったり、商業上の利益を得たりしたことはありません。
+
+**直接・間接を問わず、あらゆる形での商用利用を固く禁止します。**
+
+禁止する行為には、以下のものが含まれますが、これらに限りません。
+
+- 素材の販売、転売、有料配布
+- 有償の制作依頼、受託制作、有料サービスへの利用
+- 素材を用いたグッズやデジタル商品の制作・販売
+- 商業広告、ブランドの宣伝、販売促進、その他の営利目的のプロジェクトへの利用
+- 有料ダウンロード、会員制サービス、素材集の販売などによる収益化
+- その他、素材を利用して直接または間接的に商業上の利益を得る行為
+
+## 04. 利用者の責任
+
+当サイトの素材および機能は、個人による非営利の学習、研究、技術交流、創作の参考に限りご利用ください。
+
+素材やその二次創作物を閲覧、ダウンロード、使用、改変、共有、公開する際は、事前に必要な許諾を各自で確認し、適用される法令および各権利者の定める利用条件を守り、知的財産権を尊重してください。
+
+当サイトが閲覧、プレビュー、ダウンロード、エクスポートの機能を提供していても、運営者に第三者への利用許諾の権限があることを意味しません。素材を無料で入手した場合も、出典や運営者名を明記した場合も、権利者から必要な許諾を得たことにはなりません。
+
+無断での使用、配布、改変、商用利用によって生じた紛争やその他の結果については、当該利用者が法令に従って責任を負います。
+
+## 05. 免責事項
+
+当サイトのコンテンツおよびサービスは現状のまま提供します。運営者は資料の完全性、正確性、利用可能性の維持に努めますが、素材の完全性、正確性、互換性、特定の目的への適合性、サービスの継続的な提供について、明示・黙示を問わずいかなる保証も行いません。
+
+適用法令で認められる範囲において、当サイトの素材やサービスの利用、または利用できなかったことによって生じた直接的・間接的な損害について、運営者は責任を負いません。
+
+## 06. 権利に関するお問い合わせ・削除のご依頼
+
+当サイトは任天堂株式会社およびすべての権利者の正当な権利と利益を尊重しています。個人、団体、企業の知的財産権やその他の権利を侵害する意図はありません。
+
+掲載・提供しているコンテンツがご自身の権利を侵害していると思われる場合や、利用方法に異議がある場合は、下記のメールアドレスまでご連絡ください。該当するコンテンツを速やかに特定できるよう、可能な範囲でページのURLやファイル名をお知らせください。
+
+**連絡先**　[cater.dcy@gmail.com](mailto:cater.dcy@gmail.com)
+
+ご連絡を受け次第、該当するコンテンツを直ちに取り下げ、プレビューおよびダウンロードの提供を停止します。その後の対応についても、権利者の皆さまに誠意をもって協力いたします。
+
+ご迷惑やご不快な思いをおかけしましたことを、心よりお詫び申し上げます。
+
+## 07. 本声明の変更
+
+運営者は、適用法令、権利者からの要請、運営状況に応じて、本声明の変更、掲載内容の調整、サービスの一部停止、または当サイトの閉鎖を行う権利を留保します。
+
+---
+
+<a name="en"></a>
+
+# Copyright Notice and Disclaimer
+
+This notice applies to the Splatoon model library website and its [GitHub repository](https://github.com/Caterrr/spl3-xiaoyu-resources-pack), collectively referred to as “the Site.”
+
+## 01. About the Site
+
+The Site is a non-commercial fan project created and maintained independently by an individual as a hobby. It provides reference material for fans of the Splatoon series who want to study 3D models, learn Blender, exchange technical knowledge, or create non-commercial fan works.
+
+The Site is independent of Nintendo Co., Ltd. and its affiliates. It has no official affiliation or partnership with them and has received no authorization, sponsorship, or endorsement from them.
+
+## 02. Intellectual property
+
+Nintendo Co., Ltd. or the respective rights holders own all copyrights, trademarks, and other intellectual property rights in the original Splatoon game titles, logos, character designs, 3D models, textures, materials, skeletons, animations, music, sound effects, icons, artwork, and other game assets featured on the Site.
+
+The collection draws on publicly available online resources and game materials compiled by the Site’s operator. The operator provides these materials solely for study, research, and reference and claims no ownership or intellectual property rights in the original assets.
+
+Extracting, organizing, converting, repairing, re-rigging, or otherwise processing an asset does not change who owns the rights to the original material.
+
+## 03. Commercial use is prohibited
+
+The Site has been free to use since its launch. The operator has never used the Site or its collection of game assets to conduct commercial activities or obtain commercial benefits.
+
+**The Site strictly prohibits all commercial use, direct or indirect.**
+
+Prohibited uses include, but are not limited to, the following activities.
+
+- Selling, reselling, or distributing the assets for a fee.
+- Using the assets in paid commissions, contract work, or paid services.
+- Creating and selling physical merchandise or digital products using the assets.
+- Using the assets in advertising, brand campaigns, sales promotions, or other for-profit projects.
+- Earning revenue through paid downloads, subscriptions, or the sale of asset bundles.
+- Using the assets in any other way to obtain a direct or indirect commercial benefit.
+
+## 04. User responsibilities
+
+The Site provides its materials and tools solely for personal, non-commercial study, research, technical exchange, and creative reference.
+
+Before viewing, downloading, using, modifying, sharing, or publishing any asset or derivative work, users are responsible for determining what permissions they need and obtaining them. Users must comply with applicable laws and respect the intellectual property rights and usage conditions of the respective rights holders.
+
+The availability of browsing, preview, download, or export features does not mean the operator has the authority to license the assets to others. Free access, a source citation, or credit to the operator cannot replace any permission required from the original rights holders.
+
+Users are responsible under applicable law for disputes and other consequences arising from their unauthorized use, distribution, modification, or commercialization of the assets.
+
+## 05. Disclaimer of warranties and limitation of liability
+
+The Site provides its content and services as is. The operator works to keep the collection complete, accurate, and accessible but makes no express or implied warranties regarding the completeness, accuracy, compatibility, or suitability of the materials for any particular purpose, or the continued availability of the services.
+
+To the extent permitted by applicable law, the operator accepts no liability for direct or indirect losses arising from the use of, or inability to use, the Site’s materials or services.
+
+## 06. Rights concerns and takedown requests
+
+The Site respects the rights and legitimate interests of Nintendo and all other rights holders. The operator has no intention of infringing the intellectual property or other rights of any person, organization, or company.
+
+If you believe that any content displayed, hosted, or provided on the Site infringes your rights, or if you object to how it is used, please contact the operator. Where possible, include the relevant page URL or filename so the operator can locate the material quickly.
+
+**Email**　[cater.dcy@gmail.com](mailto:cater.dcy@gmail.com)
+
+Upon receiving your notice, the operator will immediately take down the material, disable the corresponding previews and downloads, and cooperate with the rights holder to resolve any outstanding concerns.
+
+The operator sincerely apologizes for any inconvenience or offense caused.
+
+## 07. Changes to this notice
+
+The operator reserves the right to revise this notice, change the Site’s content, discontinue individual services, or close the Site in response to applicable laws, requests from rights holders, or operational needs.
+
+---
+
+<a name="zh"></a>
+
+# 版权声明与免责声明
 
 本声明适用于《斯普拉遁》模型资源库网站及其 [GitHub 仓库](https://github.com/Caterrr/spl3-xiaoyu-resources-pack)（以下合称“本站”）。
 
@@ -68,5 +208,3 @@
 ---
 
 © Nintendo. All rights reserved.
-
-All rights to the original Splatoon game assets belong to Nintendo or their respective rights holders. This is an unofficial, non-commercial fan project.
