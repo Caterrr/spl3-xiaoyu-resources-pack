@@ -15,3 +15,10 @@ cpSync(root+'src',root+'dist',{recursive:true});
 applyGearMaterials(new URL('../dist/', import.meta.url));
 
 installSceneNavigation(fileURLToPath(new URL('../dist', import.meta.url)));
+
+// Keep local previews self-contained. The public build uses the same revision
+// of the repository for large Splatoon 2 downloads and WebGL payloads.
+if (process.env.GITHUB_ACTIONS === 'true' && process.env.GITHUB_REPOSITORY === 'Caterrr/spl3-xiaoyu-resources-pack') {
+  const {publishSpl2Catalogs} = await import('./pages-models.mjs');
+  publishSpl2Catalogs(root+'dist', process.env.GITHUB_REPOSITORY, process.env.GITHUB_SHA);
+}
