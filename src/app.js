@@ -12,6 +12,24 @@ const resourceUrl=path=>new URL(path,resourceBase||location.href).href;
 const game=window.libraryGame;
 const links=[...document.querySelectorAll('.navigation a[data-section]')].filter(link=>link.dataset.game===game.key && link.dataset.section!=='customizer');
 const content=document.querySelector('#content');
+// Keep legacy source IDs resolvable while presenting complete items in the gallery.
+function spl2Gallery(rows,section){
+ const listed=rows.filter(row=>!row.assemblyPartOf).map(siteModelUrls);
+ if(!['clothes','headgear','shoes'].includes(section))return listed;
+ const bySource=new Map(listed.map(x=>[x.source,x])),seen=new Set(),groups=[];
+ for(const x of listed){
+  if(seen.has(x.id))continue;
+  const base=x.source?.replace(/_[FM]$/,'');
+  const female=bySource.get(base+'_F'),male=bySource.get(base+'_M');
+  if(!base||base===x.source||!female||!male||!female.name.endsWith('（女款）')||
+     female.name.slice(0,-4)+'（男款）'!==male.name){groups.push(x);continue;}
+  seen.add(female.id);seen.add(male.id);
+  const choices=[{label:'女款',item:female},{label:'男款',item:male}];
+  groups.push({...female,name:female.name.slice(0,-4),mapVariants:choices,
+   mapDefaultVariantId:female.id,variants:[female,male]});
+ }
+ return groups;
+}
 const catalogs=new Map();
 let renderVersion=0;
 let pageObserver;
@@ -277,7 +295,7 @@ async function renderSection(){
   if(!catalogs.has(section)){
    const early=window.libraryCatalogRequest;
    const data=early?.game===game.key&&early.section===section?await early.promise:await fetch(window.libraryCatalogUrls?.[game.key+':'+section]||'./catalog/'+game.key+'/'+section+'.json?v=production-20261103').then(response=>{if(!response.ok)throw Error(response.status);return response.json();});
-   catalogs.set(section,game.key==='spl2'?{...data,items:data.items.map(siteModelUrls)}:data);
+   catalogs.set(section,game.key==='spl2'?{...data,items:spl2Gallery(data.items,section)}:data);
   }
   if(version!==renderVersion)return;
   const data=catalogs.get(section);status.remove();
