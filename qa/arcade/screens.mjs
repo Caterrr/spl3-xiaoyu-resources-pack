@@ -4,6 +4,12 @@ const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swi
 const base='https://caterrr.github.io/spl3-xiaoyu-resources-pack/';
 mkdirSync('screens',{recursive:true});
 const errors=[];
+for(let attempt=0;attempt<30;attempt++){
+  const res=await fetch(base+'games/rush/?check='+Date.now());
+  if(res.ok&&(await res.text()).includes('board.js?v=web2'))break;
+  if(attempt===29)throw Error('Waiting for the Pages deployment');
+  await new Promise(resolve=>setTimeout(resolve,8000));
+}
 for(const [width,height,mobile] of [[1366,800,false],[390,844,true],[320,568,true],[844,390,true]]){
   const page=await browser.newPage({viewport:{width,height},isMobile:mobile,hasTouch:mobile});
   page.setDefaultTimeout(8000);
@@ -13,7 +19,7 @@ for(const [width,height,mobile] of [[1366,800,false],[390,844,true],[320,568,tru
     const req=route.request();
     if(['GET','OPTIONS','HEAD'].includes(req.method()))return route.continue();
     if(req.url().includes('/api/guestbook/games/'))return route.fulfill({status:200,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'https://caterrr.github.io'},body:JSON.stringify({score:req.postDataJSON().score})});
-    return route.fulfill({status:204,headers:{'Access-Control-Allow-Origin':'*'}});
+    return route.fulfill({status:204,headers:{'Access-Control-Allow-Origin':'https://caterrr.github.io','Access-Control-Allow-Credentials':'true'}});
   });
   page.on('response',r=>{if(r.url().includes('/guestbook/games/')||r.status()>=400)console.log('HTTP',r.status(),r.url().slice(0,160))});
   const hit=selector=>mobile?page.tap(selector):page.click(selector);
@@ -41,12 +47,12 @@ for(const [width,height,mobile] of [[1366,800,false],[390,844,true],[320,568,tru
         await page.evaluate(()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close()));
         await hit('.feature-menu>.game-menu-trigger');await shot('menu');
         await hit('[data-nav-next=games]');await shot('games');
-        await hit('#nav-games a');await page.waitForURL('**/games/rush/');
+        await hit('#nav-games a');await page.waitForURL('**/games/rush/');await page.waitForTimeout(650);
       }else if(section==='rush'){
-        await page.goto(base+'games/rush/');
+        if(page.url()!==base+'games/rush/')await page.goto(base+'games/rush/');
         await page.waitForSelector('#loading',{state:'hidden'});
         await shot('rush');
-        await hit('#best-button');await shot('rush-board');await hit('#rank-back');
+        await hit('#best-button');await shot('rush-board');await hit('#rank-back');await page.waitForTimeout(300);
         if(mobile)await page.touchscreen.tap(width/2,height/2);
         else await page.keyboard.press('Space',{delay:80});
         await page.waitForTimeout(1000);
@@ -55,13 +61,16 @@ for(const [width,height,mobile] of [[1366,800,false],[390,844,true],[320,568,tru
         if(await page.isVisible('#replay')){await shot('replay');await hit('#replay');}
         await hit('#open-picker');await shot('picker');
       }else{
-        await page.goto(base+'games/spray/');
+        await page.goto(base+'index.html?lang=zh',{waitUntil:'domcontentloaded'});
+        await page.waitForTimeout(800);
+        await page.evaluate(()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close()));
+        await hit('.feature-menu>.game-menu-trigger');await hit('[data-nav-next=games]');await hit('#nav-games a[href*="spray"]');await page.waitForURL('**/games/spray/');
         await page.waitForSelector('#shop[aria-busy=false]');
         await page.waitForTimeout(600);await shot('spray');
         if(mobile)await page.touchscreen.tap(width/2,height/2);
         else{await page.mouse.move(width/2,height/2);await page.mouse.down();await page.mouse.move(width*.65,height*.53,{steps:15});await page.mouse.up()}
         await hit('#rank');await shot('spray-board');
-        await hit('#tabs button:last-child');await shot('totals');await hit('#closer');await hit('#library');await shot('library');
+        await hit('#tabs button:last-child');await shot('totals');await hit('#closer');await hit('#library');await shot('library');await hit('#closer');
       }
     }catch(e){errors.push(width+' '+section+' '+e.message);await shot(section+'-error')}
   }
