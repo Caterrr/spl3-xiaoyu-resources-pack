@@ -5,13 +5,13 @@
 <title>多人场景（测试版） · 奇迹鱿鱿</title>
 <link rel="icon" href="./assets/site-icon.ico"><script src="./site-theme.js?v=6d6535262071"></script>
 <link rel="stylesheet" href="./site-theme.css?v=ddcef8eee672"><link rel="stylesheet" href="./styles.css?v=90d4168c5c24"><link rel="stylesheet" href="./typography.css?v=a554d1e98007"><link rel="stylesheet" href="./responsive.css?v=b825bf0f03c3"><link rel="stylesheet" href="./account.css?v=c55eead6082a">
-<link rel="stylesheet" href="./model-menu.css?v=85e07b3c5acc"><link rel="stylesheet" href="./scene-builder/studio.css?v=edd345ad606c">
+<link rel="stylesheet" href="./model-menu.css?v=85e07b3c5acc"><link rel="stylesheet" href="./scene-builder/studio.css?v=e166370a582c">
 <script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.min.js"}}</script>
 <script src="./model-menu.js?v=48fe600b73f7" defer></script><script type="module" src="./account-ui.js?v=4b4def273953"></script>
 <link rel="stylesheet" href="./customizer-language.css?v=5a6f3e88a9fb">
 <script type="module" src="./customizer-language.js?v=4b4def273953"></script>
 <link rel="stylesheet" href="./customizer-credit.css?v=8de65ae5260e">
-<script type="module" src="./scene-builder/credit.mjs?v=d7bc97cd250f"></script>
+<script type="module" src="./scene-builder/credit.mjs?v=dc17b623c1cd"></script>
 <script type="module" src="./credit-identity.js?v=146868a2ec4e"></script>
 </head><body class="scene-page">
 <a class="skip-link" href="#scene-workspace" data-scene-copy="skip">跳到场景工作区</a>
@@ -116,12 +116,18 @@
 </div>
 </main>
 <dialog id="scene-dialog" class="sb-dialog" aria-labelledby="dialog-title"><form method="dialog" class="sb-dialog-header"><h2 id="dialog-title"></h2><button value="cancel" aria-label="关闭">×</button></form><div id="dialog-body"></div></dialog>
-<dialog id="credit-dialog" data-language-notice="scene-credit" closedby="none" aria-labelledby="credit-title" aria-describedby="scene-credit-feedback">
-  <h2 id="credit-title" class="scene-credit-byline"><span id="scene-credit-intro">本功能由 </span><a href="https://xhslink.com/o/1BIlqnT4gKv" target="_blank" rel="noopener noreferrer">@Henry</a><span id="scene-credit-bridge"> 开发，由 </span><span id="credit-author"><a href="https://www.xiaohongshu.com/user/profile/5f78bfde000000000101dc31" target="_blank" rel="noopener noreferrer"><span class="credit-platform" hidden>小红书</span><span class="credit-name">@喝猫撸奶茶</span></a></span><span id="scene-credit-closure"> 整合到网站。</span></h2>
-  <p id="scene-credit-feedback" class="scene-credit-feedback"><span id="scene-credit-body">由于是新功能，如果遇到 Bug，欢迎到</span><a id="scene-credit-feedback-link" href="./guestbook.html?lang=zh">留言区</a><span id="scene-credit-tail">反馈。</span></p>
+<dialog id="credit-dialog" data-credit-scope="scene" closedby="none" aria-labelledby="credit-title" aria-describedby="credit-author scene-credit-thanks">
+  <h2 id="credit-title" data-language-notice>使用时请标注作者并附上主页链接</h2>
+  <p id="credit-author">
+    <a href="https://www.xiaohongshu.com/user/profile/5f78bfde000000000101dc31" target="_blank" rel="noopener noreferrer" aria-label="打开喝猫撸奶茶的小红书主页（新标签页）">
+      <img src="./assets/credit-avatar.jpg" alt="" width="48" height="48">
+      <span><span class="credit-platform">小红书</span> <span class="credit-name">@喝猫撸奶茶</span></span>
+    </a>
+  </p>
+  <p id="scene-credit-thanks" data-language-notice><span id="scene-credit-before">特别感谢 </span><a href="https://xhslink.com/o/1BIlqnT4gKv" target="_blank" rel="noopener noreferrer">@Henry</a><span id="scene-credit-after"> 开发多人场景功能</span>&nbsp;🫶</p>
   <div class="credit-actions">
-    <button type="button" class="credit-secondary"><span class="credit-button-face" id="scene-credit-no">不行！</span></button>
-    <button type="button" class="credit-primary" id="scene-credit-yes" autofocus>收到！</button>
+    <button type="button" class="credit-secondary"><span class="credit-button-face">不行！</span></button>
+    <button type="button" class="credit-primary" autofocus>收到！</button>
   </div>
 </dialog>
 <!-- scene-social-dialog -->

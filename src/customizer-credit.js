@@ -1,13 +1,36 @@
 import {impactScales, shrinkFace, scatterSquares} from './credit-scatter.js?v=127cd67a3468';
 
-// Shown once per visit (browser session), so the 不行！ easter egg greets every new visit;
-// the credit line also stays in every export dialog.
-export const creditKey = 'ink-credit-acknowledged';
 const dialog = document.querySelector('#credit-dialog');
+const creditKey = 'ink-credit-acknowledged.v2.' + (dialog.dataset.creditScope || 'solo');
+const hour = 60 * 60 * 1000;
+let lastAccepted = 0;
+let timer;
 
-function acknowledged() {
-  try { return sessionStorage.getItem(creditKey) === '1'; } catch { return false; }
+function checkCredit() {
+  clearTimeout(timer);
+  if (dialog.open || document.hidden) return;
+  const now = Date.now();
+  try {
+    const stored = Number(localStorage.getItem(creditKey));
+    if (stored > lastAccepted && stored <= now) lastAccepted = stored;
+  } catch {}
+  const remaining = lastAccepted + hour - now;
+  if (lastAccepted && remaining > 0 && remaining <= hour) {
+    timer = setTimeout(checkCredit, remaining);
+    return;
+  }
+  // Wait for an export, project picker or language notice to finish.
+  const other = document.querySelector('dialog[open]');
+  if (other) {
+    other.addEventListener('close', checkCredit, {once:true});
+    return;
+  }
+  hits = 0;
+  refusal.disabled = false;
+  face.style.removeProperty('transform');
+  dialog.showModal();
 }
+
 const refusal = dialog.querySelector('.credit-secondary');
 const face = refusal.querySelector('.credit-button-face');
 const accept = dialog.querySelector('.credit-primary');
@@ -19,13 +42,15 @@ dialog.addEventListener('keydown', event => {
 
 async function dismiss() {
   if (dialog.hasAttribute('data-closing')) return;
-  try { sessionStorage.setItem(creditKey, '1'); } catch {}
+  lastAccepted = Date.now();
+  try { localStorage.setItem(creditKey, String(lastAccepted)); } catch {}
   dialog.setAttribute('data-closing', '');
   recoil?.cancel();
   clearBurst?.();
   await Promise.allSettled(dialog.getAnimations().map(animation => animation.finished));
   dialog.close();
   dialog.removeAttribute('data-closing');
+  checkCredit();
 }
 
 refusal.addEventListener('click', async () => {
@@ -39,4 +64,6 @@ refusal.addEventListener('click', async () => {
 });
 accept.addEventListener('click', dismiss);
 dialog.addEventListener('cancel', event => event.preventDefault());
-if (!acknowledged()) dialog.showModal();
+document.addEventListener('visibilitychange', checkCredit);
+window.addEventListener('pageshow', event => { if (event.persisted) checkCredit(); });
+checkCredit();
