@@ -90,6 +90,20 @@ export function applyGearMaterials(dist) {
     if (!pattern.test(content)) throw Error('Missing asset reference: ' + page + ' -> ' + reference);
     write(page, content.replace(pattern, '$1?v=' + token));
   }
+  // Refresh the browser entry points when the weapon tint profiles change.
+  for (const module of ['character.mjs', 'picker.mjs']) {
+    version('weapon-ink/' + module, 'weapon-ink/materials.json', './materials.json');
+  }
+  version('pose-weapons.js', 'weapon-ink/character.mjs');
+  version('app.js', 'weapon-ink/picker.mjs');
+  version('library.html', 'app.js');
+  version('scene-builder/render.mjs', 'pose-weapons.js');
+  version('scene-builder/weapons.mjs', 'pose-weapons.js');
+  version('scene-builder/weapons.mjs', 'scene-builder/render.mjs', './render.mjs');
+  version('scene-builder/studio.mjs', 'scene-builder/render.mjs', './render.mjs');
+  version('scene-builder/studio.mjs', 'scene-builder/weapons.mjs', './weapons.mjs');
+  version('scene-builder.html', 'scene-builder/studio.mjs');
+
   version('customizer-spl3-headgear.js', fitPath);
   version('customizer-spl3-core.js', 'customizer-spl3-headgear.js');
   version('customizer-blend.js', 'rig/character-v1.blend.gz');
@@ -104,6 +118,7 @@ export function applyGearMaterials(dist) {
     version(profile, catalogPath('customizer'));
     version(profile, 'customizer-spl3-core.js');
     if (dir) version(script, profile, 'customizer-profiles.js');
+    version(script, 'pose-weapons.js');
     version(script, 'customizer-blend.js');
     version(script, 'saved-looks.js');
     version(dir + 'customizer.html', script, 'customizer.js');

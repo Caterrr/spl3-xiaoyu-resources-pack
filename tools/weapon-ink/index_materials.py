@@ -38,6 +38,7 @@ def index_model(row):
     materials = [m for m in bpy.data.materials if m.node_tree]
     roller = "Wmn_Roller_" in row["id"] and "Brush" not in row["id"]
     brush = "Wmn_Brush_" in row["id"] or "Wmn_Roller_Brush" in row["id"]
+    dynamo = re.match(r"^(?:01|02)-Wmn_Roller_Heavy(?:_Cstm0[12])?-", row["id"])
     paint_nodes = {}
     # Only meshes with the game's separate ink-bearing surface use the paint shader.
     stamp = "Wmn_Saber_" in row["id"] and any("_M_Stamp" in m.name for m in materials)
@@ -63,16 +64,18 @@ def index_model(row):
             if channels[:,0].any():
                 paint_nodes[mat.name] = node
         if roller:
-            materials = [m for m in materials if re.search(r"_M_(?:Custom)?Roll(?:[A-F])?(?:_|\.|$)",m.name,re.I)]
+            materials = [m for m in materials if re.search(r"_M_(?:Custom)?Roll(?:[A-F])?(?:_|\.|$)",m.name,re.I)
+                         or (dynamo and re.search(r"_M_Body(?:_|\.|$)",m.name,re.I)
+                             and m.get("SO_team_color_map_type") == "2")]
         elif any(re.search(r"_M_Brush", n, re.I) for n in paint_nodes):
             materials = [m for m in materials if re.search(r"_M_Brush",m.name,re.I)]
     paint_nodes = {m.name:paint_nodes[m.name] for m in materials if m.name in paint_nodes}
-    # Keep the original team trim outside the ink mask. Shared atlases on brushes
-    # contain both the grip and bristles and must retain the baked grip colour.
+    # Dynamo has a separate team mask for the frame. Other rollers and brushes
+    # keep their original body and grip colours outside their paint masks.
     # A retracted Stamper covers its ink pads. Keep its original exterior team
     # accents in sync as well, so choosing a colour is visible in the rest pose.
     legacy = [m for m in materials if m.node_tree.nodes.get("ResourcePack_TeamColor")
-              and (not paint_nodes or (stamp and m.name not in paint_nodes))]
+              and (not paint_nodes or ((stamp or dynamo) and m.name not in paint_nodes))]
     if not legacy and not paint_nodes:
         return None
     native_graph = None
