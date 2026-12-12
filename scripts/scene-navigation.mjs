@@ -4,6 +4,7 @@ import {join,relative,sep} from 'node:path';
 
 const gameLabels={spl3:'喷3',raiders:'涂击队',phantom:'秩序',spl2:'喷射战士 2'};
 const icons={
+  games:'<path d="M8 6h8c3 0 4 3 5 10 .5 4-3 4-5 1l-1.5-2h-5L8 17c-2 3-5.5 3-5-1C4 9 5 6 8 6Z"/><path d="M6 11h4M8 9v4m7-1h.2m2-2h.2"/>',
   guestbook:'<path d="M20.5 11.4a7.4 7.4 0 0 1-7.5 7.2H9l-4.5 2 .9-4a7 7 0 0 1-1.9-5.2A7.4 7.4 0 0 1 11 4h2a7.4 7.4 0 0 1 7.5 7.4Z"/><path d="M8.5 10h7m-7 3.5h4.5"/>',
   about:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/>',
   theme:'<path d="M20.8 10.5a8.7 8.7 0 0 0-8.9-7.4 9 9 0 0 0 0 18h1a1.5 1.5 0 0 0 1.3-2.3 1.4 1.4 0 0 1 1.3-2.1h2.2c2 0 3.6-2.6 3.1-6.2Z"/><path d="M8 10h.01m3-3h.01m4 0h.01m3 3h.01"/>',
@@ -42,11 +43,14 @@ function featureMarkup(header,prefix,page){
   const theme=oldFeature?.items.match(/<button\b[^>]*\bdata-site-theme-open\b[^>]*>[\s\S]*?<\/button>/)?.[0];
   const entries=[
     f('guestbook','guestbook.html','留言板',' class="guestbook-link"'),
+    '<button class="nav-drill-next nav-contact-option" data-nav-next="games" type="button" aria-controls="nav-games">'+icon('games')+spectrum(label('games','小游戏'))+'</button>',
     f('about','about.html','关于'),
     theme?.replace(/(<button\b[^>]*>)/,'$1'+icon('theme')),
     f('updates','changelog.html','更新日志',' data-updates-link'),
     '<button class="nav-drill-next nav-contact-option" data-nav-next="contact" type="button" aria-controls="nav-contact">'+icon('contact')+spectrum('联系')+'</button>',
   ];
+  const games=[['rush','章鱼鱿鱼向前冲'],['spray','喷就完了']].map(([id,title],i)=>
+    item('<a href="'+prefix+'games/'+id+'/" data-language-notice>'+spectrum(title)+'</a>',i)).join('');
   const contacts=takeList(header,'contact-subnavigation')?.items;
   const oldQuestion=header.match(/<button\b[^>]*\baria-controls="feature-subnavigation"[^>]*>[\s\S]*?<\/button>/)?.[0];
   if(!oldQuestion||!contacts||!theme)throw Error('Incomplete feature navigation source');
@@ -55,6 +59,7 @@ function featureMarkup(header,prefix,page){
   const contactItems=contacts.includes('data-x-contact')?contacts:github.test(contacts)?contacts.replace(github,xItem+'<li style="--menu-order:4">'):contacts+xItem;
   return '<div class="game-menu feature-menu contact-menu" data-nav-menu="feature" data-open="false">'+question+
     '<ul class="game-subnavigation" id="feature-subnavigation" aria-label="神奇功能" inert><li data-nav-view="root"><ul>'+entries.map(item).join('')+'</ul></li>'+
+    '<li id="nav-games" data-nav-view="games" hidden inert>'+back+'<h2 tabindex="-1">'+label('games','小游戏')+'</h2><ul>'+games+'</ul></li>'+
     '<li id="nav-contact" data-nav-view="contact" hidden inert>'+back+'<h2 tabindex="-1">联系</h2><ul id="contact-subnavigation">'+contactItems+'</ul></li></ul></div>';
 }
 

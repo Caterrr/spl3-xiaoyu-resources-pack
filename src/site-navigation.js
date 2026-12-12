@@ -3,10 +3,10 @@
   if(!header)return;
   const hover=matchMedia('(hover:hover) and (pointer:fine)');
   const labels={
-    zh:{spl2:'喷射战士 2',library:'模型库',create:'奇迹鱿鱿',solo:'单人模式',group:'多人场景（测试版）',back:'返回上一级'},
-    en:{spl2:'Splatoon 2',library:'Library',create:'Create',solo:'Solo mode',group:'Group Scenes (Beta)',back:'Back one level'},
-    ja:{spl2:'スプラトゥーン2',library:'モデル庫',create:'きせかえ',solo:'ソロモード',group:'グループ撮影（ベータ版）',back:'前のメニューに戻る'},
-    ko:{spl2:'스플래툰 2',library:'모델',create:'꾸미기',solo:'싱글 모드',group:'단체 장면 (베타)',back:'이전 메뉴로 돌아가기'},
+    zh:{games:'小游戏',spl2:'喷射战士 2',library:'模型库',create:'奇迹鱿鱿',solo:'单人模式',group:'多人场景（测试版）',back:'返回上一级'},
+    en:{games:'Mini games',spl2:'Splatoon 2',library:'Library',create:'Create',solo:'Solo mode',group:'Group Scenes (Beta)',back:'Back one level'},
+    ja:{games:'ミニゲーム',spl2:'スプラトゥーン2',library:'モデル庫',create:'きせかえ',solo:'ソロモード',group:'グループ撮影（ベータ版）',back:'前のメニューに戻る'},
+    ko:{games:'미니게임',spl2:'스플래툰 2',library:'모델',create:'꾸미기',solo:'싱글 모드',group:'단체 장면 (베타)',back:'이전 메뉴로 돌아가기'},
   };
   function updateCopy(){
     const copy=labels[document.documentElement.lang.split('-')[0]]||labels.zh;
@@ -80,7 +80,7 @@
       for(const link of links){
         const target=new URL(link.href,location.href);
         const current=key==='models'?page==='library.html'&&link.dataset.game===game&&link.dataset.section===section:
-          target.origin===location.origin&&target.pathname.split('/').at(-1)===page;
+          target.origin===location.origin&&target.pathname===location.pathname;
         if(current)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');
       }
       for(const group of c.groups)group.dataset.active=String(!!group.querySelector('[aria-current=page]'));

@@ -15,6 +15,10 @@ const publicPages = process.env.GITHUB_ACTIONS === 'true' && process.env.GITHUB_
 cpSync(root+'src',root+'dist',{recursive:true,filter: path =>
   !publicPages || !/\/(character|model)-assemblies\/spl2-[\w-]+\/chunks$/.test(path)
 });
+for(const game of ['rush','spray']){
+  const result=spawnSync('python3',['-m','zipfile','-e',root+'scripts/game-assets/'+game+'.zip',root+'dist/games/'+game],{stdio:'inherit'});
+  if(result.status!==0)throw Error('Unable to unpack game assets: '+game);
+}
 applyGearMaterials(new URL('../dist/', import.meta.url));
 
 installSceneNavigation(fileURLToPath(new URL('../dist', import.meta.url)));

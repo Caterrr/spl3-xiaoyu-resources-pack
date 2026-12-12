@@ -87,3 +87,4 @@ body:has(.site-header[data-site-nav="drill"]) .language-picker{
 .site-header[data-site-nav="drill"] #feature-subnavigation :is(a,button)::after{background-color:#fff}
 .site-header[data-site-nav="drill"] #feature-subnavigation .contact-option svg [fill]:not([fill="none"]){fill:currentColor}
 .site-header[data-site-nav="drill"] #feature-subnavigation .contact-option svg [stroke]:not([stroke="none"]){stroke:currentColor}
+.site-header[data-site-nav="drill"] #nav-games a{display:flex;align-items:center;min-height:46px}
