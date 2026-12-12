@@ -13,8 +13,13 @@ const game=window.libraryGame;
 const links=[...document.querySelectorAll('.navigation a[data-section]')].filter(link=>link.dataset.game===game.key && link.dataset.section!=='customizer');
 const content=document.querySelector('#content');
 // Keep legacy source IDs resolvable while presenting complete items in the gallery.
-function spl2Gallery(rows,section){
- const complete=rows.filter(row=>!row.assemblyPartOf).map(siteModelUrls);
+function completeGallery(rows,section,isSpl2){
+ const complete=rows.filter(row=>!row.assemblyPartOf&&!row.catalogHold).map(row=>isSpl2?siteModelUrls(row):row);
+ for(const row of complete){
+  for(const format of ['glb','blend']){
+   if(row[format]?.startsWith('./verified-downloads/'))row[format]=new URL(row[format],document.baseURI).href;
+  }
+ }
  const listed=[], grouped=new Map();
  for(const item of complete){
   const key=item.assemblyGroup;
@@ -28,7 +33,7 @@ function spl2Gallery(rows,section){
   group.mapVariants.push({label:item.assemblyForm,item});
   group.variants.push(item);
  }
- if(!['clothes','headgear','shoes'].includes(section))return listed;
+ if(!isSpl2||!['clothes','headgear','shoes'].includes(section))return listed;
  const bySource=new Map(listed.map(x=>[x.source,x])),seen=new Set(),groups=[];
  for(const x of listed){
   if(seen.has(x.id))continue;
@@ -308,7 +313,7 @@ async function renderSection(){
   if(!catalogs.has(section)){
    const early=window.libraryCatalogRequest;
    const data=early?.game===game.key&&early.section===section?await early.promise:await fetch(window.libraryCatalogUrls?.[game.key+':'+section]||'./catalog/'+game.key+'/'+section+'.json?v=production-20261103').then(response=>{if(!response.ok)throw Error(response.status);return response.json();});
-   catalogs.set(section,game.key==='spl2'?{...data,items:spl2Gallery(data.items,section)}:data);
+   catalogs.set(section,{...data,items:completeGallery(data.items,section,game.key==='spl2')});
   }
   if(version!==renderVersion)return;
   const data=catalogs.get(section);status.remove();
