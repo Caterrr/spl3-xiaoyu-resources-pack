@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {createGaze} from './gaze.mjs?v=f56252bdd833';
 import {OrbitControls} from '../vendor/three/examples/jsm/controls/OrbitControls.js';
 import {GLTFLoader} from '../vendor/three/examples/jsm/loaders/GLTFLoader.js';
 import {loadProfile} from '../look-profiles.js';
@@ -181,7 +182,8 @@ export function makeStage(surface,onCamera,onSelect,onTransform){
    for(const child of [...current.values()])if(child.attachedFrom&&e.wrapper.getObjectById(child.attachedFrom.id))root.add(child.wrapper),child.attachedFrom=null;
    e.held?.clear();for(const old of [...e.wrapper.children]){old.removeFromParent();dispose(old);}
    actual.traverse(obj=>{if(obj.isMesh){obj.castShadow=true;obj.receiveShadow=true;}});
-   e.wrapper.add(actual);Object.assign(e,{made,held,item,profile,pose,ready:true,error:null});
+   const gaze=made&&createGaze(actual);gaze?.apply(a.joints);
+   e.wrapper.add(actual);Object.assign(e,{made,gaze,held,item,profile,pose,ready:true,error:null});
   }catch(err){if(now===e.gen&&err.name!=='AbortError')e.error=err.message||'模型加载失败';}
   finally{loading--;}
  }
@@ -226,13 +228,20 @@ export function makeStage(surface,onCamera,onSelect,onTransform){
    screenHandles.push({spec,at});
    return [svgNode('circle',{cx:at[0],cy:at[1],r:name===posePoint?6:4.5,'data-joint':name,...(name===posePoint?{'data-active':''}:{})})];
   });
+  for(const control of current.get(selected).gaze?.controls||[]){
+   const hit=control.project(cam,w,h);if(!hit)continue;
+   const [cx,cy]=hit.at;
+   if(cx<0||cx>w||cy<0||cy>h)continue;
+   screenHandles.push(hit);
+   dots.push(svgNode('circle',{cx,cy,r:5,'data-joint':control.name,'data-eye':'',...(control.name===posePoint?{'data-active':''}:{})}));
+  }
   handles.replaceChildren(...lines,...dots);
  }
  function jointHit(event){
   const r=canvas.getBoundingClientRect();let distance=event.pointerType==='touch'?25:15,hit=null;
   for(const h of screenHandles){
    const d=Math.hypot(event.clientX-r.left-h.at[0],event.clientY-r.top-h.at[1]);
-   if(d<distance){distance=d;hit=h.spec;}
+   if(d<distance){distance=d;hit=h;}
   }
   return hit;
  }
@@ -248,12 +257,17 @@ export function makeStage(surface,onCamera,onSelect,onTransform){
  function poseDown(event){
   if(tool!=='pose'||event.button!==0)return;
   if(jointDrag){swallow(event);return;}
-  const spec=jointHit(event),rig=poseRig();if(!spec||!rig)return;
-  const [name,...names]=spec,bones=names.map(n=>rig.getObjectByName(n)),tip=rig.getObjectByName(name);
-  const end=world(tip),plane=new T.Plane().setFromNormalAndCoplanarPoint(cam.getWorldDirection(new T.Vector3()),end);
-  rayAt(event.clientX,event.clientY);
-  const initial=ray.ray.intersectPlane(plane,new T.Vector3());if(!initial)return;
-  jointDrag={e:current.get(selected),id:event.pointerId,name,bones,tip,plane,offset:end.sub(initial),base:bones.map(b=>b.quaternion.clone()),x:event.clientX,y:event.clientY,patch:null};
+  const hit=jointHit(event),rig=poseRig();if(!hit||!rig)return;
+  const [name,...names]=hit.spec;
+  const drag={e:current.get(selected),id:event.pointerId,name,x:event.clientX,y:event.clientY,patch:null};
+  if(hit.drag)jointDrag={...drag,eye:hit.drag};
+  else {
+   const bones=names.map(n=>rig.getObjectByName(n)),tip=rig.getObjectByName(name);
+   const end=world(tip),plane=new T.Plane().setFromNormalAndCoplanarPoint(cam.getWorldDirection(new T.Vector3()),end);
+   rayAt(event.clientX,event.clientY);
+   const initial=ray.ray.intersectPlane(plane,new T.Vector3());if(!initial)return;
+   jointDrag={...drag,bones,tip,plane,offset:end.sub(initial),base:bones.map(b=>b.quaternion.clone())};
+  }
   posePoint=name;canvas.setPointerCapture(event.pointerId);draw();swallow(event);
  }
  function poseMove(event){
@@ -263,6 +277,11 @@ export function makeStage(surface,onCamera,onSelect,onTransform){
   swallow(event);
   if(!g.patch&&Math.hypot(event.clientX-g.x,event.clientY-g.y)<3)return;
   if(tool!=='pose'||current.get(selected)!==g.e||g.e.pending||exporting)return;
+  if(g.eye){
+   const joints={...g.e.spec.joints,[g.name]:g.eye(event.clientX-g.x,event.clientY-g.y)};
+   g.e.gaze.apply(joints);
+   updateDrag(g,joints);return;
+  }
   rayAt(event.clientX,event.clientY);
   const target=ray.ray.intersectPlane(g.plane,new T.Vector3());if(!target)return;target.add(g.offset);
   const [top,mid]=g.bones;
@@ -288,7 +307,11 @@ export function makeStage(surface,onCamera,onSelect,onTransform){
   }
   const edits={...g.e.spec.joints};
   for(const bone of g.bones)edits[bone.name]=[bone.rotation.x,bone.rotation.y,bone.rotation.z].map(T.MathUtils.radToDeg);
-  g.patch={joints:edits};onTransform(g.e.spec.id,g.patch,false);g.e.code=modelCode(g.e.spec);draw();
+  updateDrag(g,edits);
+ }
+ function updateDrag(g,joints){
+  g.patch={joints};onTransform(g.e.spec.id,g.patch,false);
+  g.e.spec={...g.e.spec,joints};g.e.code=modelCode(g.e.spec);draw();
  }
  function poseFinish(event){
   const g=jointDrag;if(g?.id!==event.pointerId)return;
@@ -417,17 +440,17 @@ export function makeStage(surface,onCamera,onSelect,onTransform){
      for(const [key,v] of Object.entries(s.joints||{})){const b=e.made.rig.getObjectByName(key);if(b?.isBone)b.rotation.set(...v.map(rads));}
      tracked.push(recordRig(e));
     }
-    items.push({original,tracked});
+    items.push({original,tracked,gaze:e.gaze,joints:e.spec.joints,frames:anim.keys.map(key=>(key.poses?.[id]||e.spec).joints)});
    }finally{mixRig(original,original,0);}
   }
   animationBones=items;
  }
- function endAnimation(){if(animationBones)for(const x of animationBones)mixRig(x.original,x.original,0);animationBones=null;draw();}
+ function endAnimation(){if(animationBones)for(const x of animationBones){mixRig(x.original,x.original,0);x.gaze?.apply(x.joints);}animationBones=null;draw();}
  function animationAt(anim,t,original){
   const a=anim.keys.length>1?poseAt(anim.keys,t,anim.smooth):null;
   if(a){
    if(animationBones){let k=0,part=t;while(k<anim.keys.length-1&&part>=anim.keys[k].hold){part-=anim.keys[k].hold;k++;}const next=Math.min(anim.keys.length-1,k+1),step=clamp(part/(anim.keys[k].hold||1),0,1),ease=anim.smooth?step*step*(3-2*step):step;
-    for(const x of animationBones)mixRig(x.tracked[k],x.tracked[next],ease);}
+    for(const x of animationBones){mixRig(x.tracked[k],x.tracked[next],ease);x.gaze?.apply(x.frames[k],x.frames[next],ease);}}
    setCamera(a.camera);for(const [id,v] of Object.entries(a.actors)){const e=current.get(id);if(e)apply(e,{...e.spec,...v},false);}draw();return;}
   const factor=clamp(t/anim.seconds,0,1),mode=anim.move;const c={...original,position:[...original.position],target:[...original.target]};
   const v=new T.Vector3().fromArray(c.position).sub(new T.Vector3().fromArray(c.target));
