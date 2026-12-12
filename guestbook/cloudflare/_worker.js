@@ -3,6 +3,8 @@ const prefix='/api/guestbook/';
 const changelogSource=site+'/spl3-xiaoyu-resources-pack/changelog-data.json';
 const changelogViewer='system:changelog';
 const schema=[
+  'CREATE TABLE IF NOT EXISTS arcade_scores(game TEXT,owner TEXT,score INTEGER NOT NULL,counts TEXT,reached INTEGER NOT NULL,PRIMARY KEY(game,owner))',
+  'CREATE INDEX IF NOT EXISTS arcade_rank ON arcade_scores(game,score DESC,reached,owner)',
   'CREATE TABLE IF NOT EXISTS avatars(id TEXT PRIMARY KEY,png BLOB NOT NULL)',
   'CREATE TABLE IF NOT EXISTS accounts(id TEXT PRIMARY KEY,login TEXT UNIQUE NOT NULL,name TEXT NOT NULL,salt TEXT NOT NULL,verifier TEXT NOT NULL,avatar TEXT NOT NULL REFERENCES avatars(id))',
   'CREATE INDEX IF NOT EXISTS accounts_avatar ON accounts(avatar)',
@@ -234,10 +236,46 @@ async function changelogThreads(url,db,viewer) {
   ]);
   return json({items:(await query.all()).results});
 }
+// Separate web standings. Never expose the device key or accept a player name from the request.
+async function gameBoard(req,db,game){
+  const key=req.headers.get('X-Guest-Id');
+  if(!HEX64.test(key||''))fail(400,'玩家标识无效。');
+  const owner=await digest('arcade/v1/'+key);
+  if(req.method==='POST'){
+    const {score,counts}=await payload(req);
+    if(!Number.isSafeInteger(score)||score<1||score>1000000)fail(400,'成绩无效。');
+    if(game==='spray'&&(!Array.isArray(counts)||counts.length!==65||
+        counts.some(n=>!Number.isSafeInteger(n)||n<0||n>score)||counts.reduce((a,b)=>a+b,0)!==score))
+      fail(400,'统计无效。');
+    await limit(req,db,'web-games',90,owner);
+    const row=await db.prepare(`INSERT INTO arcade_scores(game,owner,score,counts,reached) VALUES(?,?,?,?,?)
+      ON CONFLICT(game,owner) DO UPDATE SET score=excluded.score,counts=excluded.counts,reached=excluded.reached
+      WHERE excluded.score>arcade_scores.score RETURNING score`)
+      .bind(game,owner,score,game==='spray'?JSON.stringify(counts):null,Date.now()).first();
+    return json(row||await db.prepare('SELECT score FROM arcade_scores WHERE game=? AND owner=?').bind(game,owner).first());
+  }
+  if(req.method!=='GET')fail(405,'不支持此操作。');
+  const queries=[
+    db.prepare(`SELECT owner,score FROM arcade_scores WHERE game=? ORDER BY score DESC,reached,owner LIMIT 100`).bind(game),
+    db.prepare(`SELECT score,1+(SELECT count(*) FROM arcade_scores b WHERE b.game=a.game AND
+      (b.score>a.score OR (b.score=a.score AND (b.reached,b.owner)<(a.reached,a.owner)))) AS rank
+      FROM arcade_scores a WHERE a.game=? AND a.owner=?`).bind(game,owner)
+  ];
+  if(game==='spray')queries.push(db.prepare(`SELECT j.key AS idx,sum(j.value) AS n
+    FROM arcade_scores s,json_each(s.counts) j WHERE s.game='spray' GROUP BY j.key`));
+  const [list,personal,totals]=await db.batch(queries);
+  const players=list.results.map((r,i)=>({rank:i+1,score:r.score,mine:r.owner===owner,
+    nickname:['鱿鱼','章鱼','水母','墨鱼'][parseInt(r.owner[0],16)%4]+r.owner.slice(1,6).toUpperCase()}));
+  const sums=totals?Array(65).fill(0):undefined;
+  for(const row of totals?.results||[])sums[row.idx]=row.n;
+  return json({players,me:personal.results[0]||null,sums});
+}
+
 async function dispatch(req,env,url){
   if(!url.pathname.startsWith(prefix))return env.ASSETS ? env.ASSETS.fetch(req) : json({error:'找不到这个页面。'},404);
   const path=url.pathname.slice(prefix.length),db=env.DB;
   await ready(db);
+  if(path==='games/rush'||path==='games/spray')return gameBoard(req,db,path.slice(6));
   if(path.startsWith('account/'))return accountAPI(req,db,path,url);
   if(req.method==='GET'&&path==='health'){
     await db.prepare('SELECT id FROM messages LIMIT 1').first();return json({ready:true,moderation:1,pinning:1,accounts:1});
