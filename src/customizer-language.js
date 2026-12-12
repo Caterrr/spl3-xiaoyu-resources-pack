@@ -1,8 +1,8 @@
 import {findOrAddLanguageSwitcher,attachLanguagePicker,confirmLanguageNotice,needsChineseStartupNotice} from './language-notice.js?v=d0537faf7034';
 import weaponNamesZh from './weapon-display-names.js?v=64ab2533d74d';
 import {weaponNames, splatoonGear, raidersGear} from './customizer-names-en.js?v=7ea76c11ccc1';
-import japaneseStrings from './customizer-language-ja.js?v=4b4def273953';
-import koreanStrings from './customizer-language-ko.js?v=4b4def273953';
+import japaneseStrings from './customizer-language-ja.js?v=62659e25031d';
+import koreanStrings from './customizer-language-ko.js?v=e2cc543609a2';
 
 const strings = Object.fromEntries(`
 奇迹鱿鱿|Inkling Customizer
@@ -574,6 +574,8 @@ NSO 背景预设|NSO background presets
 ！虽然我已经退坑半年了|! Though I haven’t played in six months.
 使用须知？|How should I use it?
 不要做任何可能让主包收到律师函的事情，自己悄悄用|Please use the assets responsibly and avoid anything that might get me a legal letter.
+是否能商用？|Can I use this commercially?
+任何形式的直接/间接商用都完全禁止！|All commercial use, direct or indirect, is strictly prohibited!
 支持作者|Support the creator
 点一个|Leave a
 关注我的小红书|follow me on Xiaohongshu
