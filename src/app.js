@@ -14,7 +14,20 @@ const links=[...document.querySelectorAll('.navigation a[data-section]')].filter
 const content=document.querySelector('#content');
 // Keep legacy source IDs resolvable while presenting complete items in the gallery.
 function spl2Gallery(rows,section){
- const listed=rows.filter(row=>!row.assemblyPartOf).map(siteModelUrls);
+ const complete=rows.filter(row=>!row.assemblyPartOf).map(siteModelUrls);
+ const listed=[], grouped=new Map();
+ for(const item of complete){
+  const key=item.assemblyGroup;
+  if(!key){listed.push(item);continue;}
+  if(!grouped.has(key)){
+   const group={...item,name:key,mapVariants:[],mapDefaultVariantId:item.id,variants:[]};
+   grouped.set(key,group);
+   listed.push(group);
+  }
+  const group=grouped.get(key);
+  group.mapVariants.push({label:item.assemblyForm,item});
+  group.variants.push(item);
+ }
  if(!['clothes','headgear','shoes'].includes(section))return listed;
  const bySource=new Map(listed.map(x=>[x.source,x])),seen=new Set(),groups=[];
  for(const x of listed){
