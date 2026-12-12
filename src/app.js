@@ -1,7 +1,7 @@
 import weaponDisplayNames from './weapon-display-names.js?v=64ab2533d74d';
 import {makeCatalogSearch,matchesCatalog} from './catalog-search.js?v=361a76f9323f';
 import {frameWeaponPoster} from './weapon-poster.js?v=4a9077c8a383';
-import {bindCatalogLabel,catalogEnglish,interfaceText} from './customizer-language.js?v=4b4def273953';
+import {bindCatalogLabel,catalogEnglish,interfaceText} from './customizer-language.js?v=fc9db626e45d';
 import {createCatalogFilter} from './catalog-filter.js?v=02862b94c2a1';
 import {weaponType, weaponTypeIcon, weaponTypeLabels} from './weapon-types.js?v=2f7a149f7c5d';
 import {createGearBrandFilter} from './gear-brand-filter.js?v=464715626e68';
@@ -19,7 +19,7 @@ const fileRuntime=import('./model-files.js?v=a8179dcb47a1');
 const modelDownloads=new Map();
 const modelDialog=document.querySelector('#model-dialog');
 const modelStage=document.querySelector('#model-stage');
-const searchableSections=new Set(['weapons','headgear','clothes','shoes','clothing']);
+const searchableSections=new Set(['weapons','headgear','clothes','shoes','clothing','accessories']);
 function namedPreview(element,item){
  const original=item.name||item.id;
  const display=weaponDisplayNames[game.key+'/'+original]||original;

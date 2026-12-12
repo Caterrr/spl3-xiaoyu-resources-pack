@@ -1045,6 +1045,7 @@ function gearName(source) {
 }
 
 export function catalogEnglish(item, game) {
+  if (game === 'spl2' && item.englishName) return item.englishName + (item.source?.endsWith('_F') ? ' (F)' : item.source?.endsWith('_M') ? ' (M)' : '');
   const name = item.name || item.id;
   const gear = /^spl3[-:]((?:Hed|Clt|Shs)_\w+)(?::V(\d+))?$/.exec(item.id || '');
   const label = gearName(item.source || gear?.[1] || '');
