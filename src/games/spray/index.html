@@ -3,7 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<link rel="stylesheet" href="../../page-motion.css?v=fade-420"><title>喷就完了</title>
+<style>
+@view-transition{navigation:auto}
+@media(prefers-reduced-motion:reduce){@view-transition{navigation:none}}
+</style>
+<script>
+addEventListener('pagereveal',event=>{
+  // A browser can skip the incoming transition while the first frame is loading.
+  event.viewTransition?.ready.catch(()=>{
+    if(!matchMedia('(prefers-reduced-motion: reduce)').matches)
+      document.body?.animate([{opacity:0},{opacity:1}],{duration:220,easing:'ease-out'});
+  });
+});
+</script><title>喷就完了</title>
 <link rel="stylesheet" href="./workshop.css?v=web2">
 <script defer src="./decode.js"></script>
 <script defer src="./models0.js"></script>
