@@ -1,4 +1,4 @@
-import '../customizer-credit.js?v=1eefd597793d';
+import '../customizer-credit.js?v=4170e3a83a40';
 
 const messages = {
   zh: ['使用时请标注作者并附上主页链接', '特别感谢 ', ' 开发多人场景功能'],

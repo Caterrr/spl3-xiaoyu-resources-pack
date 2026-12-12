@@ -2,7 +2,7 @@ import {impactScales, shrinkFace, scatterSquares} from './credit-scatter.js?v=12
 
 const dialog = document.querySelector('#credit-dialog');
 const creditKey = 'ink-credit-acknowledged.v2.' + (dialog.dataset.creditScope || 'solo');
-const hour = 60 * 60 * 1000;
+const reminderInterval = 10 * 60 * 1000;
 let lastAccepted = 0;
 let timer;
 
@@ -14,8 +14,8 @@ function checkCredit() {
     const stored = Number(localStorage.getItem(creditKey));
     if (stored > lastAccepted && stored <= now) lastAccepted = stored;
   } catch {}
-  const remaining = lastAccepted + hour - now;
-  if (lastAccepted && remaining > 0 && remaining <= hour) {
+  const remaining = lastAccepted + reminderInterval - now;
+  if (lastAccepted && remaining > 0 && remaining <= reminderInterval) {
     timer = setTimeout(checkCredit, remaining);
     return;
   }
