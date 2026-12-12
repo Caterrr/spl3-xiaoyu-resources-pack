@@ -6,7 +6,7 @@ mkdirSync('screens',{recursive:true});
 const errors=[];
 for(let attempt=0;attempt<30;attempt++){
   const res=await fetch(base+'games/rush/?check='+Date.now());
-  if(res.ok&&(await res.text()).includes('board.js?v=web2'))break;
+  if(res.ok&&(await res.text()).includes('event.viewTransition'))break;
   if(attempt===29)throw Error('Waiting for the Pages deployment');
   await new Promise(resolve=>setTimeout(resolve,8000));
 }
@@ -17,6 +17,10 @@ for(const [width,height,mobile] of [[1366,800,false],[390,844,true],[320,568,tru
   page.on('console',m=>{if(m.type()==='error')console.log('CONSOLE',width,m.text().slice(0,180),m.location().url?.slice(0,140))});
   await page.route('**/*',async route=>{
     const req=route.request();
+    if(req.isNavigationRequest()&&req.url().includes('/games/')){
+      const url=new URL(req.url());url.searchParams.set('check','f94198f8');
+      return route.continue({url:url.toString()});
+    }
     if(['GET','OPTIONS','HEAD'].includes(req.method()))return route.continue();
     if(req.url().includes('/api/guestbook/games/'))return route.fulfill({status:200,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'https://caterrr.github.io'},body:JSON.stringify({score:req.postDataJSON().score})});
     return route.fulfill({status:204,headers:{'Access-Control-Allow-Origin':'https://caterrr.github.io','Access-Control-Allow-Credentials':'true'}});
@@ -27,6 +31,7 @@ for(const [width,height,mobile] of [[1366,800,false],[390,844,true],[320,568,tru
     await page.evaluate(()=>document.fonts.ready);
     if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1))errors.push(width+' horizontal overflow: '+name);
     await page.waitForTimeout(700);
+    if(['rush','spray'].includes(name))console.log('TRANSITION',name,await page.evaluate(()=>document.documentElement.innerHTML.includes('event.viewTransition')));
     const path='screens/'+width+'-'+name+'.jpg';
     const bytes=await page.screenshot({path,type:'jpeg',quality:78});
     console.log('CHECK',path,(await page.locator('body').innerText()).slice(0,110),await page.evaluate(()=>[innerWidth,innerHeight,document.documentElement.scrollWidth]));
@@ -47,9 +52,9 @@ for(const [width,height,mobile] of [[1366,800,false],[390,844,true],[320,568,tru
         await page.evaluate(()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close()));
         await hit('.feature-menu>.game-menu-trigger');await shot('menu');
         await hit('[data-nav-next=games]');await shot('games');
-        await hit('#nav-games a');await page.waitForURL('**/games/rush/');await page.waitForTimeout(650);
+        await hit('#nav-games a');await page.waitForURL('**/games/rush/**');await page.waitForTimeout(650);
       }else if(section==='rush'){
-        if(page.url()!==base+'games/rush/')await page.goto(base+'games/rush/');
+        if(!page.url().startsWith(base+'games/rush/'))await page.goto(base+'games/rush/');
         await page.waitForSelector('#loading',{state:'hidden'});
         await shot('rush');
         await hit('#best-button');await shot('rush-board');await hit('#rank-back');await page.waitForTimeout(300);
@@ -64,7 +69,7 @@ for(const [width,height,mobile] of [[1366,800,false],[390,844,true],[320,568,tru
         await page.goto(base+'index.html?lang=zh',{waitUntil:'domcontentloaded'});
         await page.waitForTimeout(800);
         await page.evaluate(()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close()));
-        await hit('.feature-menu>.game-menu-trigger');await hit('[data-nav-next=games]');await hit('#nav-games a[href*="spray"]');await page.waitForURL('**/games/spray/');
+        await hit('.feature-menu>.game-menu-trigger');await hit('[data-nav-next=games]');await hit('#nav-games a[href*="spray"]');await page.waitForURL('**/games/spray/**');
         await page.waitForSelector('#shop[aria-busy=false]');
         await page.waitForTimeout(600);await shot('spray');
         if(mobile)await page.touchscreen.tap(width/2,height/2);
