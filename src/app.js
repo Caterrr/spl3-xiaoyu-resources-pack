@@ -154,7 +154,11 @@ async function loadModel(item){
    return;
   }
   let lastProgress=-1;
-  const [,blob]=await Promise.all([runtime(),fileRuntime.then(({loadModelFile})=>loadModelFile(item,'glb',{signal,onProgress:fraction=>{
+  // Load the matching shader code alongside the GLB, before revealing its first frame.
+  const eyes=item.eyeProfile==='spl2-eye-highlight-v1';
+  const raster=item.rasterProfile==='spl2-additive-lens'||item.rasterProfile==='spl2-depth';
+  const materials=eyes?import('./npc-eyes.mjs'):raster?import('./layout-materials.mjs?v=857fc1d4bb7c'):null;
+  const [effects,,blob]=await Promise.all([materials,runtime(),fileRuntime.then(({loadModelFile})=>loadModelFile(item,'glb',{signal,onProgress:fraction=>{
    if(version!==modelVersion)return;
    const progress=Math.round(fraction*70);if(progress===lastProgress)return;lastProgress=progress;modelProgress.style.setProperty('--progress',progress/100);modelProgress.setAttribute('aria-valuenow',String(progress));modelStatus.textContent='加载模型 '+progress+'%';
   }}))]);
@@ -190,24 +194,26 @@ async function loadModel(item){
    modelProgress.setAttribute('aria-valuenow',String(progress));
    modelStatus.textContent=progress<100?'加载模型 '+progress+'%':'准备预览…';
   });
-  viewer.addEventListener('model-visibility',event=>{if(version===modelVersion&&modelDialog.open&&event.detail.visible)attempt?.ready();});
+  if(effects)viewer.style.opacity='0';
+  viewer.addEventListener('model-visibility',event=>{if(version===modelVersion&&modelDialog.open&&event.detail.visible&&modelDialog.dataset.state==='ready')attempt?.ready();});
   let pickerStarted=false;
-  viewer.addEventListener('load',()=>{if(version===modelVersion){
+  viewer.addEventListener('load',async()=>{if(version===modelVersion){
    if(item.nativeBombMotions)import('./bomb-motion.mjs').then(m=>m.mountMotion(viewer,signal,item.nativeBombMotions));
-   if(item.eyeProfile==='spl2-eye-highlight-v1'){
-    import('./npc-eyes.mjs').then(async ({applyNpcEyes,viewerEyeMaterials})=>{
-     if(signal.aborted || !viewer.model)return;
-     await applyNpcEyes(viewerEyeMaterials(viewer),await blob.arrayBuffer(),signal);
-     if(!signal.aborted){const eye=viewer.model.materials.find(m=>m.name==='M_Eye');eye?.setDoubleSided(eye.getDoubleSided());}
-    }).catch(()=>{if(!signal.aborted)modelStatus.textContent='眼部高光未能载入，当前显示通用 GLB 外观';});
-   }
-   if(item.rasterProfile==='spl2-additive-lens'||item.rasterProfile==='spl2-depth'){
-    import('./layout-materials.mjs?v=857fc1d4bb7c').then(({applyViewerLayoutBlend})=>{
-     if(version!==modelVersion || !viewer.model)return;
-     applyViewerLayoutBlend(viewer);
+   if(effects){
+    try{
+     if(eyes)await effects.applyNpcEyes(effects.viewerEyeMaterials(viewer),await blob.arrayBuffer(),signal);
+     else effects.applyViewerLayoutBlend(viewer);
+     if(signal.aborted||version!==modelVersion||!modelDialog.open)return;
      const first=viewer.model.materials[0];
      if(first)first.setDoubleSided(first.getDoubleSided());
-    });
+     await nextPaint();
+     await nextPaint();
+    }catch(error){
+     if(!signal.aborted&&version===modelVersion){attempt?.error('viewer');showStaticModelPreview(item);showModelError();}
+     return;
+    }
+    if(signal.aborted||version!==modelVersion||!modelDialog.open||modelDialog.dataset.state==='error')return;
+    viewer.style.removeProperty('opacity');
    }
    const section=item.section||new URL(location.href).searchParams.get('section')||game.defaultSection;
    if(section==='characters'){
