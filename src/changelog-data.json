@@ -1,16 +1,16 @@
 {
   "2026-12-13": {
     "zh": [
-      "修正了喷2部分模型的透明度和阴影，改善了角色预览中的眼部高光。"
+      "修正了喷2、喷3和涂击队部分模型的透明度和阴影，改善了喷2角色预览中的眼部高光。"
     ],
     "en": [
-      "Fixed transparency and shading on several Splatoon 2 models. Eye highlights now appear more consistently as character previews load."
+      "Fixed transparency and shading on some Splatoon 2, Splatoon 3 and Raiders models. Eye highlights now appear more consistently when you preview Splatoon 2 characters."
     ],
     "ja": [
-      "スプラトゥーン2の一部モデルで、透明部分と陰影の表示を修正しました。キャラクターの読み込み時に目のハイライトが安定して表示されるようになりました。"
+      "スプラトゥーン2・3とレイダースの一部モデルで、透明部分と陰影の表示を修正しました。スプラトゥーン2のキャラクターをプレビューするときに、目のハイライトが安定して表示されるようになりました。"
     ],
     "ko": [
-      "스플래툰 2 일부 모델의 투명도와 명암을 수정했습니다. 캐릭터 미리보기를 불러올 때 눈의 하이라이트가 더 안정적으로 표시됩니다."
+      "스플래툰 2와 3, 레이더스의 일부 모델에서 투명도와 명암을 수정했습니다. 스플래툰 2 캐릭터를 미리 볼 때 눈의 하이라이트가 더 안정적으로 표시됩니다."
     ]
   },
   "2026-12-12": {
