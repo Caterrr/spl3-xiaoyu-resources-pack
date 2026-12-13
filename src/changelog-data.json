@@ -1,4 +1,76 @@
 {
+  "2026-12-13": {
+    "zh": [
+      "修正了喷2部分模型的透明度和阴影，改善了角色预览中的眼部高光。"
+    ],
+    "en": [
+      "Fixed transparency and shading on several Splatoon 2 models. Eye highlights now appear more consistently as character previews load."
+    ],
+    "ja": [
+      "スプラトゥーン2の一部モデルで、透明部分と陰影の表示を修正しました。キャラクターの読み込み時に目のハイライトが安定して表示されるようになりました。"
+    ],
+    "ko": [
+      "스플래툰 2 일부 모델의 투명도와 명암을 수정했습니다. 캐릭터 미리보기를 불러올 때 눈의 하이라이트가 더 안정적으로 표시됩니다."
+    ]
+  },
+  "2026-12-12": {
+    "zh": [
+      "喷2、喷3和涂击队新增了一批模型。部分角色和道具的零件已组装好，同款的不同形态也归到了一起。",
+      "多人场景可以分别调整左右眼的视线，拖动彩环旋转关节，还能用关键帧记录这些变化。",
+      "「？ → 小游戏」新增《章鱼鱿鱼向前冲》和《喷就完了》，两款都能查看排行榜。"
+    ],
+    "en": [
+      "Added models to Splatoon 2, Splatoon 3 and Raiders. Reassembled characters and props that were split into parts, and grouped alternate forms together.",
+      "In Group Scenes, you can move each eye independently, rotate joints by dragging the rings and save those changes as keyframes.",
+      "Two games are now available under “? → Mini games,” each with its own leaderboard."
+    ],
+    "ja": [
+      "スプラトゥーン2・3とレイダースにモデルを追加しました。分かれていたキャラクターや小物のパーツを組み直し、同じモデルの別形態もまとめました。",
+      "グループ撮影で左右の視線を別々に調整したり、リングをドラッグして関節を回したりできるようになりました。変更はキーフレームに記録できます。",
+      "「？ → ミニゲーム」に2つのゲームを追加しました。それぞれランキングを確認できます。"
+    ],
+    "ko": [
+      "스플래툰 2와 3, 레이더스에 모델을 추가했습니다. 나뉘어 있던 캐릭터와 소품의 부품을 다시 조립하고 같은 모델의 여러 형태를 한곳에 모았습니다.",
+      "단체 장면에서 양쪽 눈의 시선을 따로 조절하고 링을 드래그해 관절을 회전할 수 있습니다. 변경 사항은 키프레임에 기록할 수 있습니다.",
+      "「? → 미니게임」에 게임 두 가지를 추가했습니다. 각 게임의 순위표도 볼 수 있습니다."
+    ]
+  },
+  "2026-12-11": {
+    "zh": [
+      "喷2新增角色、武器、服装和道具，收录了 55 种地图布局。现在可以搜索模型，也可以在「服装」里按发饰、衣服和鞋子浏览。"
+    ],
+    "en": [
+      "Expanded the Splatoon 2 library with characters, weapons, gear, props and 55 stage layouts. Search for models or browse Gear by headgear, clothing and shoes."
+    ],
+    "ja": [
+      "スプラトゥーン2にキャラクター、ブキ、ギア、小物と55種類のステージレイアウトを追加しました。モデルを検索したり、ギアをアタマ・フク・クツに分けて探したりできます。"
+    ],
+    "ko": [
+      "스플래툰 2에 캐릭터, 무기, 기어, 소품과 스테이지 배치 55종을 추가했습니다. 모델을 검색하거나 기어를 머리 기어, 옷, 신발로 나눠 볼 수 있습니다."
+    ]
+  },
+  "2026-12-10": {
+    "zh": [
+      "喷2模型库上线了。从首页进入就能预览 3D 模型，下载 Blender 和 GLB 文件。",
+      "新增 8 号的「章鱼扩展包」和「秩序篇」两种造型。",
+      "多人场景可以预览造型和姿势了，创作和导出工具也分开了。"
+    ],
+    "en": [
+      "The Splatoon 2 library is live. Open it from the home page to preview models in 3D and download Blender and GLB files.",
+      "Added Agent 8’s looks from Octo Expansion and Side Order.",
+      "Group Scenes now shows previews of looks and poses, with separate tools for creating and exporting scenes."
+    ],
+    "ja": [
+      "スプラトゥーン2のモデル庫を公開しました。ホームから3Dプレビューを見たり、BlenderファイルやGLBファイルをダウンロードしたりできます。",
+      "「オクト・エキスパンション」と「サイド・オーダー」のハチを追加しました。",
+      "グループ撮影で見た目とポーズをプレビューできるようにし、編集と書き出しのツールを分けました。"
+    ],
+    "ko": [
+      "스플래툰 2 모델 라이브러리를 열었습니다. 홈에서 3D 모델을 미리 보고 Blender와 GLB 파일을 다운로드할 수 있습니다.",
+      "옥토 익스팬션과 사이드 오더에 등장하는 8호의 두 가지 모습을 추가했습니다.",
+      "단체 장면에서 스타일과 포즈를 미리 볼 수 있습니다. 편집 도구와 내보내기 도구도 나누어 배치했습니다."
+    ]
+  },
   "2026-12-09": {
     "zh": [
       "喷3新增墨色紧身裤和墨色花纹紧身裤。到「穿搭 → 裤子」试穿，两款都会跟随墨色。",
