@@ -2,6 +2,13 @@ import { AddEquation, CustomBlending, OneFactor, SrcAlphaFactor, ZeroFactor } fr
 
 export function applyLayoutBlend(material) {
   const raster = material?.userData?.spl2SourceRaster;
+  if (raster?.mode === 'custom' && raster.src === 'src_alpha' &&
+      raster.dst === 'one_minus_src_alpha' && raster.depthWrite === true &&
+      material.transparent) {
+    material.depthWrite = true;
+    material.needsUpdate = true;
+    return;
+  }
   if (raster?.mode !== 'translucent' || raster.dst !== 'one') return;
   material.transparent = true;
   material.depthWrite = false;

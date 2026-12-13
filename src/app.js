@@ -175,7 +175,9 @@ async function loadModel(item){
    viewer.setAttribute('max-field-of-view','45deg');
    viewer.setAttribute('field-of-view','45deg');
   }
-  viewer.setAttribute('environment-image','./assets/studio-neutral.hdr');
+  // An even environment keeps the studio's rectangular lights out of panoramic skies.
+  const diffuseSky=item.previewCamera?.environment==='diffuse';
+  viewer.setAttribute('environment-image',diffuseSky?'./assets/sky-diffuse.hdr':'./assets/studio-neutral.hdr');
   viewer.setAttribute('tone-mapping','neutral');
   viewer.setAttribute('exposure',String(item.previewCamera?.exposure??0.85));
   viewer.setAttribute('shadow-intensity','0.55');
@@ -199,9 +201,12 @@ async function loadModel(item){
      if(!signal.aborted){const eye=viewer.model.materials.find(m=>m.name==='M_Eye');eye?.setDoubleSided(eye.getDoubleSided());}
     }).catch(()=>{if(!signal.aborted)modelStatus.textContent='眼部高光未能载入，当前显示通用 GLB 外观';});
    }
-   if(item.rasterProfile==='spl2-additive-lens'){
-    import('./layout-materials.mjs').then(({applyViewerLayoutBlend})=>{
-     if(version===modelVersion && viewer.model)applyViewerLayoutBlend(viewer);
+   if(item.rasterProfile==='spl2-additive-lens'||item.rasterProfile==='spl2-depth'){
+    import('./layout-materials.mjs?v=857fc1d4bb7c').then(({applyViewerLayoutBlend})=>{
+     if(version!==modelVersion || !viewer.model)return;
+     applyViewerLayoutBlend(viewer);
+     const first=viewer.model.materials[0];
+     if(first)first.setDoubleSided(first.getDoubleSided());
     });
    }
    const section=item.section||new URL(location.href).searchParams.get('section')||game.defaultSection;
