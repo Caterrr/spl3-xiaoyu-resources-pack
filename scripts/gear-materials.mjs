@@ -90,6 +90,13 @@ export function applyGearMaterials(dist) {
     if (!pattern.test(content)) throw Error('Missing asset reference: ' + page + ' -> ' + reference);
     write(page, content.replace(pattern, '$1?v=' + token));
   }
+  version('model-file-worker.js', 'model-transport.mjs');
+  version('model-files.js', 'model-transport.mjs');
+  version('model-files.js', 'model-file-worker.js');
+  version('app.js', 'model-files.js');
+  version('app.js', 'vendor/model-viewer.min.js');
+  version('pose-weapons.js', 'model-files.js');
+  version('weapon-ink/character.mjs', 'model-files.js');
   // Refresh the browser entry points when the weapon tint profiles change.
   for (const module of ['character.mjs', 'picker.mjs']) {
     version('weapon-ink/' + module, 'weapon-ink/materials.json', './materials.json');

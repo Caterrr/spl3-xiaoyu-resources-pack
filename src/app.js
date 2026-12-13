@@ -30,8 +30,12 @@ function completeGallery(rows,section,isSpl2){
    listed.push(group);
   }
   const group=grouped.get(key);
-  group.mapVariants.push({label:item.assemblyForm,item});
-  group.variants.push(item);
+  // An equipment entry can also contain its own pickup form.
+  const forms=item.mapVariants||[{label:item.assemblyForm,item}];
+  for(const form of forms){
+   group.mapVariants.push(form);
+   group.variants.push(form.item);
+  }
  }
  if(!isSpl2||!['clothes','headgear','shoes'].includes(section))return listed;
  const bySource=new Map(listed.map(x=>[x.source,x])),seen=new Set(),groups=[];
@@ -77,6 +81,16 @@ function setBackgroundMaterial({material,color,mode},visible){
 }
 function setModelBackground(visible){
  for(const row of backgroundMaterials)setBackgroundMaterial(row,visible);
+ const camera=activeItem?.previewCamera;
+ const viewer=modelStage.querySelector('model-viewer');
+ if(viewer&&(camera?.foreground||camera?.backgroundOrbit)){
+  const view=!visible&&camera.foreground?camera.foreground:camera;
+  viewer.minCameraOrbit=view.minOrbit;
+  // The far limit also controls near clipping in wide scenes.
+  viewer.maxCameraOrbit=view.maxOrbit||camera.maxOrbit;
+  viewer.cameraTarget=view.target;
+  viewer.cameraOrbit=visible&&camera.backgroundOrbit?camera.backgroundOrbit:view.orbit;
+ }
  modelBackground.setAttribute('aria-pressed',String(visible));
  modelBackground.title=visible?'隐藏背景':'显示背景';
 }
@@ -163,7 +177,7 @@ async function loadModel(item){
   }
   viewer.setAttribute('environment-image','./assets/studio-neutral.hdr');
   viewer.setAttribute('tone-mapping','neutral');
-  viewer.setAttribute('exposure','0.85');
+  viewer.setAttribute('exposure',String(item.previewCamera?.exposure??0.85));
   viewer.setAttribute('shadow-intensity','0.55');
   viewer.setAttribute('shadow-softness','0.75');
   viewer.setAttribute('loading','eager');
@@ -360,7 +374,7 @@ async function renderSection(){
    if(version!==renderVersion)return;
    const filtered=filter?filter.filter(data.items,section):data.items;
    const query=search?.query()||'';
-   const visible=query?filtered.filter(x=>matchesCatalog(query,x.name,x.id,x.source,weaponDisplayNames[game.key+'/'+x.name],catalogEnglish(x,game.key),x.variants?.map?.(v=>[v.name,v.id,v.source]))):filtered;
+   const visible=query?filtered.filter(x=>matchesCatalog(query,x.name,x.id,x.source,weaponDisplayNames[game.key+'/'+x.name],catalogEnglish(x,game.key),x.variants?.map?.(v=>[v.name,v.id,v.source,weaponDisplayNames[game.key+'/'+v.name]]))):filtered;
    search?.report(visible.length);drawItems(visible);
   };
   const filter=section==='weapons'?createCatalogFilter({

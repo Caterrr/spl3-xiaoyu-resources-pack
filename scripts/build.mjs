@@ -1,6 +1,7 @@
+import {queueMapImages} from './map-preview.mjs';
 import {installSceneNavigation} from './scene-navigation.mjs';
 import {applyGearMaterials} from './gear-materials.mjs';
-import {cpSync,mkdirSync,readFileSync} from 'node:fs';
+import {cpSync,mkdirSync,readFileSync,writeFileSync} from 'node:fs';
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 const root=fileURLToPath(new URL('../',import.meta.url));
@@ -19,6 +20,8 @@ for(const game of ['rush','spray']){
   const result=spawnSync('python3',['-m','zipfile','-e',root+'scripts/game-assets/'+game+'.zip',root+'dist/games/'+game],{stdio:'inherit'});
   if(result.status!==0)throw Error('Unable to unpack game assets: '+game);
 }
+const viewerPath = root + 'dist/vendor/model-viewer.min.js';
+writeFileSync(viewerPath, queueMapImages(readFileSync(viewerPath, 'utf8')));
 applyGearMaterials(new URL('../dist/', import.meta.url));
 
 installSceneNavigation(fileURLToPath(new URL('../dist', import.meta.url)));

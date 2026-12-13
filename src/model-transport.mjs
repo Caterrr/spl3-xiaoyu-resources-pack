@@ -26,6 +26,23 @@ export async function loadModelFile(item,format,{signal,onProgress=()=>{},base=g
   }));
  }else{
   const response=await fetch(resolve(item[format]),{signal});if(!response.ok)throw Error('model');
+  // Let the browser back very large maps with streamed Blob storage. Building
+  // one large Blob from a JS array can exceed the cold-tab memory allowance.
+  if(response.body&&item.previewHideMaterialPrefixes&&expectedBytes>=128*1024*1024&&typeof TransformStream==='function'){
+   let received=0;
+   const body=response.body.pipeThrough(new TransformStream({transform(bytes,controller){
+    received+=bytes.byteLength;
+    if(received>expectedBytes)throw Error('file_size');
+    onProgress(received/expectedBytes);
+    controller.enqueue(bytes);
+   }}),{signal});
+   const source=await new Response(body,{headers:{'Content-Type':format==='glb'?'model/gltf-binary':'application/octet-stream'}}).blob();
+   if(signal?.aborted)throw new DOMException('Aborted','AbortError');
+   if(received!==expectedBytes||source.size!==expectedBytes||await digest(await source.arrayBuffer())!==expectedSha)throw Error('file_integrity');
+   if(signal?.aborted)throw new DOMException('Aborted','AbortError');
+   onProgress(1);
+   return source;
+  }
   if(response.body&&Number.isSafeInteger(expectedBytes)&&expectedBytes>0){
    payload=new Uint8Array(expectedBytes);let received=0;const reader=response.body.getReader();
    while(true){const {done,value}=await reader.read();if(done)break;if(received+value.length>expectedBytes){await reader.cancel();throw Error('file_size');}payload.set(value,received);received+=value.length;onProgress(received/expectedBytes);}
