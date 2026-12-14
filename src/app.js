@@ -157,7 +157,7 @@ async function loadModel(item){
   // Load the matching shader code alongside the GLB, before revealing its first frame.
   const eyes=item.eyeProfile==='spl2-eye-highlight-v1';
   const raster=item.rasterProfile==='spl2-additive-lens'||item.rasterProfile==='spl2-depth';
-  const materials=eyes?import('./npc-eyes.mjs'):raster?import('./layout-materials.mjs?v=857fc1d4bb7c'):null;
+  const materials=eyes?import('./npc-eyes.mjs'):raster?import('./layout-materials.mjs?v=48171f4ec783'):null;
   const [effects,,blob]=await Promise.all([materials,runtime(),fileRuntime.then(({loadModelFile})=>loadModelFile(item,'glb',{signal,onProgress:fraction=>{
    if(version!==modelVersion)return;
    const progress=Math.round(fraction*70);if(progress===lastProgress)return;lastProgress=progress;modelProgress.style.setProperty('--progress',progress/100);modelProgress.setAttribute('aria-valuenow',String(progress));modelStatus.textContent='加载模型 '+progress+'%';
@@ -184,7 +184,7 @@ async function loadModel(item){
   viewer.setAttribute('environment-image',diffuseSky?'./assets/sky-diffuse.hdr':'./assets/studio-neutral.hdr');
   viewer.setAttribute('tone-mapping','neutral');
   viewer.setAttribute('exposure',String(item.previewCamera?.exposure??0.85));
-  viewer.setAttribute('shadow-intensity','0.55');
+  viewer.setAttribute('shadow-intensity',item.previewCamera?.shadow===false?'0':'0.55');
   viewer.setAttribute('shadow-softness','0.75');
   viewer.setAttribute('loading','eager');
   viewer.addEventListener('progress',event=>{
