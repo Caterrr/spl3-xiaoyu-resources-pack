@@ -11,6 +11,7 @@ import {actor,project,readProjects,saveProjects,normalizeProject,uuid,copy,trans
 
 const $=id=>document.getElementById(id), panel=$('inspector'), dlg=$('scene-dialog'), body=$('dialog-body');
 const nameOfLook=()=>selected()?.name??'搭配';
+let addedSecondCharacter = false;
 const previews=createScenePreviews({loadProfile,resource,hasWebGL:()=>Boolean(stage)});
 const state=readProjects(),hadSaved=state.projects.length>0;
 if(!state.projects.length){const p=project();p.selected=p.actors[0].id;state.projects.push(p);state.current=p.id;}
@@ -116,17 +117,17 @@ function flag(title,value,fn){const l=make('label','',{class:'sb-toggle'}),e=mak
 function swatch(title,value,fn){const i=make('input','',{type:'color','aria-label':title});i.value=value;i.addEventListener('change',()=>fn(i.value));return field(title,i);}
 function put(target,saved=doc){
  const index=state.projects.findIndex(p=>p.id===saved.id);if(index>=0)state.projects[index]=saved;else state.projects.push(saved);
- state.current=target;try{saveProjects(state);}catch{note('浏览器存储空间不足，建议先导出项目文件。');}
+ state.current=target;try{saveProjects(state);return true;}catch{note('浏览器存储空间不足，建议先导出项目文件。');return false;}
 }
-function save(){doc.updated=Date.now();clearTimeout(saveTimer);put(doc.id);updateProjectBadge();}
-function postpone(){clearTimeout(saveTimer);saveTimer=setTimeout(save,240);}
+function save(edited=false){doc.updated=Date.now();clearTimeout(saveTimer);const saved=put(doc.id);updateProjectBadge();if(edited===true&&saved)window.Spl3Metrics?.core('scene_saved');}
+function postpone(){clearTimeout(saveTimer);saveTimer=setTimeout(()=>save(true),240);}
 function push(before=copy(doc)){past.push(before);if(past.length>65)past.shift();future=[];buttons();}
 function change(fn,{rebuild=false,redraw=true}={}){
- if(busy||playing)return;push();fn(doc);save();if(redraw)refresh();if(rebuild)void buildScene();else updateVisual();
+ if(busy||playing)return;push();fn(doc);save(true);if(redraw)refresh();if(rebuild)void buildScene();else updateVisual();
 }
 function liveEdit(fn,final,rebuild=false){
  if(busy||playing)return;
- dragBase??=copy(doc);fn(doc);if(final){push(dragBase);dragBase=null;save();}else postpone();
+ dragBase??=copy(doc);fn(doc);if(final){push(dragBase);dragBase=null;save(true);}else postpone();
  if(rebuild){if(final)void buildScene();}else updateVisual();if(final)buttons();
 }
 function replace(from,to){
@@ -222,11 +223,12 @@ async function buildScene({fit=false}={}){
  if(r.stale||v!==buildVersion||pid!==projectChange)return;
  if((fit||first)&&doc.actors.length&&!r.errors.length){started=true;stage.frame();}else if(!r.errors.length&&doc.actors.length)started=true;
  $('retry-scene').hidden=!r.errors.length;note(r.errors.length?r.errors.join('；'):(doc.actors.length?'场景就绪':'空白场景'),!r.errors.length);
+ if(addedSecondCharacter&&!r.errors.length&&doc.actors.filter(a=>a.kind==='character').length>=2)window.Spl3Metrics?.core('scene_second_character');
  updateVisual();buttons();
  // The actor panel may need newly loaded skeleton/pose options.
  if(view==='pose'||(view==='actor'&&selected()?.attach))void inspector();
 }
-function resume(){projectChange++;dragBase=null;lastCamera=null;stage?.setCamera(doc.camera);refresh();updateWallpaper();void buildScene();}
+function resume(){addedSecondCharacter=false;projectChange++;dragBase=null;lastCamera=null;stage?.setCamera(doc.camera);refresh();updateWallpaper();void buildScene();}
 
 function resize(){
  const size=outputSize(doc.wallpaper), box=$('stage-box'), frame=$('frame');
@@ -254,6 +256,8 @@ function updateWallpaper(){
 }
 function add(a){
  if(doc.actors.length>=limits.actors)throw Error('一个场景最多放 '+limits.actors+' 件物件');
+ if(busy||playing)return;
+ if(a.kind==='character'&&doc.actors.filter(x=>x.kind==='character').length===1)addedSecondCharacter=true;
  const empty=!doc.actors.length;
  change(d=>{d.actors.push(a);d.selected=a.id;view='actor';},{redraw:true});
  void buildScene({fit:empty||!doc.camera.locked});
@@ -659,7 +663,9 @@ async function imageExport(pass='color'){
  const blobPhoto=w.photo?await binary(w.photo):null;
  const canvas=await stage.capture(w,{pass,blobPhoto}), format=w.format;
  take={blob:await canvasBlob(canvas,mimeOf(format)),name:safeName(doc.name)+(pass==='color'?'':'-'+pass)+(format==='jpeg'?'.jpg':'.png')};
+ if(!take.blob.size)throw Error('浏览器未生成图片');
  saveModelFile(take.blob,take.name);
+ if(pass==='color')window.Spl3Metrics?.core('photo_file_ready',{format});
 }
 async function characterExport(format){
  const a=selected(),e=a&&stage?.entry(a.id);if(!e?.ready)throw Error('先选中一个已经加载的角色或物件');

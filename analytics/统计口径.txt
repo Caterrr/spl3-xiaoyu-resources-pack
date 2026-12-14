@@ -29,3 +29,11 @@
 7. 模型热度：event=preview_start，Count，Group By=model_id，按数量降序。
 
 历史行为无法补录。现有 Web Analytics 设备历史仍可查看。
+
+核心功能（schema_version 1，新增有限事件；不使用持久访客 ID）：
+- 单人：character_ready（每次打开首次加载成功），outfit_edit（首次修改），look_saved（实际新增或保存修改），photo_file_ready（PNG 文件交给浏览器），edited_photo_file_ready（同一次打开内先修改后首次照片导出）。
+- 摄影棚：photo_file_ready（PNG）。独立页面，不计入单人同页转化。
+- 多人：scene_second_character（在本次打开加入第二个角色并装配成功），scene_saved（编辑后首次成功写入本地，自动保存去重），photo_file_ready（PNG/JPEG 彩色合照；不含线稿、深度、法线、白模或视频）。
+- 自定义事件只保留白名单字段及一次操作随机 ID，用于去重，不采集账号、角色搭配、场景内容、照片或项目名。图像导出「就绪」不等于落盘。
+- 新下载事件可用 game 区分库。旧喷 2 的 page_open 标签不回推；优先按 download_id 对 download_file_ready 去重，不将点击加进成功数。
+- 周报按温哥华自然周汇总；若 Workers Logs 是唯一来源，先核实保留、采样和覆盖，并在过期前保存私有日汇总。缺数写待核，不能当 0。生产报表排除 analytics_test=1 的数据。

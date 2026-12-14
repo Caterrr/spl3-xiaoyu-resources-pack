@@ -17,7 +17,7 @@ export function writeStored(key,value){
   try{localStorage.setItem(key,JSON.stringify(value));return true;}catch{return false;}
 }
 
-export function mountSavedLooks(trigger,{current,apply,game,previewAssets,initialEdit,suggestedName,editInPlace=true,applyLabel='应用搭配'}){
+export function mountSavedLooks(trigger,{current,apply,game,previewAssets,initialEdit,suggestedName,editInPlace=true,applyLabel='应用搭配',onSaved}){
   const dialog=document.createElement('dialog');
   dialog.className='saved-looks';
   dialog.id='saved-looks';
@@ -186,7 +186,7 @@ export function mountSavedLooks(trigger,{current,apply,game,previewAssets,initia
           status.textContent='原搭配已变更，可另存为新搭配。';return;
         }
         const row={...look,id:original.id};
-        changeLook(row);setEditing(row);field.value=row.name;showSaved(row,'修改已保存。');
+        changeLook(row);setEditing(row);field.value=row.name;showSaved(row,'修改已保存。');onSaved?.();
       }else{
         if(asCopy&&look.name===original.name){
           const names=new Set(savedLooks().filter(row=>row.game===look.game).map(row=>row.name));
@@ -198,7 +198,7 @@ export function mountSavedLooks(trigger,{current,apply,game,previewAssets,initia
         }
         const {row,created}=saveNewLook(look);
         if(editInPlace)setEditing(row);
-        field.value=row.name;showSaved(row,created?'搭配已保存。':'这套搭配已保存。');
+        field.value=row.name;showSaved(row,created?'搭配已保存。':'这套搭配已保存。');if(created)onSaved?.();
       }
     }catch{status.textContent='搭配保存失败，请检查浏览器的存储设置。';}
   }

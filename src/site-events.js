@@ -13,6 +13,14 @@
   const browser = /MicroMessenger/.test(ua) ? 'WeChat' : /Edg(?:e|A|iOS)?\//.test(ua) ? 'Edge' : /SamsungBrowser/.test(ua) ? 'Samsung Internet'
     : /Firefox|FxiOS/.test(ua) ? 'Firefox' : /Chrome|CriOS/.test(ua) ? 'Chrome' : /Safari/.test(ua) ? 'Safari' : 'other';
   const common = {device_type, os, browser};
+  const editorSurface = {'customizer.html':'solo', 'avatar-studio.html':'portrait', 'scene-builder.html':'scene'}[location.pathname.split('/').pop()];
+  const gameKey = game => ['spl2','spl3','raiders','phantom'].includes(game) ? game : undefined;
+  const allowed = {
+    solo: new Set(['character_ready','outfit_edit','look_saved','photo_file_ready','edited_photo_file_ready']),
+    portrait: new Set(['photo_file_ready']),
+    scene: new Set(['scene_second_character','scene_saved','photo_file_ready']),
+  };
+  const oneTime = new Set();
   const test = new URL(location.href).searchParams.get('analytics_test') === '1';
   const pending = []; let timer;
   const id = () => crypto.randomUUID(); // One-operation identifiers, never persisted across pages.
@@ -39,6 +47,15 @@
   }
   const elapsed = start => Math.max(0, Math.round(performance.now() - start));
   window.Spl3Metrics = {
+    core(event, {game, format} = {}) {
+      try {
+        if (!allowed[editorSurface]?.has(event)) return;
+        const once = !['look_saved','photo_file_ready'].includes(event);
+        if (once && oneTime.has(event)) return;
+        if (once) oneTime.add(event);
+        emit(event, {surface: editorSurface, game: gameKey(game), format: ['png','jpeg'].includes(format) ? format : undefined, operation_id: id()});
+      } catch {} // Analytics never affects the editor.
+    },
     previewStart(item, section) {
       const values = {model_id: item.id, section, preview_id: id(), model_bytes: item.glbBytes};
       const start = performance.now(); let settled = false;
@@ -50,8 +67,8 @@
         cancel() { if (!settled) { settled = true; emit('preview_cancel', {...values, duration_ms: elapsed(start)}); } },
       };
     },
-    downloadClick(item, format, preview) {
-      const values = {model_id: item.id, format, download_id: id(), preview_id: preview?.model_id === item.id ? preview.preview_id : undefined};
+    downloadClick(item, format, preview, game) {
+      const values = {model_id: item.id, format, download_id: id(), game: gameKey(game), preview_id: preview?.model_id === item.id ? preview.preview_id : undefined};
       const start = performance.now(); let settled = false;
       emit('download_click', values);
       return {
@@ -63,7 +80,7 @@
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
   window.addEventListener('pagehide', flush);
   const params=new URL(location.href).searchParams;
-  const game=['spl3','raiders','phantom'].includes(params.get('game'))?params.get('game'):'spl3';
+  const game=gameKey(params.get('game')) || 'spl3';
   const section=params.get('section');
-  emit('page_open',{section:game+':'+(['old','new','sub-special','weapons','skills','maps','scenes','props','characters','decor'].includes(section)||(game==='raiders'&&section==='clothing')?section:'home')});
+  if (!editorSurface) emit('page_open',{game,section:game+':'+(['old','new','sub-special','weapons','skills','maps','scenes','props','characters','decor'].includes(section)||(['raiders','spl2'].includes(game)&&section==='clothing')?section:'home')});
 })();

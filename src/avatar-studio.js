@@ -505,8 +505,10 @@ setupExportDialog($('open-export'),$('export-options'),async (_format,transparen
     background.frame(width/shortSide,height/shortSide);
     const pixelScale=Math.floor(1024/longSide);
     const blob=await framedPng(renderer,scene,exportCamera,present,transparent,width*pixelScale,height*pixelScale);
+    if(!blob?.size)throw new Error('Empty PNG');
     const link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download=interfaceText('奇迹鱿鱿-头像.png').replace(/\.png$/,transparent?'-transparent.png':'.png');
     document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+    window.Spl3Metrics?.core('photo_file_ready',{game,format:'png'});
     $('download-status').textContent=`已生成 PNG · ${(blob.size/1048576).toFixed(1)} MB`;
   }catch{$('download-status').textContent='照片保存失败，请重试。';}
   finally{saving=false;actionState();}

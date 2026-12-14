@@ -13,9 +13,11 @@ import {setupPosePanel} from './customizer-pose-menu.js?v=f747b1bf894e';
 import {savedLooks} from './account.js?v=1e2a4621f8bd';
 import {takeSharedLook} from './look-share-data.js?v=89630afd86fc';
 import {lookAction} from './look-state.js?v=4b4def273953';
-import {mountSavedLooks} from './saved-looks.js?v=4b4def273953';
+import {mountSavedLooks} from './saved-looks.js?v=145e4f97322b';
 import {mountSoloEdition} from './solo-edition.mjs?v=1';
 const gameKey=mountSoloEdition();
+const usage=(event,format)=>window.Spl3Metrics?.core(event,{game:gameKey,format});
+let outfitEdited=false;
 const gameName=gameKey==='spl3'?'喷3':'涂击队';
 const profiles={raiders:{catalog:'./catalog/raiders/customizer.json?v=ae8a8b7c47f6',core:'./customizer-core.js?v=4b4def273953'},spl3:{catalog:'./catalog/spl3/customizer.json?v=ae8a8b7c47f6',core:'./customizer-spl3-core.js?v=4b4def273953'}};
 let DEFAULTS,SKIN_PRESETS,setSkinColor,restoreSkinSave,normalize,assemble,dispose,tintCharacter,setEye,exportCharacter,supports,headgearAvailable,wearFlags;
@@ -279,12 +281,17 @@ async function rebuild(resetView=false){
     if(setPreviewPose && previewPose!=='rest')setPreviewPose(next,poseData);
     const previous=model;model=next;scene.add(model.character);if(previous){scene.remove(previous.character);dispose(previous.character);}
     showStatus('');loading=false;hasError=false;updateDownload();fitCamera(resetView||!previous);
+    usage('character_ready');
     if(weapon) await refreshWeapon();
   }catch(e){if(ticket!==requestId)return;loading=false;hasError=true;showStatus(loadingFailure('搭配加载失败。'),true);updateDownload();}
 }
 function change(patch){
   if ('skinColor' in patch && !('skinPreset' in patch)) patch={...patch,skinPreset:null};
   const previous={...state};state=normalize({...state,...patch},catalog);persist();
+  if (!outfitEdited && Object.keys(patch).some(key=>JSON.stringify(state[key])!==JSON.stringify(previous[key]))) {
+    outfitEdited=true;
+    usage('outfit_edit');
+  }
   if(['species','gender','hair','brow','outfit','bottom','headgear','headgearStyle','shoes'].some(k=>state[k]!==previous[k])){
     if(previous.species!==state.species||gameKey==='spl3'&&previous.gender!==state.gender)hairChoices();
     if(gameKey==='spl3'&&['species','gender','hair'].some(k=>state[k]!==previous[k]))outfitChoices();
@@ -394,7 +401,7 @@ async function init(){
     new ResizeObserver(()=>{const r=stage.getBoundingClientRect();camera.aspect=r.width/r.height;camera.updateProjectionMatrix();renderer.setSize(r.width,r.height,false);fitCamera();}).observe(stage);
     fitCamera(true);hairChoices();browChoices();outfitChoices();
     mountSavedLooks($('#open-looks'),{
-      game:gameKey,initialEdit,suggestedName:shared?.name,
+      game:gameKey,initialEdit,suggestedName:shared?.name,onSaved:()=>usage('look_saved'),
       current:()=>!loading&&!hasError&&!poseBusy&&!weaponBusy&&model?({game:gameKey,state,pose:previewPose,weapon:weaponMount.equipped,name:(gameKey==='spl3'?catalog.clothes:catalog.outfits).find(item=>item.id===state.outfit)?.name}):null,
       previewAssets:()=>({core,catalog}),
       apply:look=>{
@@ -471,8 +478,10 @@ async function init(){
           blob=format==='blend' ? await (await import('./customizer-blend.js?v=4f97100a38e7')).blenderCharacter(bytes)
             : new Blob([bytes],{type:'model/gltf-binary'});
         }
+        if(format==='png'&&!blob?.size)throw new Error('Empty PNG');
         const url=URL.createObjectURL(blob),a=document.createElement('a');
         a.href=url;a.download=`${title}${transparent?"-transparent":""}.${format}`;a.style.display='none';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+        if(format==='png'){usage('photo_file_ready','png');if(outfitEdited)usage('edited_photo_file_ready','png');}
         downloadStatus.textContent=format==='blend'?'在 Blender 中打开文件，点击 ▶ 或按 Alt + P 载入搭配，然后保存。':`已生成 ${format.toUpperCase()} · ${(blob.size/1024/1024).toFixed(1)} MB`;
       }catch(e){downloadStatus.textContent='下载未完成，请重新点击下载。';console.error(e);}
       finally{exporting=false;updateDownload();}

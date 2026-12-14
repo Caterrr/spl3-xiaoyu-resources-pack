@@ -2,6 +2,13 @@
 const ORIGIN = 'https://caterrr.github.io';
 const PREFIX = '/spl3-xiaoyu-resources-pack/';
 const EVENTS = new Set(['page_open', 'preview_start', 'preview_ready', 'preview_error', 'preview_cancel', 'download_click', 'download_file_ready', 'download_error']);
+const EDITORS = {
+  'customizer.html': ['solo', new Set(['character_ready','outfit_edit','look_saved','photo_file_ready','edited_photo_file_ready'])],
+  'avatar-studio.html': ['portrait', new Set(['photo_file_ready'])],
+  'scene-builder.html': ['scene', new Set(['scene_second_character','scene_saved','photo_file_ready'])],
+};
+const GAMES = new Set(['spl2','spl3','raiders','phantom']);
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const DEVICES = new Set(['mobile', 'desktop', 'tablet', 'other']);
 const SYSTEMS = new Set(['iOS', 'Android', 'Windows', 'macOS', 'Linux', 'other']);
 const BROWSERS = new Set(['Safari', 'Chrome', 'Edge', 'Firefox', 'Samsung Internet', 'WeChat', 'other']);
@@ -11,13 +18,27 @@ const number = (value, max) => Number.isFinite(value) && value >= 0 ? Math.min(m
 const limits = new Map();
 
 export function sanitizeEvent(event, path, test = false) {
-  if (!event || !EVENTS.has(event.event)) return null;
+  if (!event) return null;
+  const editor = Object.hasOwn(EDITORS,path.split('/').pop()) ? EDITORS[path.split('/').pop()] : undefined;
+  const core = editor?.[1].has(event.event);
+  if (!core && !EVENTS.has(event.event)) return null;
+  if (core && (event.surface!==editor[0] || typeof event.operation_id!=='string' || !UUID.test(event.operation_id))) return null;
   const row = {
     kind: 'spl3_usage', schema_version: 1, site: 'spl3-xiaoyu-resources-pack',
     mode: test ? 'test' : 'production', event: event.event, path,
     device_type: bounded(event.device_type, DEVICES),
     os: bounded(event.os, SYSTEMS), browser: bounded(event.browser, BROWSERS),
   };
+  if (GAMES.has(event.game)) row.game = event.game;
+  if (core) {
+    row.surface = editor[0];
+    row.operation_id = event.operation_id;
+    if (['photo_file_ready','edited_photo_file_ready'].includes(event.event)) {
+      if (event.format!=='png' && !(editor[0]==='scene' && event.format==='jpeg')) return null;
+      row.format = event.format;
+    }
+    return row;
+  }
   for (const key of ['model_id', 'preview_id', 'download_id', 'section']) {
     const value = identifier(event[key]);
     if (value) row[key] = value;
@@ -54,7 +75,7 @@ export default {
     const url = new URL(request.url);
     const headers = {'Access-Control-Allow-Origin': ORIGIN, 'Vary': 'Origin', 'Cache-Control': 'no-store'};
     if (request.method === 'GET' && url.pathname === '/health') {
-      return Response.json({ok: true, version: 1, service: 'spl3-usage'}, {headers});
+      return Response.json({ok: true, version: 2, service: 'spl3-usage'}, {headers});
     }
     if (url.pathname !== '/events') return new Response('Not found', {status: 404});
     if (request.headers.get('Origin') !== ORIGIN) return new Response('Forbidden', {status: 403});

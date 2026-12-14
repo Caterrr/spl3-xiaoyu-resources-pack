@@ -292,7 +292,7 @@ function selectModelVariant(){
    event.preventDefault();
    if(inkSession?.selected()){
     if(link.getAttribute('aria-busy')==='true')return;
-    const name=link.download,download=metric('downloadClick',item,format,analyticsPreview);
+    const name=link.download,download=metric('downloadClick',item,format,analyticsPreview,game);
     inkSession.download(format).then(async output=>{
      if(!output){download?.cancel?.();return;}
      const {saveModelFile}=await fileRuntime;
@@ -300,7 +300,7 @@ function selectModelVariant(){
     }).catch(()=>download?.error('save'));
     return;
    }
-   if(format==='glb'&&activeItem?.id===item.id&&modelBlob){const blob=modelBlob;const download=metric('downloadClick',item,format,analyticsPreview);fileRuntime.then(({saveModelFile})=>{saveModelFile(blob,item.id+'.glb');download?.ready();}).catch(()=>download?.error('save'));}
+   if(format==='glb'&&activeItem?.id===item.id&&modelBlob){const blob=modelBlob;const download=metric('downloadClick',item,format,analyticsPreview,game);fileRuntime.then(({saveModelFile})=>{saveModelFile(blob,item.id+'.glb');download?.ready();}).catch(()=>download?.error('save'));}
    else downloadModel(item,format,link);
   };
   document.querySelector('#download-'+format+'-size').textContent=size(item[format+'Bytes']);
@@ -312,7 +312,7 @@ function selectModelVariant(){
 modelVariant.addEventListener('change',selectModelVariant);
 async function downloadModel(item,format,link){
  const key=item.id+':'+format;if(modelDownloads.has(key))return;
- const download=metric('downloadClick',item,format,analyticsPreview);
+ const download=metric('downloadClick',item,format,analyticsPreview,game);
  const label=document.querySelector('#download-'+format+'-size');
  const update=text=>{if(link.dataset.downloadKey===key)label.textContent=text;};
  const task=(async()=>{
