@@ -1,4 +1,4 @@
-import {findOrAddLanguageSwitcher,attachLanguagePicker,confirmLanguageNotice,needsChineseStartupNotice} from './language-notice.js?v=d0537faf7034';
+import {findOrAddLanguageSwitcher,attachLanguagePicker} from './language-notice.js?v=37ddf299eb55';
 import weaponNamesZh from './weapon-display-names.js?v=64ab2533d74d';
 import {weaponNames, splatoonGear, raidersGear} from './customizer-names-en.js?v=7ea76c11ccc1';
 import japaneseStrings from './customizer-language-ja.js?v=62659e25031d';
@@ -1339,34 +1339,9 @@ function updateUrlLanguage() {
 }
 // Library categories share one document and can restore older URLs via Back and Forward.
 if (document.body.classList.contains('library-page')) window.addEventListener('popstate', updateUrlLanguage);
-let changingLanguage = false;
-if (switcher) attachLanguagePicker(switcher, () => language, async next => {
-  if (next===language || changingLanguage) return;
-  changingLanguage = true;
-  try {
-    if (!await confirmLanguageNotice(next, languageTags[next])) return;
-    show(next);
-    try { localStorage.setItem(languageKey, next); } catch {}
-    updateUrlLanguage();
-  } finally {
-    changingLanguage = false;
-  }
+if (switcher) attachLanguagePicker(switcher, () => language, next => {
+  if (next === language) return;
+  show(next);
+  try { localStorage.setItem(languageKey, next); } catch {}
+  updateUrlLanguage();
 });
-
-
-// Don't stack the daily notice over another dialog, such as the customizer's credit.
-function showInitialChineseNotice() {
-  if (language !== 'zh' || changingLanguage || !needsChineseStartupNotice()) return;
-  const openDialog = document.querySelector('dialog[open]');
-  if (openDialog) {
-    openDialog.addEventListener('close', showInitialChineseNotice, {once:true});
-    return;
-  }
-  void confirmLanguageNotice('zh', languageTags.zh).catch(error =>
-    console.warn('Could not open the language notice.', error));
-}
-if (!location.pathname.startsWith(rootPath.pathname + 'previews/')) {
-  const showAfterStartup = () => setTimeout(showInitialChineseNotice, 0);
-  if (document.readyState === 'complete') showAfterStartup();
-  else document.addEventListener('DOMContentLoaded', showAfterStartup, {once:true});
-}
