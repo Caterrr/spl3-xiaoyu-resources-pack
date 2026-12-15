@@ -1,5 +1,5 @@
 @font-face{font-family:"Source Sans 3";src:url("./vendor/SourceSans3-Regular.ttf") format("truetype");font-weight:400;font-display:swap}
-:root{--accent:var(--site-accent,#ff5d1c);--ease:cubic-bezier(.22,1,.36,1);color-scheme:dark;font-family:"Source Sans 3","PingFang SC","Microsoft YaHei",sans-serif;font-size:16.2px;color:#fff;background:#000}
+:root{--ease:cubic-bezier(.22,1,.36,1);color-scheme:dark;font-family:"Source Sans 3","PingFang SC","Microsoft YaHei",sans-serif;font-size:16.2px;color:#fff;background:#000}
 *{box-sizing:border-box}
 body{display:flex;flex-direction:column;min-height:100svh;margin:0}
 a,button{-webkit-tap-highlight-color:transparent}
@@ -42,7 +42,7 @@ a:focus-visible,button:focus-visible{outline:2px solid #fff;outline-offset:5px}
 .model-card img{display:block;width:100%;height:auto;aspect-ratio:1;object-fit:contain;background:#191919;transform:scale(1);transition:transform 480ms var(--ease)}
 .model-card::after{content:"";position:absolute;bottom:0;left:0;width:100%;height:2px;background:var(--accent);transform:scaleX(0);transform-origin:left;transition:transform 360ms var(--ease)}
 .model-card:focus-visible img{transform:scale(1.035)}.model-card:focus-visible::after{transform:scaleX(1)}
-.model-note{position:absolute;top:8px;right:8px;display:flex;align-items:center;justify-content:center;width:19px;height:19px;border-radius:50%;border:1px solid #f89569;background:#111c;color:#f89569;font-size:12px}
+.model-note{position:absolute;top:8px;right:8px;display:flex;align-items:center;justify-content:center;width:19px;height:19px;border-radius:50%;border:1px solid currentColor;background:#111c;color:var(--site-accent-text);font-size:12px}
 .load-sentinel{height:1px;margin-top:28px;pointer-events:none}
 .library-status{font-size:14px;color:#888;margin-top:20px}
 body.model-open{overflow:hidden}

@@ -1,8 +1,8 @@
-import {session,photoURL,defaultPhoto,authenticate,validateCredentials,logout,refreshProfile,syncLooks} from './account.js?v=94b36b1379d6';
+import {session,photoURL,authenticate,validateCredentials,logout,refreshProfile,syncLooks} from './account.js?v=94b36b1379d6';
 const header=document.querySelector('.social-links,.studio-bar')||document.querySelector('header');
 const trigger=document.createElement('button'),icon=document.createElement('img');
 trigger.type='button';trigger.className='ink-user-button';trigger.setAttribute('aria-haspopup','dialog');
-icon.alt='';trigger.append(icon);
+icon.alt='';
 if(header?.classList.contains('studio-bar')){
   const group=document.createElement('div');group.className='ink-profile-actions';
   const looks=header.querySelector('.studio-files')||header.querySelector('#open-looks');header.append(group);if(looks)group.append(looks);group.append(trigger);
@@ -61,7 +61,7 @@ reminder.innerHTML=`<header><h2 id="ink-reminder-title">请保存账号和密码
 <div class="ink-reminder-actions"><button type="button" class="ink-switch">返回修改</button><button type="button" class="ink-primary">已记住，注册</button></div>`;
 document.body.append(reminder);
 const $=q=>dialog.querySelector(q),form=$('form'),info=$('.ink-account-status'),profilePanel=$('.ink-profile');
-const fallback=defaultPhoto(),credentialInfo=$('.ink-credential-status');
+const credentialInfo=$('.ink-credential-status');
 const savedPassword=$('.ink-saved-password'),loginReveal=$('.ink-login-reveal');
 const tabs=[...$('.ink-profile-tabs').children];
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
@@ -120,7 +120,11 @@ function draw(){
   const user=session()?.profile;
   if(user&&reminder.open)reminder.close();
   if(accountId!==user?.id){accountId=user?.id;clearPassword();activateTab(0);}
-  icon.src=user?photoURL(user.avatar):localStorage.getItem('ink-board-avatar')||fallback;
+  const photo=user?photoURL(user.avatar):localStorage.getItem('ink-board-avatar');
+  if(photo){
+    icon.src=photo;
+    if(!icon.isConnected)trigger.append(icon);
+  }else icon.remove();
   trigger.setAttribute('aria-label',user?'账号：'+user.name:'登录或注册账号');trigger.title=trigger.getAttribute('aria-label');
   $('#ink-account-title').textContent=user?'个人中心':register?'注册账号':'登录';
   $('.ink-profile-photo').hidden=!user;

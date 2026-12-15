@@ -4,12 +4,8 @@
   a:is(.looks-trigger, .format-option, .gb-avatar-edit, .gb-studio-link),
   .shared-look-actions a, #weapon-ink summary,
   .identity-options label span, .portrait-controls fieldset input + span
-) {
+):not([aria-pressed=true], [aria-current], :checked + span, :focus-visible) {
   border-color: transparent !important;
-}
-
-.identity-options input:checked + span {
-  background: #302e2e;
 }
 
 /* The artwork fills the same surface used by the thumbnail button. */
@@ -48,7 +44,7 @@
 }
 
 .pose-list button[aria-pressed=true] {
-  background-color: #373333;
+  background-color: var(--site-accent-surface);
 }
 
 @media (hover:hover) {

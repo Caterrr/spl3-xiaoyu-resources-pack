@@ -12,7 +12,7 @@ html .site-header[data-site-nav="drill"] .game-navigation>li>.game-menu-trigger{
 .site-header[data-site-nav="drill"] .feature-menu>#feature-subnavigation{width:min(272px,calc(100vw - 2 * var(--site-nav-edge)));right:0;left:auto}
 .site-header[data-site-nav="drill"] .game-subnavigation [hidden]{display:none!important}
 .site-header[data-site-nav="drill"] .game-subnavigation [data-nav-view]>ul:not(.gear-subnavigation){margin:0;padding:0;list-style:none}
-.site-header[data-site-nav="drill"] .game-subnavigation [data-nav-view]>h2{font:400 1em/1.4 var(--font-navigation);margin:4px 0 8px;color:var(--accent);outline:0}
+.site-header[data-site-nav="drill"] .game-subnavigation [data-nav-view]>h2{font:400 1em/1.4 var(--font-navigation);margin:4px 0 8px;color:var(--site-accent-text);outline:0}
 .site-header[data-site-nav="drill"] .game-subnavigation :is(.nav-drill-next,.nav-drill-back){display:flex;align-items:center;min-height:46px;padding:10px 0;color:#bbb;font:inherit;background:none;border:0;cursor:pointer;text-align:start}
 .site-header[data-site-nav="drill"] .nav-drill-next{width:100%;justify-content:space-between}
 .site-header[data-site-nav="drill"] #model-library-menu .nav-drill-next::after{content:"";flex:none;width:6px;height:6px;margin-inline-end:3px;border:solid currentColor;border-width:1px 1px 0 0;transform:rotate(45deg)}
@@ -123,7 +123,7 @@ body:has(.site-header[data-site-nav="drill"]) #site-language-picker button{trans
 .site-header[data-site-nav="drill"] #model-library-menu :is(a,button)>span:first-child::after,
 body:has(.site-header[data-site-nav="drill"]) #site-language-picker button::after{
  content:"";display:block;pointer-events:none;position:absolute;left:0;bottom:6px;
- width:100%;height:2px;background-color:#81feff;transform:scaleX(var(--nav-scale));
+ width:100%;height:2px;background-color:var(--site-accent);transform:scaleX(var(--nav-scale));
  transform-origin:left;transition:transform var(--nav-line-time,360ms) var(--ease);
 }
 .site-header[data-site-nav="drill"] :is(.game-menu-trigger,.social-links>button)::after{bottom:2px}

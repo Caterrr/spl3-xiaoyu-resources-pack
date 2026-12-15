@@ -1,5 +1,4 @@
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-const oranges = ['#ff5e18', '#ff6c1e', '#ff7c2c', '#f76b20', '#ff8937'];
 const random = (min, max) => min + Math.random() * (max - min);
 
 export const impactScales = [0.8, 0.6, 0.4, 0];
@@ -55,6 +54,9 @@ export function scatterSquares(button) {
   const still = reducedMotion.matches;
   const drag = 2.8;
   const count = still ? 18 : 88;
+  const style = getComputedStyle(button);
+  const colors = ['--site-accent', '--site-accent-hover', '--site-accent-text']
+    .map(name => style.getPropertyValue(name).trim() || style.color);
   const squares = Array.from({length: count}, (_, i) => {
     const angle = (i + random(-.4, .4)) * Math.PI * 2 / count;
     const speed = 490 * random(.30, 1);
@@ -64,7 +66,7 @@ export function scatterSquares(button) {
       vx: Math.max((4 - x) * drag, Math.min((bounds.width - 4 - x) * drag, Math.cos(angle) * speed)),
       vy: Math.max(-lift, Math.sin(angle) * speed * .77 - 36),
       gravity: gravity * random(1, 1.13), delay: random(0, .018),
-      size: random(2, 4.4), color: oranges[Math.floor(random(0, oranges.length))],
+      size: random(2, 4.4), color: colors[Math.floor(random(0, colors.length))],
       angle: random(0, Math.PI), spin: random(-4, 4)
     };
   });

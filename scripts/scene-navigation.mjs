@@ -109,7 +109,7 @@ function rebuildHeader(header,prefix,page){
     .replace(/(<nav class="social-links"[^>]*>)\s*<div class="game-menu contact-menu"[^>]*>[\s\S]*?<\/div>/,'$1'+feature);
 }
 
-export function installSceneNavigation(dir) {
+export function installSceneNavigation(dir, versionAssets = html => html) {
   const home=readFileSync(join(dir,'index.html'),'utf8');
   const header=home.match(/<header class="site-header"(?: data-site-nav="drill")?>[\s\S]*?<\/header>/)?.[0];
   if(!header)throw Error('Site navigation template not found');
@@ -122,9 +122,13 @@ export function installSceneNavigation(dir) {
       const file=join(folder,entry.name);
       if(entry.isDirectory()){if(!['vendor','assets'].includes(entry.name))update(file);continue;}
       if(!entry.name.endsWith('.html'))continue;
-      let html=readFileSync(file,'utf8');
+      const original=readFileSync(file,'utf8');
+      let html=versionAssets(original,file);
       if(entry.name==='scene-builder.html')html=html.replace('<!-- scene-site-header -->',header).replace('<!-- scene-social-dialog -->',social);
-      if(!html.includes('<header class="site-header">'))continue;
+      if(!html.includes('<header class="site-header">')){
+        if(html!==original)writeFileSync(file,html);
+        continue;
+      }
       const prefix=folder===dir?'./':relative(folder,dir).split(sep).join('/')+'/';
       html=html.replace(/<header class="site-header">[\s\S]*?<\/header>/,source=>rebuildHeader(source,prefix,entry.name));
       html=html.replace(/(<script\b[^>]*src=")[^"]*\/model-menu\.js(?:\?[^"]*)?(")/,'$1'+prefix+jsTag+'$2')

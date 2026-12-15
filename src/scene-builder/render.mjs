@@ -67,8 +67,7 @@ export function makeStage(surface,onCamera,onSelect,onTransform,onJoint){
  const hemi=new T.HemisphereLight(),key=new T.DirectionalLight(),fill=new T.DirectionalLight(),rim=new T.DirectionalLight();
  scene.add(hemi,key,key.target,fill,fill.target,rim,rim.target);key.shadow.mapSize.set(2048,2048);key.shadow.normalBias=.018;key.shadow.bias=-.0004;
  const floor=new T.Mesh(new T.PlaneGeometry(1000,1000),new T.ShadowMaterial({opacity:.3,depthWrite:false}));floor.rotation.x=-Math.PI/2;floor.position.y=-.006;floor.receiveShadow=true;scene.add(floor);
- const selectionColor=getComputedStyle(document.documentElement).getPropertyValue('--site-accent').trim()||'#81feff';
- const selectedBox=new T.BoxHelper(new T.Object3D(),selectionColor);selectedBox.visible=false;scene.add(selectedBox);
+ const selectedBox=new T.BoxHelper(new T.Object3D(),document.documentElement.style.getPropertyValue('--site-accent'));selectedBox.visible=false;scene.add(selectedBox);
  const directions={x:new T.Vector3(1,0,0),y:new T.Vector3(0,1,0),z:new T.Vector3(0,0,1)};
  const gizmo=new T.Group(), arrows={};
  for(const [axis,color] of Object.entries({x:0xff5e60,y:0x72e27c,z:0x6398ff})){
@@ -91,6 +90,11 @@ export function makeStage(surface,onCamera,onSelect,onTransform,onJoint){
   }
   renderer.render(scene,cam);drawJoints();
  };
+ function updateSelectionColor({detail}){
+  selectedBox.material.color.set(detail.color);
+  if(selectedBox.visible)draw();
+ }
+ window.addEventListener('site-theme-change',updateSelectionColor);
  const snapCamera=()=>({position:cam.position.toArray(),target:orbit.target.toArray(),fov:cam.fov,locked});
  orbit.addEventListener('change',()=>{if(!suppressed&&!exporting){draw();onCamera?.(snapCamera(),false);}});
  orbit.addEventListener('end',()=>{if(!suppressed&&!exporting)onCamera?.(snapCamera(),true);});
@@ -570,6 +574,7 @@ export function makeStage(surface,onCamera,onSelect,onTransform,onJoint){
   }
  }
  function destroy(){
+  window.removeEventListener('site-theme-change',updateSelectionColor);
   for(const e of current.values())remove(e);
   current.clear();desired.clear();orbit.dispose();key.shadow.dispose();
   dispose(scene);renderer.dispose();renderer.forceContextLoss();

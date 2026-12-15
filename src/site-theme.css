@@ -1,3 +1,11 @@
+/* Shared aliases and tints live here so every page follows the same palette. */
+:root {
+  --accent:var(--site-accent);
+  --site-accent-surface:color-mix(in srgb, var(--site-accent) 10%, #1b1b1b);
+  --site-accent-wash:color-mix(in srgb, var(--site-accent) 5%, transparent);
+  accent-color:var(--site-accent);
+}
+
 .site-theme-dialog {
   box-sizing:border-box;
   width:min(460px, calc(100% - 28px));
@@ -15,7 +23,7 @@
 .site-theme-dialog h2 {font-size:1.35rem;line-height:1.3;margin:0}
 .site-theme-dialog button,.site-theme-dialog input {font:inherit;color:inherit}
 .site-theme-dialog button {cursor:pointer}
-.site-theme-dialog :focus-visible {outline:2px solid var(--site-accent, #ff8856);outline-offset:3px}
+.site-theme-dialog :focus-visible {outline:2px solid var(--site-accent);outline-offset:3px}
 .site-theme-dialog .theme-close {
   font-size:1.55rem;line-height:1;
   min-width:44px;min-height:44px;padding:0;

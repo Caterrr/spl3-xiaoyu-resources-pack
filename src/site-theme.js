@@ -10,7 +10,7 @@
 
   function read() {
     try { return localStorage.getItem(storageKey); }
-    catch { return null; }
+    catch { return undefined; }
   }
 
   function toRGB(color) {
@@ -47,6 +47,7 @@
   function apply(value, persist = false) {
     const previous = Object.hasOwn(previousPresets, value) ? previousPresets[value] : value;
     const color = hex.test(previous) ? previous.toLowerCase() : defaultColor;
+    const changed = selection !== color;
     selection = color;
 
     const rgb = toRGB(color);
@@ -62,6 +63,8 @@
       try { localStorage.setItem(storageKey, selection); }
       catch {}
     }
+    // Canvas and WebGL cannot inherit CSS variables. Notify after updating the whole palette.
+    if (changed) window.dispatchEvent(new CustomEvent('site-theme-change', {detail: {color}}));
     if (!dialog) return;
     for (const button of swatches) {
       button.setAttribute('aria-pressed', String(button.dataset.preset === selection));
@@ -71,14 +74,17 @@
     code.setCustomValidity('');
   }
 
-  let selection = read();
-  apply(selection);
+  let selection;
+  apply(read());
   window.addEventListener('storage', event => {
     if (event.key === storageKey || event.key === null) apply(read());
   });
 
   window.addEventListener('pageshow', event => {
-    if (event.persisted) apply(read() ?? selection);
+    if (event.persisted) {
+      const saved = read();
+      if (saved !== undefined) apply(saved);
+    }
   });
 
   function createDialog() {
