@@ -1,4 +1,4 @@
-import {binary,copy,limits,normalizeProject,uuid} from './project.mjs?v=047d88136878';
+import {binary,copy,limits,normalizeProject,uuid} from './project.mjs?v=afe21ba5ecda';
 import {pack,unpack} from './project-zip.mjs?v=bfd02dd33edd';
 
 const MB=1024*1024,configLimit=2*MB,glbLimit=98*MB,photoLimit=24*MB;

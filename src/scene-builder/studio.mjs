@@ -1,17 +1,17 @@
 import {projectText as pt} from './project-text.mjs?v=b3ee18f3a1d7';
-import {assets,checkGLB,checkPhoto,commitProject,configuration,localProject,openProjectFile,packageProject} from './project-files.mjs?v=123a924ab63b';
+import {assets,checkGLB,checkPhoto,commitProject,configuration,localProject,openProjectFile,packageProject} from './project-files.mjs?v=e9b8dd8dd251';
 import {readSceneHandoff,clearSceneHandoff} from './handoff.mjs?v=8ee8cd6216a7';
 import {loadProfile} from '../look-profiles.js?v=d95058a3d445';
 import {savedLooks, syncLooks, changeLook as changeSavedLook} from '../account.js?v=94b36b1379d6';
 import {readLookInput,saveNewLook} from '../look-library.js?v=841b55fc6313';
-import {createProjectPreviews} from './project-previews.mjs?v=b50595877f0e';
+import {createProjectPreviews} from './project-previews.mjs?v=ddbde173e0b3';
 import {createScenePreviews} from './look-previews.mjs?v=4746ead8ab7a';
 import {poseThumbnail} from '../pose-thumbnails.js';
-import {listWeapons,compatibleWeapon} from './weapons.mjs?v=6decfec6124e';
+import {listWeapons,compatibleWeapon} from './weapons.mjs?v=1da44d3b1bc7';
 import {saveModelFile,loadModelFile} from '../model-files.js';
 import {listedModel} from '../catalog-visibility.mjs?v=5912c729e099';
-import {makeStage,listModels,resource,drawBackground,lockStrings} from './render.mjs?v=f27880931c05';
-import {actor,project,readProjects,saveProjects,normalizeProject,uuid,copy,transform,outputSize,limits,lights,sizes,games,sections,binary,clamp,initialCamera} from './project.mjs?v=047d88136878';
+import {makeStage,listModels,resource,drawBackground,lockStrings} from './render.mjs?v=a9614407ce30';
+import {actor,project,readProjects,saveProjects,normalizeProject,uuid,copy,transform,outputSize,limits,lights,sizes,games,sections,binary,clamp,initialCamera} from './project.mjs?v=afe21ba5ecda';
 
 const $=id=>document.getElementById(id), panel=$('inspector'), dlg=$('scene-dialog'), body=$('dialog-body');
 const nameOfLook=()=>selected()?.name??'搭配';

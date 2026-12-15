@@ -6,7 +6,7 @@ import {GLTFLoader} from '../vendor/three/examples/jsm/loaders/GLTFLoader.js';
 import {loadProfile} from '../look-profiles.js?v=d95058a3d445';
 import {loadModelFile} from '../model-files.js';
 import {createWeaponMount} from '../pose-weapons.js?v=7566a7205f7c';
-import {binary,camera,clamp,outputSize,poseAt,transform} from './project.mjs?v=047d88136878';
+import {binary,camera,clamp,outputSize,poseAt,transform} from './project.mjs?v=afe21ba5ecda';
 import {sceneModelIndex} from '../catalog-visibility.mjs?v=5912c729e099';
 import {siteModelUrls} from '../site-model-urls.mjs';
 const base=document.querySelector('meta[name=resource-base]').content;

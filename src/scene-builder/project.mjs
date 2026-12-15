@@ -86,11 +86,38 @@ export function normalizeProject(input){
 const key='ink-scene-builder-projects-v1';
 export function readProjects(){try{const p=JSON.parse(localStorage.getItem(key));return {current:p.current,projects:p.projects.slice(0,limits.projects).map(normalizeProject)};}catch{return {current:null,projects:[]};}}
 export function saveProjects(data){localStorage.setItem(key,JSON.stringify(data));}
-export async function binary(id,blob){
+// Some WebKit private windows can store bytes in IndexedDB but not Blobs.
+// Keep existing Blob records readable, including the {stamp,blob} preview cache.
+let storeFileBytes=false;
+function fileRecord(value){
+ const file=value?.blob??value;
+ if(!(file?.fileBytes instanceof ArrayBuffer))return value;
+ const options={type:file.type};
+ const blob=file.name?new File([file.fileBytes],file.name,options):new Blob([file.fileBytes],options);
+ return file===value?blob:{...value,blob};
+}
+function access(db,id,value){
+ return new Promise((ok,fail)=>{
+  const tx=db.transaction('files',value===undefined?'readonly':'readwrite'),files=tx.objectStore('files');
+  const req=value===undefined?files.get(id):value===null?files.delete(id):files.put(value,id);
+  tx.oncomplete=()=>ok(req.result);
+  // A bubbling request error can arrive before tx.error has been set.
+  tx.onabort=()=>fail(tx.error||req.error||Error('storageError'));
+ });
+}
+export async function binary(id,value){
  const db=await new Promise((ok,fail)=>{const req=indexedDB.open('ink-scene-files-v1',1);req.onupgradeneeded=()=>req.result.createObjectStore('files');req.onsuccess=()=>ok(req.result);req.onerror=()=>fail(req.error);});
- try{return await new Promise((ok,fail)=>{
-  const trans=db.transaction('files',blob===undefined?'readonly':'readwrite'),files=trans.objectStore('files');
-  const req=blob===undefined?files.get(id):blob===null?files.delete(id):files.put(blob,id);
-  trans.oncomplete=()=>ok(req.result);trans.onerror=()=>fail(trans.error);trans.onabort=()=>fail(trans.error);
- });}finally{db.close();}
+ try{
+  if(value===undefined)return fileRecord(await access(db,id));
+  const file=value?.blob??value;
+  if(!(file instanceof Blob))return await access(db,id,value);
+  if(!storeFileBytes){
+   try{return await access(db,id,value);}
+   catch(e){if(!['UnknownError','DataCloneError'].includes(e.name))throw e;}
+  }
+  const saved={fileBytes:await file.arrayBuffer(),type:file.type,name:file.name};
+  const result=await access(db,id,file===value?saved:{...value,blob:saved});
+  storeFileBytes=true;
+  return result;
+ }finally{db.close();}
 }

@@ -96,3 +96,52 @@ test('reject a damaged ZIP, missing or duplicate entry, invalid model, or oversi
   p.actors=Array.from({length:limits.actors+1},()=>actor('spl2','x'));
   await assert.rejects(openProjectFile(new File([configuration(p)],'large.json')),/invalidProject/);
 });
+
+test('a byte-only IndexedDB still round-trips models and stamped previews without masking quota errors',async t=>{
+  const {binary}=await import('../src/scene-builder/project.mjs?byte-store');
+  const files=new Map(),previous=globalThis.indexedDB;
+  t.after(()=>{if(previous===undefined)delete globalThis.indexedDB;else globalThis.indexedDB=previous;});
+  let failure='QuotaExceededError',attempts=0;
+  const db={
+    close(){},
+    transaction(){
+      const tx={objectStore:()=>({
+        get:id=>request(()=>files.get(id)),
+        delete:id=>request(()=>files.delete(id)),
+        put:(value,id)=>request(()=>{
+          attempts++;
+          if((value.blob??value) instanceof Blob)throw new DOMException('store',failure);
+          files.set(id,value);
+          return id;
+        })
+      })};
+      function request(fn){
+        const req={};
+        queueMicrotask(()=>{
+          try{req.result=fn();tx.oncomplete();}
+          catch(e){tx.error=e;tx.onabort();}
+        });
+        return req;
+      }
+      return tx;
+    }
+  };
+  globalThis.indexedDB={open(){const req={result:db};queueMicrotask(()=>req.onsuccess());return req;}};
+  const file=model();
+  await assert.rejects(binary('model',file),{name:'QuotaExceededError'});
+  assert.equal(attempts,1);
+  failure='UnknownError';
+  await binary('model',file);
+  const restored=await binary('model');
+  assert.equal(restored.name,file.name);
+  assert.equal(restored.type,file.type);
+  assert.deepEqual(await restored.arrayBuffer(),await file.arrayBuffer());
+  const img=new Blob(['demo'],{type:'image/webp'});
+  await binary('preview',{stamp:'p1',blob:img});
+  const cached=await binary('preview');
+  assert.equal(cached.stamp,'p1');
+  assert.equal(cached.blob.type,img.type);
+  assert.equal(await cached.blob.text(),'demo');
+  await binary('model',null);
+  assert.equal(await binary('model'),undefined);
+});
