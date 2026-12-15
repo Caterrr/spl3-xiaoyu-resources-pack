@@ -8,10 +8,10 @@ function remember(key,blob){
  while(cached.size>2||cacheBytes>CACHE_LIMIT){const first=cached.keys().next().value;cacheBytes-=cached.get(first).size;cached.delete(first);}
 }
 function background(item,format,signal,onProgress){
- if(typeof Worker==='undefined')return import('./model-transport.mjs?v=bdee3beb9438').then(m=>m.loadModelFile(item,format,{base,signal,onProgress}));
+ if(typeof Worker==='undefined')return import('./model-transport.mjs').then(m=>m.loadModelFile(item,format,{base,signal,onProgress}));
  try{
   if(!worker){
-   worker=new Worker(new URL('./model-file-worker.js?v=6b1aa3f200cf',import.meta.url),{type:'module'});
+   worker=new Worker(new URL('./model-file-worker.js',import.meta.url),{type:'module'});
    worker.onmessage=({data})=>{
     const job=workerJobs.get(data.id);if(!job)return;
     if(data.type==='progress'){job.onProgress(data.value);return;}
@@ -24,13 +24,13 @@ function background(item,format,signal,onProgress){
     for(const [id,job] of workerJobs){workerJobs.delete(id);job.cleanup();job.fallback();}
    };
   }
- }catch{return import('./model-transport.mjs?v=bdee3beb9438').then(m=>m.loadModelFile(item,format,{base,signal,onProgress}));}
+ }catch{return import('./model-transport.mjs').then(m=>m.loadModelFile(item,format,{base,signal,onProgress}));}
  return new Promise((resolve,reject)=>{
   const id=++sequence;
   const cancel=()=>{worker?.postMessage({id,type:'cancel'});workerJobs.delete(id);signal.removeEventListener('abort',cancel);reject(aborted());};
   signal.addEventListener('abort',cancel,{once:true});
   if(signal.aborted){cancel();return;}
-  workerJobs.set(id,{resolve,reject,onProgress,cleanup:()=>signal.removeEventListener('abort',cancel),fallback:()=>import('./model-transport.mjs?v=bdee3beb9438').then(m=>m.loadModelFile(item,format,{base,signal,onProgress})).then(resolve,reject)});
+  workerJobs.set(id,{resolve,reject,onProgress,cleanup:()=>signal.removeEventListener('abort',cancel),fallback:()=>import('./model-transport.mjs').then(m=>m.loadModelFile(item,format,{base,signal,onProgress})).then(resolve,reject)});
   worker.postMessage({id,type:'load',base,item,format});
  });
 }

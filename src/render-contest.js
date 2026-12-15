@@ -1,6 +1,6 @@
-import {savedLooks,syncLooks,session} from './account.js?v=94b36b1379d6';
-import {saveNewLook,editorURL,readLookInput} from './look-library.js?v=841b55fc6313';
-import {decodeSharedLook,canonicalLookToken} from './look-share-data.js?v=68987e24012e';
+import {savedLooks,syncLooks,session} from './account.js';
+import {saveNewLook,editorURL,readLookInput} from './look-library.js';
+import {decodeSharedLook,canonicalLookToken} from './look-share-data.js';
 
 const service='https://ink-render-contest.cater-dcy.chatgpt.site';
 const limit=100_000_000, $=id=>document.getElementById(id);
@@ -38,7 +38,7 @@ async function character(){
   $('subject-title').textContent=look?.name||'本期角色';
   status('character-status',look?'':'参赛角色准备中，公布后即可导入和投稿。');
   if(!look)return;
-  const [{createLookPreview},{loadProfile}]=await Promise.all([import('./look-preview.js?v=9a20cd827d1a'),import('./look-profiles.js?v=d95058a3d445')]);
+  const [{createLookPreview},{loadProfile}]=await Promise.all([import('./look-preview.js'),import('./look-profiles.js')]);
   if(ticket!==previewVersion)return;
   preview??=createLookPreview($('character-stage'),loadProfile,{interactive:true});
   await preview.show(look);

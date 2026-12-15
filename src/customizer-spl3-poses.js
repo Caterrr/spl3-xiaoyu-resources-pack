@@ -1,5 +1,5 @@
 import {AnimationClip,Quaternion,QuaternionKeyframeTrack,Sphere,VectorKeyframeTrack} from './vendor/three/build/three.module.min.js';
-import {poses,poseFiles,batchSize} from './catalog/spl3/poses.js?v=026db0559a82';
+import {poses,poseFiles,batchSize} from './catalog/spl3/poses.js';
 
 // The customizers share the same body-bone rest transforms.
 export const previewPoses = poses;

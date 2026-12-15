@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {listedModel,sceneModelIndex} from '../src/catalog-visibility.mjs';
+import {listedModel,sceneModelIndex,groupModels} from '../src/catalog-visibility.mjs';
 
 test('the scene picker matches the public catalog but saved projects still resolve old IDs',()=>{
   const rows=[
@@ -30,4 +30,17 @@ test('both parent and variant review flags apply without changing the original d
   assert.equal(byId.get('l').name,'whole');
   for(const id of ['part','hidden','m'])assert.equal(listedModel(byId.get(id)),false);
   assert.deepEqual(rows,initial);
+});
+
+test('preloads and gallery cards show one image per complete item in catalog order',()=>{
+  const hidden={id:'part',assemblyPartOf:'box'};
+  const first={id:'closed',poster:'front',assemblyGroup:'box',assemblyForm:'closed'};
+  const second={id:'open',poster:'inside',assemblyGroup:'box',assemblyForm:'open'};
+  const last={id:'other',poster:'other'};
+  const rows=[hidden,first,{id:'hold',catalogHold:'review'},second,last];
+  const cards=groupModels(rows.filter(listedModel));
+  assert.deepEqual(cards.map(row=>row.poster),['front','other']);
+  assert.deepEqual(cards[0].variants,[first,second]);
+  assert.equal(cards[0].mapDefaultVariantId,first.id);
+  assert.equal(first.variants,undefined);
 });

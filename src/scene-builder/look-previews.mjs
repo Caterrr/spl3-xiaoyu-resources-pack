@@ -1,4 +1,4 @@
-import {createLookPreview} from '../look-preview.js?v=9a20cd827d1a';
+import {createLookPreview} from '../look-preview.js';
 
 export function createScenePreviews({loadProfile,resource,hasWebGL}){
  const cache=new Map(), jobs=new WeakMap(), queue=[];

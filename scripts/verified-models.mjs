@@ -12,7 +12,7 @@ export function publishVerifiedModels(dist,source,repository,revision) {
     throw Error('Missing source revision');
   const base='https://raw.githubusercontent.com/'+repository+'/'+revision+'/src/';
   const page=join(dist,'library.html');
-  let html=readFileSync(page,'utf8');
+  const html =readFileSync(page,'utf8');
   const verified=new Set();
   function verify(row,format) {
     const ref=row[format];
@@ -59,12 +59,8 @@ export function publishVerifiedModels(dist,source,repository,revision) {
       for(const row of data.items)visit(row);
       const text=JSON.stringify(data);
       if(text.includes(prefix))throw Error('Unresolved download in '+file);
-      const key='catalog/'+game+'/'+file+'?v=';
-      const token=html.split(key)[1]?.match(/^[0-9a-f]+/)?.[0];
-      if(!token)throw Error('Missing catalog URL for '+file);
-      html=html.replaceAll(key+token,key+sha(text).slice(0,12));
+      if(!html.includes('catalog/'+game+'/'+file+'"'))throw Error('Missing catalog URL for '+file);
       writeFileSync(path,text);
     }
   }
-  writeFileSync(page,html);
 }

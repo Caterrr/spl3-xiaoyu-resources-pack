@@ -1,15 +1,16 @@
-import {arrangeTwinTails} from './twin-tail-hair.js?v=2483c0992c06';
-import {DEFAULT_HAIR_GRADIENT, hairGradientMaps, normalizeHairGradient} from './hair-gradient.js?v=5f4c9ea7ffc2';
+import {arrangeTwinTails} from './twin-tail-hair.js';
+import {DEFAULT_HAIR_GRADIENT, hairGradientMaps, normalizeHairGradient} from './hair-gradient.js';
 import * as THREE from './vendor/three/build/three.module.min.js';
-import {GLTFExporter} from './vendor/three/examples/jsm/exporters/GLTFExporter.js';
-import {clone} from './vendor/three/examples/jsm/utils/SkeletonUtils.js';
-import {loadAsset,joinAsset,prepareTints,dispose,tint,tintCharacter,setEye,SKIN_PRESETS,BASE_SKIN,normalizeHairTip,normalizeSkinSelection,restoreSkinSave,prepareSkin,setSkinColor} from './customizer-core.js?v=b32f6b3159ae';
-import {loadHeadgearFit,applyHeadgearFit,mountLibraryHeadgear,hasAlternateHeadgear,standardHeadgearPlacement,alternateHeadgearStyle,headgearPlacementMatrix,applyHeadgearPlacement,createHeadgearAdjustment} from './customizer-spl3-headgear.js?v=1ad62f5d6f0b';
-import {defaultAdjustment,hairVisibility,hideEarsIndex,hideHairIndex,readHeadgearAdjustment,saveHeadgearAdjustment} from './customizer-headgear-adjustment.js?v=9bfcd2e8c46c';
-import {exportPoseAnimations} from './customizer-spl3-poses.js?v=6289de83490a';
-export {previewPoses,loadPreviewPose,setPreviewPose} from './customizer-spl3-poses.js?v=6289de83490a';
-import libraryHeadgear from './customizer-spl3-extra-headgear.js?v=09aa8609ea99';
-import {headgearInkMasks,headgearComplementMaterials} from './customizer-spl3-headgear-ink.js?v=a452b16c5219';
+import {
+  loadAsset,joinAsset,prepareTints,dispose,tint,tintCharacter,setEye,
+  SKIN_PRESETS,BASE_SKIN,normalizeHairTip,normalizeSkinSelection,restoreSkinSave,prepareSkin,setSkinColor,
+  rigOf,canvasImage,image,replaceMap,exportCharacter as exportRig
+} from './customizer-core.js';
+import {loadHeadgearFit,applyHeadgearFit,mountLibraryHeadgear,hasAlternateHeadgear,standardHeadgearPlacement,alternateHeadgearStyle,headgearPlacementMatrix,applyHeadgearPlacement,createHeadgearAdjustment} from './customizer-spl3-headgear.js';
+import {defaultAdjustment,hairVisibility,hideEarsIndex,hideHairIndex,readHeadgearAdjustment,saveHeadgearAdjustment} from './customizer-headgear-adjustment.js';
+export {previewPoses,loadPreviewPose,setPreviewPose} from './customizer-spl3-poses.js';
+import libraryHeadgear from './customizer-spl3-extra-headgear.js';
+import {headgearInkMasks,headgearComplementMaterials} from './customizer-spl3-headgear-ink.js';
 export {dispose,tint,tintCharacter,setEye,SKIN_PRESETS,setSkinColor,restoreSkinSave};
 
 export const DEFAULTS=Object.freeze({species:'squid',gender:'female',hair:'spl3:Har_SQD001',brow:1,outfit:'spl3:Clt_TES000',bottom:'spl3:Btm_000',headgear:'spl3:none:headgear',headgearStyle:0,shoes:'spl3:Shs_SDL000',eye:0,color:'#ff5d1c',hairTipColor:'',...DEFAULT_HAIR_GRADIENT,skinColor:BASE_SKIN,skinPreset:null});
@@ -107,7 +108,6 @@ export function wearFlags(catalog,state) {
   return {...flags, integratedHeadgear,
     alternateHeadgear:!integratedHeadgear&&hasAlternateHeadgear(variant(selectedHeadgear(catalog,state),state))};
 }
-function rigOf(scene){let found;scene.traverse(o=>{if(o.userData.canonicalRig)found=o;});if(!found)throw Error('角色骨骼缺失');return found;}
 async function load(entry){
   if(!entry||entry.game!=='spl3'||!entry.id.startsWith('spl3:'))throw Error('服装与角色必须来自喷3');
   const asset=await loadAsset(entry);
@@ -115,9 +115,6 @@ async function load(entry){
   return asset;
 }
 function variant(entry,s){if(!entry||entry.empty)return null;const asset=entry.variants?.[s.gender];if(!asset)throw Error('缺少对应性别的模型');return asset;}
-function canvasImage(image,w=image.width,h=image.height){const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(image,0,0,w,h);return {canvas,ctx,pixels:ctx.getImageData(0,0,w,h)};}
-async function image(url){const im=new Image();im.src=url;await im.decode();return im;}
-function replaceMap(material,canvas){const previous=material.map;if(!previous)throw Error('角色贴图缺失');const map=previous.clone();map.source=new THREE.Source(canvas);map.needsUpdate=true;material.map=map;previous.dispose();material.needsUpdate=true;}
 async function maskBody(mesh,urls){
   const base=canvasImage(mesh.material.map.image);
   const masks=await Promise.all(urls.filter(Boolean).map(image));
@@ -237,10 +234,5 @@ export async function assemble(catalog,input){
 }
 export async function exportCharacter(model,pose=null){
   if(model.game!=='spl3')throw Error('只能导出喷3角色');
-  const scene=clone(model.character),materials=new Map();
-  const animations=exportPoseAnimations(model,scene,pose);
-  scene.traverse(o=>{o.userData={};if(o.material){const copy=m=>{if(!materials.has(m)){const n=m.clone();n.userData={};materials.set(m,n);}return materials.get(m);};o.material=Array.isArray(o.material)?o.material.map(copy):copy(o.material);}});
-  scene.userData={game:'Splatoon 3',customization:{...model.state}};
-  try{return await new GLTFExporter().parseAsync(scene,{binary:true,onlyVisible:true,maxTextureSize:4096,animations});}
-  finally{for(const m of materials.values())m.dispose();scene.traverse(o=>o.skeleton?.dispose());}
+  return exportRig(model,pose,'Splatoon 3');
 }

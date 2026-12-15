@@ -172,7 +172,6 @@
 }
 .sb-fields {min-width:0;padding:11px 0 5px;display:grid;gap:10px;overflow:visible;}
 .sb-fields:empty {display:none;}
-.sb-canvas-modes {justify-self:start;min-width:min(176px,100%);}
 .sb-picker-tools {display:grid;grid-template-columns:minmax(102px,.75fr) minmax(0,1fr);gap:6px;align-items:start;}
 .sb-picker-tools label>span {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;}
 .sb :is(.sb-picker-tools,#inspector) input[type=search] {margin:0;}
@@ -198,7 +197,6 @@
 .sb-slider output {text-align:right;font-variant-numeric:tabular-nums;color:var(--sb-muted);}
 .sb-fields label.sb-toggle {display:flex;gap:8px;align-items:center;min-height:30px;}
 .sb-fields input[type=checkbox] {margin-inline-start:0;width:16px;height:16px;}
-.sb-fields .sb-grid2 {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;}
 .sb-disclosure {border-top:1px solid var(--sb-edge);}
 .sb-disclosure>summary {
   display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:42px;list-style:none;
@@ -215,8 +213,7 @@
 .sb-fields .sb-row button[aria-pressed=true] {
   color:var(--sb-accent-type);box-shadow:inset 0 0 0 1px var(--sb-accent);background:var(--site-accent-surface);
 }
-.sb-help,.sb-attribution {margin:0;color:var(--sb-muted);font-size:.77rem;}
-.sb-attribution a {text-decoration:underline;text-underline-offset:2px;}
+.sb-help {margin:0;color:var(--sb-muted);font-size:.77rem;}
 .sb-library-list {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(125px,100%),1fr));gap:8px;}
 .sb-fields .sb-library-list {grid-template-columns:repeat(auto-fill,minmax(min(76px,100%),1fr));}
 .sb button.sb-choice {
@@ -323,7 +320,7 @@
   }
   .sb-sheet-handle span {width:27px;height:4px;border-radius:99px;background:#ffffff60;pointer-events:none;}
   .sb-stage:is(.sb-immersive,:fullscreen) #sheet-handle {visibility:hidden;}
-  .sb .sb-canvas-modes button,.sb .sb-disclosure>summary,.sb-dialog .sb-disclosure>summary {min-height:44px;}
+  .sb .sb-disclosure>summary,.sb-dialog .sb-disclosure>summary {min-height:44px;}
   .sb-inspector {padding:0 0 8px;}
   .sb-tabs {margin-top:2px;}
   .sb-fields {padding-top:9px;}

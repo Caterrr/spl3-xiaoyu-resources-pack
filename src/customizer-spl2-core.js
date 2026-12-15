@@ -1,16 +1,16 @@
 import * as THREE from './vendor/three/build/three.module.min.js';
-import {arrangeMesh} from './hair-arrange-mesh.js?v=b398f52e6362';
+import {arrangeMesh} from './hair-arrange-mesh.js';
 import {clone} from './vendor/three/examples/jsm/utils/SkeletonUtils.js';
 import {GLTFLoader} from './vendor/three/examples/jsm/loaders/GLTFLoader.js';
 import {GLTFExporter} from './vendor/three/examples/jsm/exporters/GLTFExporter.js';
 import {loadModelFile} from './model-transport.mjs';
 import {BASE_SKIN, SKIN_PRESETS, dispose, tintCharacter, normalizeHairTip,
-  normalizeSkinSelection, restoreSkinSave} from './customizer-core.js?v=b32f6b3159ae';
-import {DEFAULT_HAIR_GRADIENT, hairGradientMaps, normalizeHairGradient} from './hair-gradient.js?v=5f4c9ea7ffc2';
+  normalizeSkinSelection, restoreSkinSave} from './customizer-core.js';
+import {DEFAULT_HAIR_GRADIENT, hairGradientMaps, normalizeHairGradient} from './hair-gradient.js';
 import {hairVisibility, hideEarsIndex, hideHairIndex, readHeadgearAdjustment,
-  saveHeadgearAdjustment} from './customizer-headgear-adjustment.js?v=9bfcd2e8c46c';
-import {avatarId, buildCatalog, defaults, fitSelections, sections} from './spl2-solo-catalog.mjs?v=c5e5775e1039';
-export {avatarId, supports, headgearAvailable} from './spl2-solo-catalog.mjs?v=c5e5775e1039';
+  saveHeadgearAdjustment} from './customizer-headgear-adjustment.js';
+import {avatarId, buildCatalog, defaults, fitSelections, sections} from './spl2-solo-catalog.mjs';
+export {avatarId, supports, headgearAvailable} from './spl2-solo-catalog.mjs';
 export {SKIN_PRESETS, dispose, tintCharacter, restoreSkinSave};
 
 export const DEFAULTS = Object.freeze({...defaults, ...DEFAULT_HAIR_GRADIENT, skinColor:BASE_SKIN, skinPreset:null});

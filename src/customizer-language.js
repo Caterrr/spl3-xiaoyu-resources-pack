@@ -1,8 +1,8 @@
-import {findOrAddLanguageSwitcher,attachLanguagePicker} from './language-notice.js?v=37ddf299eb55';
-import weaponNamesZh from './weapon-display-names.js?v=64ab2533d74d';
-import {weaponNames, splatoonGear, raidersGear} from './customizer-names-en.js?v=7ea76c11ccc1';
-import japaneseStrings from './customizer-language-ja.js?v=a8c6f9673018';
-import koreanStrings from './customizer-language-ko.js?v=8769709b497e';
+import {findOrAddLanguageSwitcher,attachLanguagePicker} from './language-notice.js';
+import weaponNamesZh from './weapon-display-names.js';
+import {weaponNames, splatoonGear, raidersGear} from './customizer-names-en.js';
+import japaneseStrings from './customizer-language-ja.js';
+import koreanStrings from './customizer-language-ko.js';
 
 const strings = Object.fromEntries(`
 奇迹鱿鱿|Inkling Customizer

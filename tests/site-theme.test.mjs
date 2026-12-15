@@ -5,7 +5,7 @@ import {createHash} from 'node:crypto';
 import {cpSync,mkdtempSync,readdirSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {themeAssetVersions} from '../scripts/theme-assets.mjs';
+import {versionAssets} from '../scripts/version-assets.mjs';
 import {installSceneNavigation} from '../scripts/scene-navigation.mjs';
 
 const src = new URL('../src/',import.meta.url);
@@ -86,17 +86,25 @@ test('built pages and nested imports get content hashes including after a render
   const file = name => join(dir,name);
   const load = name => readFileSync(file(name),'utf8');
   const hash = name => createHash('sha256').update(load(name)).digest('hex').slice(0,12);
-  for (const folder of folders) {
+  // Exercise the real page graph without copying model binaries.
+  cpSync(new URL('catalog/',src),file('catalog'),{recursive:true});
+  for (const folder of [...folders,'assets/','assets/spl2-solo/','rig/','vendor/']) {
     for (const entry of readdirSync(new URL(folder,src),{withFileTypes:true})) {
-      if(entry.isFile() && /\.(css|html|m?js)$/.test(entry.name)){
+      if(entry.isFile() && /\.(css|html|m?js|json|ico|webp|png|blend\.gz)$/.test(entry.name)){
         const name = folder+entry.name;
         cpSync(new URL(name,src),file(name));
       }
     }
   }
-  installSceneNavigation(dir,themeAssetVersions(dir));
+  installSceneNavigation(dir);
+  versionAssets(dir);
   for (const page of ['index.html','shared-look.html','scene-builder.html','customizer.html','studio-preview/index.html']) {
     for(const asset of ['site-theme.js','site-theme.css','account.css']) {
+      assert.ok(load(page).includes(asset+'?v='+hash(asset)),page+' '+asset);
+    }
+  }
+  for (const page of ['index.html','library.html','scene-builder.html','customizer.html','studio-preview/customizer.html']) {
+    for (const asset of ['site-navigation.css','site-navigation.js']) {
       assert.ok(load(page).includes(asset+'?v='+hash(asset)),page+' '+asset);
     }
   }
@@ -106,9 +114,9 @@ test('built pages and nested imports get content hashes including after a render
   const render = 'scene-builder/render.mjs';
   const before = hash(entry);
   writeFileSync(file(render),load(render)+'\n// new renderer\n');
-  const rewrite = themeAssetVersions(dir);
+  versionAssets(dir);
   assert.notEqual(hash(entry),before);
   assert.ok(load(entry).includes('render.mjs?v='+hash(render)));
   assert.ok(load('scene-builder/weapons.mjs').includes('render.mjs?v='+hash(render)));
-  assert.ok(rewrite(load('scene-builder.html'),file('scene-builder.html')).includes(entry+'?v='+hash(entry)));
+  assert.ok(load('scene-builder.html').includes(entry+'?v='+hash(entry)));
 });

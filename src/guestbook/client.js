@@ -1,4 +1,4 @@
-import {accountHeaders} from '../account.js?v=1e2a4621f8bd';
+import {accountHeaders} from '../account.js';
 
 const base=new URL(document.querySelector('meta[name=guestbook-api]').content,document.baseURI);
 const memory=new Map();

@@ -1,12 +1,12 @@
-import {loadingFailure} from '../loading-failure.js?v=69a02a24ac31';
-import {boardIcon as icon} from './icons.js?v=e235c2fe9312';
+import {guestToken} from './client.js';
+import {loadingFailure} from '../loading-failure.js';
+import {boardIcon as icon} from './icons.js';
 export function mountBoard(root, {api,avatarURL,store,profile=()=>null,refresh=true}) {
   const $ = selector => root.querySelector(selector);
   const form=$('.gb-compose'), name=form.elements.nickname, body=form.elements.message;
   const picker=$('.gb-invite'), edit=$('.gb-avatar-edit'), avatarImg=edit.querySelector('img');
   const status=$('.gb-feedback'), feed=$('.gb-stream'), listStatus=$('.gb-list-feedback'), sentinel=$('.gb-page-sentinel');
   const replyBar=$('.gb-replying'), studio=$('.gb-studio-link'), send=$('.gb-send');
-  const random=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('');
   const read=(key,fallback)=>{try { return JSON.parse(store.getItem(key)) ?? fallback; } catch {return fallback;}};
   const write=(key,item)=>{try { store.setItem(key,JSON.stringify(item)); } catch {}};
   let drafts=read('ink-board-drafts',{}), target=read('ink-board-target',null);
@@ -336,7 +336,7 @@ export function mountBoard(root, {api,avatarURL,store,profile=()=>null,refresh=t
     }
     const key=activeKey(),dest=target, draft=drafts[key]||{};
     const signature=JSON.stringify([author,text,photoFingerprint(avatar),dest?.id||null]);
-    const ticket=signature===draft.signature?draft.ticket:random();
+    const ticket=signature===draft.signature?draft.ticket:guestToken();
     drafts[key]={body:body.value,ticket,signature};write('ink-board-drafts',drafts);
     busy=true;++syncVersion;send.disabled=true;status.textContent='正在发送…';
     let sent=false;

@@ -1,11 +1,11 @@
-import {savedLooks,changeLook,syncLooks,syncHint,session} from './account.js?v=94b36b1379d6';
-import {saveLookState} from './look-state.js?v=d30f5b4b3924';
-import {openLookShare} from './look-share-ui.js?v=d4b775c105b3';
-import {createLookPreview} from './look-preview.js?v=9a20cd827d1a';
+import {savedLooks,changeLook,syncLooks,syncHint,session} from './account.js';
+import {saveLookState} from './look-state.js';
+import {openLookShare} from './look-share-ui.js';
+import {createLookPreview} from './look-preview.js';
 
 
-import {existingLook,sameLook,saveNewLook,readLookInput,editorURL} from './look-library.js?v=841b55fc6313';
-import {loadProfile} from './look-profiles.js?v=d95058a3d445';
+import {existingLook,sameLook,saveNewLook,readLookInput,editorURL} from './look-library.js';
+import {loadProfile} from './look-profiles.js';
 
 const games={spl2:'喷2',spl3:'喷3',raiders:'涂击队'};
 

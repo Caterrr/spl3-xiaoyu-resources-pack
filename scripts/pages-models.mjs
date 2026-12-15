@@ -26,7 +26,7 @@ export function publishSpl2Catalogs(dist, source, repository, revision, sparse=f
     throw new Error('Missing Pages source revision');
   const base = new URL('https://raw.githubusercontent.com/'+repository+'/'+revision+'/src/');
   const page = join(dist,'library.html');
-  let html = readFileSync(page,'utf8');
+  const html = readFileSync(page,'utf8');
   const dir = join(dist,'catalog/spl2');
   const manifests = new Set();
   const secondaryPosters = new Set();
@@ -80,12 +80,8 @@ export function publishSpl2Catalogs(dist, source, repository, revision, sparse=f
     }
     const json = JSON.stringify(catalog);
     writeFileSync(path,json);
-    const key = 'catalog/spl2/'+file+'?v=';
-    if (!html.includes(key)) throw new Error('Missing library entry for '+file);
-    const token = html.split(key)[1].match(/^[0-9a-f]+/)[0];
-    html = html.replaceAll(key+token,key+sha(json).slice(0,12));
+    if (!html.includes('catalog/spl2/'+file+'"')) throw new Error('Missing library entry for '+file);
   }
-  writeFileSync(page,html);
   for (const path of manifests) unlinkSync(path);
   for (const path of secondaryPosters) {
     unlinkSync(path);

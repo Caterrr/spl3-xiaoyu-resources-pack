@@ -1,4 +1,4 @@
-import {unpackBlend, prepareInk, inkSurfaces} from './model.mjs?v=4b4def273953';
+import {unpackBlend, prepareInk, inkSurfaces} from './model.mjs';
 
 // The character editor interpolates between black and white bakes in linear RGB.
 // Keep glTF row order so these canvases can be used directly in previews and exports.

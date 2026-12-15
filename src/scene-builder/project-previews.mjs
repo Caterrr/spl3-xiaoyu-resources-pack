@@ -1,4 +1,4 @@
-import {binary,normalizeProject} from './project.mjs?v=afe21ba5ecda';
+import {binary,normalizeProject} from './project.mjs';
 
 // Keep generated images out of the project JSON, undo history and localStorage.
 // Array keys cannot collide with the string IDs used for photos or imported GLBs.

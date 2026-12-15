@@ -1,4 +1,4 @@
-import {poseThumbnail} from './pose-thumbnails.js?v=11877890c988';
+import {poseThumbnail} from './pose-thumbnails.js';
 
 const favorites = ['rest', 'stand', 'crouch', 'Emote_WaveHands_EdWait', 'Emote_BlowKiss_EdWait',
   'Emote_SittingCrossedLegs_EdWait', 'Wait_Plaza_LeanWall00', 'win15'];

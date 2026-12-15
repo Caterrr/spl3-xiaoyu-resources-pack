@@ -1,13 +1,13 @@
-import {syncLooks} from './account.js?v=94b36b1379d6';
-import {decodeSharedLook,stageSharedLook} from './look-share-data.js?v=68987e24012e';
-import {loadProfile} from './look-profiles.js?v=d95058a3d445';
-import {createLookPreview} from './look-preview.js?v=9a20cd827d1a';
-import {existingLook,saveNewLook,editorURL} from './look-library.js?v=841b55fc6313';
+import {syncLooks} from './account.js';
+import {decodeSharedLook,stageSharedLook} from './look-share-data.js';
+import {loadProfile} from './look-profiles.js';
+import {createLookPreview} from './look-preview.js';
+import {existingLook,saveNewLook,editorURL} from './look-library.js';
 
-import {tokenForLookCode} from './look-code.js?v=be0723a616f2';
-import {openLookShare} from './look-share-ui.js?v=d4b775c105b3';
+import {tokenForLookCode} from './look-code.js';
+import {openLookShare} from './look-share-ui.js';
 
-import {styleFromCode} from './look-card-styles.js?v=a247a080cf26';
+import {styleFromCode} from './look-card-styles.js';
 
 const stage = document.querySelector('.looks-stage');
 const status = document.querySelector('.shared-look-status');

@@ -1,4 +1,4 @@
-import {session,photoURL,authenticate,validateCredentials,logout,refreshProfile,syncLooks} from './account.js?v=94b36b1379d6';
+import {session,photoURL,authenticate,validateCredentials,logout,refreshProfile,syncLooks} from './account.js';
 const header=document.querySelector('.social-links,.studio-bar')||document.querySelector('header');
 const trigger=document.createElement('button'),icon=document.createElement('img');
 trigger.type='button';trigger.className='ink-user-button';trigger.setAttribute('aria-haspopup','dialog');
@@ -88,7 +88,7 @@ async function drawLooks(){
   if(!dialog.open||activeTab!==1||!session())return;
   try{
     if(!lookView){
-      const {mountAccountLooks}=await import('./account-looks.js?v=70e70e2d2545');
+      const {mountAccountLooks}=await import('./account-looks.js');
       if(!dialog.open||activeTab!==1||!session())return;
       lookView??=mountAccountLooks($('#ink-panel-looks'));
     }
@@ -214,7 +214,7 @@ async function signIn(name,password,createAccount){
   await authenticate(name,password,createAccount);
   if(canUseSavedPasswords()){
     try{
-      navigator.credentials.store(new PasswordCredential({id:name,password})).catch(()=>{});
+      navigator.credentials.store(new window.PasswordCredential({id:name,password})).catch(()=>{});
     }catch{}
   }
 }

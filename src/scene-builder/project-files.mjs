@@ -1,5 +1,5 @@
-import {binary,copy,limits,normalizeProject,uuid} from './project.mjs?v=afe21ba5ecda';
-import {pack,unpack} from './project-zip.mjs?v=bfd02dd33edd';
+import {binary,copy,limits,normalizeProject,uuid} from './project.mjs';
+import {pack,unpack} from './project-zip.mjs';
 
 const MB=1024*1024,configLimit=2*MB,glbLimit=98*MB,photoLimit=24*MB;
 const extensions={jpeg:'jpg',png:'png',webp:'webp',gif:'gif',bmp:'bmp',avif:'avif',heic:'heic',heif:'heif'};

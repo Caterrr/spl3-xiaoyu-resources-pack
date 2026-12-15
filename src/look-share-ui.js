@@ -1,7 +1,7 @@
-import {sharedLookURL,cardLinkWithQR,qrLookURL} from './look-share-data.js?v=68987e24012e';
-import {lookCode} from './look-code.js?v=be0723a616f2';
+import {sharedLookURL,cardLinkWithQR,qrLookURL} from './look-share-data.js';
+import {lookCode} from './look-code.js';
 
-import {cardStyles} from './look-card-styles.js?v=a247a080cf26';
+import {cardStyles} from './look-card-styles.js';
 
 let shareDialog;
 const preference='ink-share-card-show-qr';
@@ -166,7 +166,7 @@ export async function openLookShare(look,image,{initialQR,initialStyle,onTry,onI
     loading=true;syncSave();copy.disabled=true;
     status.textContent='正在生成分享卡…';
     try {
-      const [{createShareCard},portrait]=await Promise.all([import('./look-share-card.js?v=c1ed4cb8a807'),portraitTask??=Promise.resolve().then(image).catch(error=>{portraitTask=null;throw error;})]);
+      const [{createShareCard},portrait]=await Promise.all([import('./look-share-card.js'),portraitTask??=Promise.resolve().then(image).catch(error=>{portraitTask=null;throw error;})]);
       if(!active())return;
       const next=await createShareCard({image:portrait,url:links().qr,style:picker.value,species:look.state.species});
       if(!active())return;

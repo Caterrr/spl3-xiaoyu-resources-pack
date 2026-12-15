@@ -1,28 +1,14 @@
-import {createWeaponMount} from '../pose-weapons.js?v=7566a7205f7c';
+import {createWeaponMount} from '../pose-weapons.js';
 import * as THREE from '../vendor/three/build/three.module.min.js';
 import {OrbitControls} from '../vendor/three/examples/jsm/controls/OrbitControls.js';
 import {GLTFLoader} from '../vendor/three/examples/jsm/loaders/GLTFLoader.js';
 import {loadModelFile} from '../model-files.js';
-import {dispose} from '../customizer-core.js?v=b32f6b3159ae';
-import {profiles} from './customizer-profiles.js?v=dfbfa9f005d8';
+import {dispose} from '../customizer-core.js';
+import {loadProfile} from '../look-profiles.js';
 
-const sources = new Map();
 export async function characterSource(game) {
-  if (!sources.has(game)) {
-    const profile = profiles[game];
-    if (!profile) throw Error('未知角色来源');
-    sources.set(game, Promise.all([
-      import(profile.core),
-      fetch(profile.catalog).then(response => {
-        if (!response.ok) throw Error('角色目录加载失败');
-        return response.json();
-      })
-    ]).then(([core, catalog]) => ({core, catalog})).catch(error => {
-      sources.delete(game);
-      throw error;
-    }));
-  }
-  return sources.get(game);
+  if (game!=='spl3' && game!=='raiders') throw Error('未知角色来源');
+  return loadProfile(game,{expand:false});
 }
 
 export function dimensions(settings) {

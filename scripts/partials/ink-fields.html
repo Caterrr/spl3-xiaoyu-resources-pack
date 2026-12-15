@@ -1,0 +1,20 @@
+<fieldset class="color-field"><legend>头发颜色</legend><div class="swatches" id="hair-swatches" role="group" aria-label="头发预设颜色"></div><div class="color-inputs"><input id="hair-color" type="color" value="#ff5d1c" aria-label="选择头发颜色"><label for="hair-hex" class="hex-label">HEX</label><input id="hair-hex" type="text" value="#ff5d1c" maxlength="7" spellcheck="false" aria-label="头发十六进制颜色值"></div>
+<div id="hair-gradient" class="hair-gradient" hidden>
+  <label class="hair-gradient-toggle"><span>发色渐变</span><input type="checkbox" role="switch" aria-controls="hair-tip hair-gradient-ranges"></label>
+  <fieldset id="hair-tip" hidden>
+    <legend>发尾颜色</legend>
+    <div class="color-inputs">
+      <input id="hair-tip-color" type="color" value="#7459ff" aria-label="发尾颜色">
+      <label for="hair-tip-hex" class="hex-label">HEX</label>
+      <input id="hair-tip-hex" type="text" value="#7459ff" maxlength="7" spellcheck="false" aria-label="发尾十六进制颜色值">
+    </div>
+  </fieldset>
+  <div id="hair-gradient-ranges" class="hair-gradient-ranges" hidden>
+    <label for="hair-gradient-start">渐变起点</label>
+    <input id="hair-gradient-start" type="range" min="0" max="100" step="1"><span aria-hidden="true"></span>
+    <label for="hair-gradient-length">过渡长度</label>
+    <input id="hair-gradient-length" type="range" min="0" max="100" step="1"><span aria-hidden="true"></span>
+  </div>
+</div>
+</fieldset>
+<fieldset class="color-field"><legend>眼睛颜色</legend><div class="swatches" id="eye-swatches" role="group" aria-label="选择眼睛颜色"></div></fieldset>

@@ -1,4 +1,4 @@
-import {impactScales, shrinkFace, scatterSquares} from './credit-scatter.js?v=127cd67a3468';
+import {impactScales, shrinkFace, scatterSquares} from './credit-scatter.js';
 
 const dialog = document.querySelector('#credit-dialog');
 const creditKey = 'ink-credit-acknowledged.v2.' + (dialog.dataset.creditScope || 'solo');

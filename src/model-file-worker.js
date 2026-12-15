@@ -1,4 +1,4 @@
-import {loadModelFile} from './model-transport.mjs?v=bdee3beb9438';
+import {loadModelFile} from './model-transport.mjs';
 const jobs=new Map();
 self.onmessage=async ({data})=>{
  const {id,type}=data;

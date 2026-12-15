@@ -1,10 +1,10 @@
-import {loadingFailure} from './loading-failure.js?v=69a02a24ac31';
-const socialDialog=document.querySelector('#social-dialog');
+import {loadingFailure} from './loading-failure.js';
+export const socialDialog=document.querySelector('#social-dialog');
 let socialTrigger;
 for(const button of document.querySelectorAll('.social-links [data-platform]')){
   button.addEventListener('click',event=>{
     const profile=button instanceof HTMLAnchorElement ? button : null;
-    if(profile && (matchMedia('(pointer:coarse)').matches || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey))return;
+    if(profile && (profile.hasAttribute('data-direct-link') || matchMedia('(pointer:coarse)').matches || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey))return;
     if(profile)event.preventDefault();
     socialTrigger=button.closest('.contact-menu')?.querySelector('.contact-menu-trigger')??button;
     const heading=document.querySelector('#social-title');

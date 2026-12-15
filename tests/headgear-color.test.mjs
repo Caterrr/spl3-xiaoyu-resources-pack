@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import headgear from '../src/customizer-spl3-extra-headgear.js';
 import {registerHooks} from 'node:module';
 import {Group, Mesh, MeshBasicMaterial, Texture} from '../src/vendor/three/build/three.module.min.js';
 import {headgearComplementMaterials, headgearInkMasks} from '../src/customizer-spl3-headgear-ink.js';
@@ -89,4 +90,22 @@ test('ordinary prepareTints callers keep the existing player-color path', async 
   const tints = await prepareTints(root);
   tintCharacter(tints, {color:'#3587ed'});
   assert.deepEqual([...frame.map.image.rgba], [53,135,237,255, ...black.slice(4)]);
+});
+
+test('shared headgear keeps independent mounts and distinct fits keep both original assets',()=>{
+  for(const item of headgear){
+    const {female,male}=item.variants;
+    assert.notEqual(female.headMount,male.headMount);
+    for(const shape of [female,male]){
+      assert.equal(shape.headMount.length,16);
+      assert.ok(shape.headMount.every(Number.isFinite));
+      assert.equal(shape.id,'spl3:'+shape.source);
+      assert.ok(shape.url.endsWith('/'+shape.sha256+'.glb.gz'));
+    }
+    assert.equal(item.poster,male.poster);
+  }
+  const pair=headgear.find(item=>item.id==='spl3:Hed_EYE016').variants;
+  assert.equal(pair.female.source,'Hed_EYE016_F');
+  assert.equal(pair.male.source,'Hed_EYE016_M');
+  assert.notEqual(pair.female.sha256,pair.male.sha256);
 });

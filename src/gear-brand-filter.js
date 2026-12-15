@@ -1,5 +1,5 @@
-import {createCatalogFilter} from './catalog-filter.js?v=02862b94c2a1';
-import {gearBrand, gearBrandLabels} from './gear-brand-data.js?v=fd14d2cbe278';
+import {createCatalogFilter} from './catalog-filter.js';
+import {gearBrand, gearBrandLabels} from './gear-brand-data.js';
 
 export function createGearBrandFilter(onChange) {
   return createCatalogFilter({

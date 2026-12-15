@@ -1,6 +1,6 @@
-import {session} from './account.js?v=94b36b1379d6';
-import {api,avatarURL,guestToken,store} from './guestbook/client.js?v=5c1b74234c81';
-import {boardIcon} from './guestbook/icons.js?v=e235c2fe9312';
+import {session} from './account.js';
+import {api,avatarURL,guestToken,store} from './guestbook/client.js';
+import {boardIcon} from './guestbook/icons.js';
 
 const language = () => document.documentElement.lang.split('-')[0];
 const labels = {
@@ -101,7 +101,7 @@ function mountDay(day, translations) {
   bodyField.append(body);
   form.append(nameField, bodyField, send);
   discussion.append(replies, more, form);
-  article.append(byline('小鱼','./assets/changelog-author.png?v=d4a602875fb4',day,day), list, actions, status, discussion);
+  article.append(byline('小鱼','./assets/changelog-author.png',day,day), list, actions, status, discussion);
   stream.append(article);
 
   let topic, next, pending, loading = false, submitting = false;

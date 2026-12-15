@@ -1,17 +1,17 @@
-import {projectText as pt} from './project-text.mjs?v=b3ee18f3a1d7';
-import {assets,checkGLB,checkPhoto,commitProject,configuration,localProject,openProjectFile,packageProject} from './project-files.mjs?v=e9b8dd8dd251';
-import {readSceneHandoff,clearSceneHandoff} from './handoff.mjs?v=8ee8cd6216a7';
-import {loadProfile} from '../look-profiles.js?v=d95058a3d445';
-import {savedLooks, syncLooks, changeLook as changeSavedLook} from '../account.js?v=94b36b1379d6';
-import {readLookInput,saveNewLook} from '../look-library.js?v=841b55fc6313';
-import {createProjectPreviews} from './project-previews.mjs?v=ddbde173e0b3';
-import {createScenePreviews} from './look-previews.mjs?v=4746ead8ab7a';
+import {projectText as pt} from './project-text.mjs';
+import {assets,checkGLB,checkPhoto,commitProject,configuration,localProject,openProjectFile,packageProject} from './project-files.mjs';
+import {readSceneHandoff,clearSceneHandoff} from './handoff.mjs';
+import {loadProfile} from '../look-profiles.js';
+import {savedLooks, syncLooks, changeLook as changeSavedLook} from '../account.js';
+import {readLookInput,saveNewLook} from '../look-library.js';
+import {createProjectPreviews} from './project-previews.mjs';
+import {createScenePreviews} from './look-previews.mjs';
 import {poseThumbnail} from '../pose-thumbnails.js';
-import {listWeapons,compatibleWeapon} from './weapons.mjs?v=1da44d3b1bc7';
+import {listWeapons,compatibleWeapon} from './weapons.mjs';
 import {saveModelFile,loadModelFile} from '../model-files.js';
-import {listedModel} from '../catalog-visibility.mjs?v=5912c729e099';
-import {makeStage,listModels,resource,drawBackground,lockStrings} from './render.mjs?v=a9614407ce30';
-import {actor,project,readProjects,saveProjects,normalizeProject,uuid,copy,transform,outputSize,limits,lights,sizes,games,sections,binary,clamp,initialCamera} from './project.mjs?v=afe21ba5ecda';
+import {listedModel} from '../catalog-visibility.mjs';
+import {makeStage,listModels,resource,drawBackground,lockStrings} from './render.mjs';
+import {actor,project,readProjects,saveProjects,normalizeProject,uuid,copy,transform,outputSize,limits,lights,games,sections,binary,clamp,initialCamera} from './project.mjs';
 
 const $=id=>document.getElementById(id), panel=$('inspector'), dlg=$('scene-dialog'), body=$('dialog-body');
 const nameOfLook=()=>selected()?.name??'搭配';
@@ -795,7 +795,7 @@ async function characterExport(format){
  if(a.kind==='prop'){if(format==='vrm')throw Error('资源库模型只支持原版 GLB 和 Blender 下载');const blob=await loadModelFile(e.item,format==='blend'?'blend':'glb');saveModelFile(blob,safeName(a.name)+'.'+format);return;}
  if(a.kind==='import'){if(format!=='glb')throw Error('导入物件只能下载原始 GLB');const b=await binary(a.assetId);if(!b)throw Error('没有找到本地模型');saveModelFile(b,safeName(a.name)+'.glb');return;}
  const model=e.made,core=e.profile.core;let buffer;
- if(format==='vrm'){const {exportVRM}=await import('../customizer-vrm.js?v=85bbf9637980');buffer=await exportVRM(model,a.name);}
+ if(format==='vrm'){const {exportVRM}=await import('../customizer-vrm.js');buffer=await exportVRM(model,a.name);}
  else {
   buffer=await core.exportCharacter(model,e.pose);
   if(format==='blend'){const {blenderCharacter}=await import('../customizer-blend.js');buffer=await blenderCharacter(buffer);}

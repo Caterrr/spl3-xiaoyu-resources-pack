@@ -1,5 +1,5 @@
-import {DEFAULT_HAIR_GRADIENT} from './hair-gradient.js?v=5f4c9ea7ffc2';
-import {compatibleWeapon} from './pose-weapons.js?v=7566a7205f7c';
+import {DEFAULT_HAIR_GRADIENT} from './hair-gradient.js';
+import {compatibleWeapon} from './pose-weapons.js';
 
 export function lookAction(state, poses) {
   const pose = poses.some(entry => entry.id === state.pose) ? state.pose : 'rest';

@@ -1,13 +1,13 @@
-import {hairVisibility,hideEarsIndex,hideHairIndex,readHeadgearAdjustment,saveHeadgearAdjustment} from './customizer-headgear-adjustment.js?v=9bfcd2e8c46c';
-import {DEFAULT_HAIR_GRADIENT, hairGradientMaps, hairGradientWeights, normalizeHairGradient} from './hair-gradient.js?v=5f4c9ea7ffc2';
+import {hairVisibility,hideEarsIndex,hideHairIndex,readHeadgearAdjustment,saveHeadgearAdjustment} from './customizer-headgear-adjustment.js';
+import {DEFAULT_HAIR_GRADIENT, hairGradientMaps, hairGradientWeights, normalizeHairGradient} from './hair-gradient.js';
 import * as THREE from './vendor/three/build/three.module.min.js';
 import {GLTFLoader} from './vendor/three/examples/jsm/loaders/GLTFLoader.js';
 import {GLTFExporter} from './vendor/three/examples/jsm/exporters/GLTFExporter.js';
 import {clone} from './vendor/three/examples/jsm/utils/SkeletonUtils.js';
-import {exportPoseAnimations} from './customizer-spl3-poses.js?v=6289de83490a';
-export {previewPoses,loadPreviewPose,setPreviewPose} from './customizer-spl3-poses.js?v=6289de83490a';
+import {exportPoseAnimations} from './customizer-spl3-poses.js';
+export {previewPoses,loadPreviewPose,setPreviewPose} from './customizer-spl3-poses.js';
 
-import {skinFrames, skinMasks, scatteringRate} from './customizer-skin-data.js?v=2db9b079d4eb';
+import {skinFrames, skinMasks, scatteringRate} from './customizer-skin-data.js';
 
 export const BASE_SKIN = '#e3a686';
 const baseChannels = [227, 166, 134];
@@ -169,7 +169,7 @@ export async function assetBytes(entry) {
 
 export async function loadAsset(entry){return new GLTFLoader().parseAsync(await assetBytes(entry),'');}
 
-function rigOf(scene){let found;scene.traverse(o=>{if(o.userData.canonicalRig)found=o;});if(!found)throw Error('角色骨骼缺失');return found;}
+export function rigOf(scene){let found;scene.traverse(o=>{if(o.userData.canonicalRig)found=o;});if(!found)throw Error('角色骨骼缺失');return found;}
 function allBones(root){const result=new Map();function visit(node){for(const child of node.children)if(child.isBone){result.set(child.name,child);visit(child);}}visit(root);return result;}
 export function joinAsset(character,asset,rig) {
   character.add(asset);
@@ -204,9 +204,9 @@ export function dispose(root){
   for(const g of geometries)g.dispose();for(const s of skeletons)s.dispose();
 }
 
-function canvasImage(image,w=image.width,h=image.height){const c=document.createElement('canvas');c.width=w;c.height=h;const ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(image,0,0,w,h);return {canvas:c,ctx,pixels:ctx.getImageData(0,0,w,h)};}
-async function image(url){const im=new Image();im.src=url;await im.decode();return im;}
-function replaceMap(material,canvas){const previous=material.map;const map=previous.clone();map.source=new THREE.Source(canvas);map.needsUpdate=true;material.map=map;previous.dispose();material.needsUpdate=true;}
+export function canvasImage(image,w=image.width,h=image.height){const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(image,0,0,w,h);return {canvas,ctx,pixels:ctx.getImageData(0,0,w,h)};}
+export async function image(url){const im=new Image();im.src=url;await im.decode();return im;}
+export function replaceMap(material,canvas){const previous=material.map;if(!previous)throw Error('角色贴图缺失');const map=previous.clone();map.source=new THREE.Source(canvas);map.needsUpdate=true;material.map=map;previous.dispose();material.needsUpdate=true;}
 
 function toLinear(value){const c=value/255;return c<=.04045?c/12.92:((c+.055)/1.055)**2.4;}
 const linear=Float32Array.from({length:256},(_,i)=>toLinear(i));
@@ -338,14 +338,28 @@ export async function assemble(catalog,state){
   }catch(e){dispose(character);if(!wear.scene.parent)dispose(wear.scene);if(!brow.scene.parent)dispose(brow.scene);if(hair&&!hair.scene.parent)dispose(hair.scene);throw e;}
 }
 export function setEye(model,index){const {canvas,ctx}=model.eyeCanvas;ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(model.eyeImages[index],0,0,canvas.width,canvas.height);model.eyeMaterial.map.needsUpdate=true;model.state.eye=index;}
-export async function exportCharacter(model,pose=null){
-  const scene=clone(model.character),materials=new Map();
-  const animations=exportPoseAnimations(model,scene,pose);
-  scene.traverse(o=>{
-    o.userData={};
-    if(o.material){const copy=m=>{if(!materials.has(m)){const n=m.clone();n.userData={};materials.set(m,n);}return materials.get(m);};o.material=Array.isArray(o.material)?o.material.map(copy):copy(o.material);}
-  });
-  scene.userData={game:'Splatoon Raiders',customization:{...model.state}};
-  try{return await new GLTFExporter().parseAsync(scene,{binary:true,onlyVisible:true,maxTextureSize:4096,animations});}
-  finally{for(const m of materials.values())m.dispose();scene.traverse(o=>o.skeleton?.dispose());}
+
+// Splatoon 3 and Raiders use the same skeleton and material export path.
+export async function exportCharacter(model,pose=null,game='Splatoon Raiders'){
+  const scene=clone(model.character), materials=new Map();
+  function copy(material){
+    if(!materials.has(material)){
+      const next=material.clone();
+      next.userData={};
+      materials.set(material,next);
+    }
+    return materials.get(material);
+  }
+  try{
+    const animations=exportPoseAnimations(model,scene,pose);
+    scene.traverse(node=>{
+      node.userData={};
+      if(node.material)node.material=Array.isArray(node.material)?node.material.map(copy):copy(node.material);
+    });
+    scene.userData={game,customization:{...model.state}};
+    return await new GLTFExporter().parseAsync(scene,{binary:true,onlyVisible:true,maxTextureSize:4096,animations});
+  }finally{
+    for(const material of materials.values())material.dispose();
+    scene.traverse(node=>node.skeleton?.dispose());
+  }
 }

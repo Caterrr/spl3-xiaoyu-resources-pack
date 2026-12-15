@@ -1,4 +1,4 @@
-import {unpackBlend,prepareInk,inkSurfaces,colorBlend,colorGlb} from './model.mjs?v=4b4def273953';
+import {unpackBlend,prepareInk,inkSurfaces,colorBlend,colorGlb} from './model.mjs';
 
 let native,scene,profile;
 self.onmessage=async ({data})=>{

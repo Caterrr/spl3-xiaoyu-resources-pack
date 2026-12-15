@@ -12,10 +12,6 @@
 .about-answer-inner{min-height:0}
 .about-answer p{margin:0;font-size:17px;line-height:1.9;color:#bcbcbc;opacity:0;transform:translate(14px,5px);filter:blur(2px);transition:opacity 300ms ease,transform 550ms var(--ease),filter 400ms ease}
 .about-answer p+p{margin-top:4px;transition-delay:50ms}
-.about-points{margin:0;padding-left:24px;list-style-position:outside;color:#bcbcbc;font-size:16px;line-height:1.25}
-.about-points li{padding-left:8px;opacity:0;transform:translate(14px,5px);filter:blur(2px);transition:opacity 300ms ease,transform 550ms var(--ease),filter 400ms ease;transition-delay:calc(65ms + var(--point-order)*60ms)}
-.about-points li::marker{content:counter(list-item) "  ";color:var(--site-accent-text,var(--accent));font-size:14px}
-.about-section[data-open=true] .about-points li{opacity:1;transform:translate(0,0);filter:blur(0)}
 .about-section[data-open=true]{z-index:1}
 .about-section[data-open=true]::before{opacity:1}
 .about-section[data-open=true]::after{transform:scaleX(1)}
@@ -36,20 +32,23 @@
 @media(max-width:800px){
  .about-page{padding-top:24px!important;padding-bottom:50px!important}
  .about-page h1{margin-bottom:30px;letter-spacing:-.02em}
- .about-section{display:block;min-height:0;padding-block:14px}
  .about-section::before{inset:0 -10px}
- .about-section h2{font-size:24px}
- .about-trigger{gap:18px;padding-block:10px}
- .about-answer{position:static;transform:none;display:grid;grid-template-rows:0fr;transition:grid-template-rows 550ms var(--ease),opacity 300ms ease,visibility 0s 550ms}
+}
+.about-label,.about-answer p{overflow-wrap:anywhere}
+@media(max-width:1080px){
+ .about-section{display:block;min-height:0;padding-block:14px}
+ .about-section h2{font-size:clamp(23px,3vw,27px)}
+ .about-trigger{gap:18px;min-height:48px;padding-block:10px}
+ .about-answer,.about-section--long .about-answer{position:static;transform:none;display:grid;grid-template-rows:0fr;transition:grid-template-rows 550ms var(--ease),opacity 300ms ease,visibility 0s 550ms}
  .about-answer-inner{overflow:hidden}
  .about-answer p{font-size:16px;line-height:1.85;padding-left:38px}
  .about-answer p:first-child{padding-top:8px}
  .about-answer p:last-child{padding-bottom:12px}
- .about-points{margin:8px 0 12px 38px;padding-left:20px;font-size:16px;line-height:1.85}
- .about-section[data-open=true] .about-answer{grid-template-rows:1fr}
+ .about-section[data-open=true] .about-answer{grid-template-rows:1fr;transition-delay:0s}
 }
 @media(prefers-reduced-motion:reduce){
  .about-page h1,.about-section{animation:none}
- .about-section::before,.about-section::after,.about-number,.about-label,.about-answer,.about-answer p,.about-points li{transition:none}
- .about-answer p,.about-points li{filter:none}
+ .about-section::before,.about-section::after,.about-number,.about-label,.about-answer,.about-answer p{transition:none}
+ .about-answer,.about-section--long .about-answer{transition:none}
+ .about-answer p{filter:none}
 }

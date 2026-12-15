@@ -1,4 +1,4 @@
-import inkMasks from './customizer-spl3-headgear-ink-data.js?v=d59b3bb07878';
+import inkMasks from './customizer-spl3-headgear-ink-data.js';
 
 // Sea-Me-Nots use the player's hue complement on the frame, not the dark lenses.
 export function headgearComplementMaterials(scene, entry) {

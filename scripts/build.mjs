@@ -1,4 +1,4 @@
-import {themeAssetVersions} from './theme-assets.mjs';
+import {versionAssets} from './version-assets.mjs';
 import {queueMapImages} from './map-preview.mjs';
 import {installSceneNavigation} from './scene-navigation.mjs';
 import {applyGearMaterials} from './gear-materials.mjs';
@@ -11,7 +11,7 @@ const themeTests=spawnSync(process.execPath,['--test',root+'tests/site-theme.tes
 if(themeTests.status!==0)throw themeTests.error||Error('Site theme checks failed');
 
 // Stop deployment if a primary browser entry cannot even be parsed.
-for(const path of ['src/site-theme.js','src/credit-scatter.js','src/account-ui.js','src/scene-builder/render.mjs','src/app.js','src/customizer.js','src/studio-preview/customizer.js','src/customizer-language.js','src/language-notice.js','src/scene-builder/studio.mjs']){
+for(const path of ['src/site-theme.js','src/credit-scatter.js','src/account-ui.js','src/scene-builder/render.mjs','src/app.js','src/customizer.js','src/character-editor.js','src/studio-preview/customizer.js','src/customizer-language.js','src/language-notice.js','src/scene-builder/studio.mjs']){
  const result=spawnSync(process.execPath,['--input-type=module','--check'],{input:readFileSync(root+path),encoding:'utf8'});
  if(result.error||result.status!==0)throw Error('Invalid browser module: '+path+'\n'+(result.stderr||result.error||''));
 }
@@ -29,7 +29,7 @@ const viewerPath = root + 'dist/vendor/model-viewer.min.js';
 writeFileSync(viewerPath, queueMapImages(readFileSync(viewerPath, 'utf8')));
 applyGearMaterials(new URL('../dist/', import.meta.url));
 
-installSceneNavigation(root+'dist',themeAssetVersions(root+'dist'));
+installSceneNavigation(root+'dist');
 
 // Keep local previews self-contained. The public build uses the same revision
 // of the repository for large Splatoon 2 downloads and WebGL payloads.
@@ -39,3 +39,5 @@ if (publicPages) {
   const {publishSpl2Catalogs} = await import('./pages-models.mjs');
   publishSpl2Catalogs(root+'dist',root+'src', process.env.GITHUB_REPOSITORY, process.env.GITHUB_SHA, process.env.SPL2_SPARSE === 'true');
 }
+
+versionAssets(root+'dist');

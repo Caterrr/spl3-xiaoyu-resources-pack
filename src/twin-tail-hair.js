@@ -1,5 +1,5 @@
-import {arrangeMesh} from './hair-arrange-mesh.js?v=b398f52e6362';
-import {gearStyles, profiles} from './twin-tail-presets.js?v=3e3a28eb774b';
+import {arrangeMesh} from './hair-arrange-mesh.js';
+import {gearStyles, profiles} from './twin-tail-presets.js';
 
 export function arrangeTwinTails(hair, source, headgear, alternate) {
   if (source !== 'Har_SQD004_F' && source !== 'Har_SQD004_M') return;

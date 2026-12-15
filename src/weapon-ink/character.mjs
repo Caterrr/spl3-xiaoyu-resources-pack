@@ -1,9 +1,9 @@
 import {CanvasTexture, Source, SRGBColorSpace} from 'three';
-import {loadModelFile} from '../model-files.js?v=a8179dcb47a1';
+import {loadModelFile} from '../model-files.js';
 
 let profiles;
 function getProfiles() {
-  if (!profiles) profiles = fetch(new URL('./materials.json?v=e67a294bc2df', import.meta.url)).then(response => {
+  if (!profiles) profiles = fetch(new URL('./materials.json', import.meta.url)).then(response => {
     if (!response.ok) throw Error('武器墨水遮罩目录加载失败');
     return response.json();
   }).catch(error => { profiles = undefined; throw error; });
@@ -16,7 +16,7 @@ export async function loadWeaponSurfaces(item, glb, signal) {
   if (!profile || profile.glb !== item.glbSha256 || profile.blend !== item.blendSha256) return [];
   const blend = await loadModelFile(item, 'blend', {signal});
   signal.throwIfAborted();
-  const worker = new Worker(new URL('./character-worker.mjs?v=4b4def273953', import.meta.url), {type:'module'});
+  const worker = new Worker(new URL('./character-worker.mjs', import.meta.url), {type:'module'});
   let cancel;
   try {
     return await new Promise((resolve, reject) => {

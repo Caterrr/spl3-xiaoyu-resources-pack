@@ -1,3 +1,4 @@
+import {includeParts} from '../scripts/scene-navigation.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -17,7 +18,7 @@ const key='spl2:Hed_EYE000|0';
 const pair=key+'|0,0,0,0,0,0,100,1,1';
 
 test('solo switch links to each game and honors an explicit game over the remembered choice',()=>{
- const html=read('customizer.html');
+ const html=includeParts(read('customizer.html'));
  assert.deepEqual([...html.matchAll(/data-solo-edition="([^"]+)"/g)].map(m=>m[1]),['spl2','spl3','raiders']);
  assert.doesNotMatch(html,/id="(?:outfit|wear)-search"/);
  assert.match(html,/id="wear-categories"/);

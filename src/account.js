@@ -1,4 +1,4 @@
-import {loadingFailure} from './loading-failure.js?v=69a02a24ac31';
+import {loadingFailure} from './loading-failure.js';
 const base=new URL(document.querySelector('meta[name="guestbook-api"]')?.content||
   'https://spl3-xiaoyu-guestbook.pages.dev/api/guestbook/',document.baseURI);
 const sessionKey='ink-account-session-v1';

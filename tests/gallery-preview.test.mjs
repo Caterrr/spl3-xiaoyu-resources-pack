@@ -31,7 +31,7 @@ function gallery({hasWebGL=true}={}){
   fileModule:Promise.resolve({loadModelFile:async (_item,format)=>{calls.transfers.push(format);return new Blob(['asset']);},saveModelFile(){}}),
   fetch:async()=>({ok:true,json:async()=>({items:[]})})
  });
- vm.runInContext(source.replace(/^import .* from .*;$/gm,'').replace("import('./model-files.js?v=a8179dcb47a1')",'fileModule').replace("import('./vendor/model-viewer.min.js')",'runtimeModule()'),context);
+ vm.runInContext(source.replace(/^import .* from .*;$/gm,'').replace("import('./model-files.js')",'fileModule').replace("import('./vendor/model-viewer.min.js')",'runtimeModule()'),context);
  return {calls,events,get:key=>document.querySelector(key),select:()=>{context.item=item;return vm.runInContext('activeGroup=item; selectModelVariant();',context);},setWebGL:v=>{hasWebGL=v;}};
 }
 

@@ -1,17 +1,17 @@
-import weaponDisplayNames from './weapon-display-names.js?v=64ab2533d74d';
-import {makeCatalogSearch,matchesCatalog} from './catalog-search.js?v=361a76f9323f';
-import {frameWeaponPoster} from './weapon-poster.js?v=4a9077c8a383';
-import {bindCatalogLabel,catalogEnglish,interfaceText} from './customizer-language.js?v=de5ecbdddc3f';
-import {createCatalogFilter} from './catalog-filter.js?v=02862b94c2a1';
-import {weaponType, weaponTypeIcon, weaponTypeLabels} from './weapon-types.js?v=2f7a149f7c5d';
-import {createGearBrandFilter} from './gear-brand-filter.js?v=4c004d38e6db';
-import {loadingFailure} from './loading-failure.js?v=69a02a24ac31';
-import {listedModel} from './catalog-visibility.mjs?v=5912c729e099';
+import weaponDisplayNames from './weapon-display-names.js';
+import {makeCatalogSearch,matchesCatalog} from './catalog-search.js';
+import {frameWeaponPoster} from './weapon-poster.js';
+import {bindCatalogLabel,catalogEnglish,interfaceText} from './customizer-language.js';
+import {createCatalogFilter} from './catalog-filter.js';
+import {weaponType, weaponTypeIcon, weaponTypeLabels} from './weapon-types.js';
+import {createGearBrandFilter} from './gear-brand-filter.js';
+import {loadingFailure} from './loading-failure.js';
+import {listedModel,groupModels} from './catalog-visibility.mjs';
 import {siteModelUrls} from './site-model-urls.mjs';
 const resourceBase=document.querySelector('meta[name=resource-base]')?.content||'';
 const resourceUrl=path=>new URL(path,resourceBase||location.href).href;
 const game=window.libraryGame;
-const links=[...document.querySelectorAll('.navigation a[data-section]')].filter(link=>link.dataset.game===game.key && link.dataset.section!=='customizer');
+const links=[...document.querySelectorAll('.navigation a[data-section]')].filter(link=>link.dataset.game===game.key);
 const content=document.querySelector('#content');
 // Keep legacy source IDs resolvable while presenting complete items in the gallery.
 function completeGallery(rows,section,isSpl2){
@@ -21,23 +21,7 @@ function completeGallery(rows,section,isSpl2){
    if(row[format]?.startsWith('./verified-downloads/'))row[format]=new URL(row[format],document.baseURI).href;
   }
  }
- const listed=[], grouped=new Map();
- for(const item of complete){
-  const key=item.assemblyGroup;
-  if(!key){listed.push(item);continue;}
-  if(!grouped.has(key)){
-   const group={...item,name:key,mapVariants:[],mapDefaultVariantId:item.id,variants:[]};
-   grouped.set(key,group);
-   listed.push(group);
-  }
-  const group=grouped.get(key);
-  // An equipment entry can also contain its own pickup form.
-  const forms=item.mapVariants||[{label:item.assemblyForm,item}];
-  for(const form of forms){
-   group.mapVariants.push(form);
-   group.variants.push(form.item);
-  }
- }
+ const listed=groupModels(complete);
  if(!isSpl2||!['clothes','headgear','shoes'].includes(section))return listed;
  const bySource=new Map(listed.map(x=>[x.source,x])),seen=new Set(),groups=[];
  for(const x of listed){
@@ -56,7 +40,7 @@ function completeGallery(rows,section,isSpl2){
 const catalogs=new Map();
 let renderVersion=0;
 let pageObserver;
-const fileRuntime=import('./model-files.js?v=a8179dcb47a1');
+const fileRuntime=import('./model-files.js');
 const modelDownloads=new Map();
 const modelDialog=document.querySelector('#model-dialog');
 const modelStage=document.querySelector('#model-stage');
@@ -158,7 +142,7 @@ async function loadModel(item){
   // Load the matching shader code alongside the GLB, before revealing its first frame.
   const eyes=item.eyeProfile==='spl2-eye-highlight-v1';
   const raster=item.rasterProfile==='spl2-additive-lens'||item.rasterProfile==='spl2-depth';
-  const materials=eyes?import('./npc-eyes.mjs'):raster?import('./layout-materials.mjs?v=48171f4ec783'):null;
+  const materials=eyes?import('./npc-eyes.mjs'):raster?import('./layout-materials.mjs'):null;
   const [effects,,blob]=await Promise.all([materials,runtime(),fileRuntime.then(({loadModelFile})=>loadModelFile(item,'glb',{signal,onProgress:fraction=>{
    if(version!==modelVersion)return;
    const progress=Math.round(fraction*70);if(progress===lastProgress)return;lastProgress=progress;modelProgress.style.setProperty('--progress',progress/100);modelProgress.setAttribute('aria-valuenow',String(progress));modelStatus.textContent='加载模型 '+progress+'%';
@@ -237,7 +221,7 @@ async function loadModel(item){
    }
    if(!pickerStarted && ['sub-special','weapons'].includes(section)){
     pickerStarted=true;
-    import('./weapon-ink/picker.mjs?v=523edcf83779').then(({enableInk})=>enableInk({
+    import('./weapon-ink/picker.mjs').then(({enableInk})=>enableInk({
      item,signal,original:blob,size,
      links:{blend:document.querySelector('#download-blend'),glb:document.querySelector('#download-glb')},
      loadBlend:()=>fileRuntime.then(({loadModelFile})=>loadModelFile(item,'blend',{signal})),
@@ -338,7 +322,7 @@ async function renderSection(){
   const searchable=game.key==='spl2'||searchableSections.has(section);
   if(!catalogs.has(section)){
    const early=window.libraryCatalogRequest;
-   const data=early?.game===game.key&&early.section===section?await early.promise:await fetch(window.libraryCatalogUrls?.[game.key+':'+section]||'./catalog/'+game.key+'/'+section+'.json?v=production-20261103').then(response=>{if(!response.ok)throw Error(response.status);return response.json();});
+   const data=early?.game===game.key&&early.section===section?await early.promise:await fetch(window.libraryCatalogUrls[game.key+':'+section]).then(response=>{if(!response.ok)throw Error(response.status);return response.json();});
    catalogs.set(section,{...data,items:completeGallery(data.items,section,game.key==='spl2')});
   }
   if(version!==renderVersion)return;

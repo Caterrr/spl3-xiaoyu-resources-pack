@@ -3,131 +3,59 @@
 <head>
 <meta charset="utf-8">
 <meta name="resource-base" content="https://ink-armory-aisaka-1010.cater-dcy.chatgpt.site/">
-<script>(()=>{const urls={"spl2:scenes":"./catalog/spl2/scenes.json?v=a31db0078ba7","spl2:enemies":"./catalog/spl2/enemies.json?v=1522f6e9e676","spl2:accessories":"./catalog/spl2/accessories.json?v=763067ea6303","spl2:shoes":"./catalog/spl2/shoes.json?v=7f5703f1911f","spl2:clothes":"./catalog/spl2/clothes.json?v=c17d7dd08d19","spl2:headgear":"./catalog/spl2/headgear.json?v=1d638e8258df","spl2:props":"./catalog/spl2/props.json?v=3b349ad6b8ee","spl2:sub-special":"./catalog/spl2/sub-special.json?v=ae5d2f593b74","spl2:maps":"./catalog/spl2/maps.json?v=6895fce9f265","spl2:weapons":"./catalog/spl2/weapons.json?v=38426c8ecd17","spl2:characters":"./catalog/spl2/characters.json?v=27148cf1d2ce","phantom:characters":"./catalog/phantom/characters.json?v=7095e0d23e42","phantom:decor":"./catalog/phantom/decor.json?v=e4a18d202aa1","phantom:maps":"./catalog/phantom/maps.json?v=3c78d08e4257","phantom:props":"./catalog/phantom/props.json?v=5a6422fdec4b","phantom:scenes":"./catalog/phantom/scenes.json?v=1bd0885b7c54","phantom:skills":"./catalog/phantom/skills.json?v=cbea5533f5c7","phantom:weapons":"./catalog/phantom/weapons.json?v=74f2d728a2ba","raiders:characters":"./catalog/raiders/characters.json?v=ac205a8eda9d","raiders:decor":"./catalog/raiders/decor.json?v=c90c2b75fba4","raiders:maps":"./catalog/raiders/maps.json?v=46f583e8dc1a","raiders:props":"./catalog/raiders/props.json?v=ef3504678f78","raiders:scenes":"./catalog/raiders/scenes.json?v=566279ce972b","raiders:skills":"./catalog/raiders/skills.json?v=983039ba3461","raiders:weapons":"./catalog/raiders/weapons.json?v=2232857ad914","spl3:characters":"./catalog/spl3/characters.json?v=5f284df4536b","spl3:decor":"./catalog/spl3/decor.json?v=b129206adcf1","spl3:maps":"./catalog/spl3/maps.json?v=161765895ef8","spl3:props":"./catalog/spl3/props.json?v=58dfee9d855b","spl3:scenes":"./catalog/spl3/scenes.json?v=96b5f48abffb","spl3:sub-special":"./catalog/spl3/sub-special.json?v=f49b44b07bc2","raiders:clothing":"./catalog/raiders/clothing.json?v=697b389498dd","spl3:headgear":"./catalog/spl3/headgear.json?v=8420b8001d58","spl3:clothes":"./catalog/spl3/clothes.json?v=9705ec1c2ce7","spl3:shoes":"./catalog/spl3/shoes.json?v=ae3267cbac21","spl3:weapons":"./catalog/spl3/weapons.json?v=52cc737913b5"},posters={"phantom:characters":["https://ink-armory-aisaka-1010.cater-dcy.chatgpt.site/library/v2/c3/c374842826c4acff6ae3e91667ae4a464147931b640fef5130a2199dce6bf0c1.webp","https://ink-armory-aisaka-1010.cater-dcy.chatgpt.site/library/v2/07/078a9752c311b24263f9a8c5c80eed750717d4eeee0ee8ab4062226e5e238402.webp"],"phantom:decor":["https://ink-armory-aisaka-1010.cater-dcy.chatgpt.site/library/v2/4a/4a4f58d59148118fa5543da48066a957a0d770b8da005ef7d0d885c1aea98952.webp","https://ink-armory-aisaka-1010.cater-dcy.chatgpt.site/library/v2/76/7652671cf1ec5f2145e96a99431bd0cfed5c8430bdb59c1b2cdcce8b4cf9d9a2.webp"],"phantom:maps":["https://ink-armory-aisaka-1010.cater-dcy.chatgpt.site/library/v2/17/17b4d857a0ee76ed3c78443979ef3cdefbca236dc79a166a9869b9c277abd7ea.webp","https://ink-armory-aisaka-1010.cater-dcy.chatgpt.site/library/v2/91/91088bff18de31dd05beea39ffbf0c72a925cb2b274bfab1f1ae4afa02220747.webp"],"phantom:props":["https://ink-armory-aisaka-1010.cater-dcy.chatgpt.site/library/v2/0a/0a2ac7a8f1a2a042ae1f47d54df6d687a7a818fa88915e3e98f6d136d82570aa.webp","https://ink-armory-aisaka-1010.cater-dcy.chatgpt.site/library/v2/31/31ccf3474265237eb297b4930a133f7f12f3cd7bd32aa29270e9a1adab53313b.webp"],"phantom:scenes":["https://ink-armory-aisaka-1010.cater-dcy.chatgpt.site/library/v2/a5/a5ff531e1f9373298f21df670233768a947bf02d075a3913c84c6c1ea4686abb.webp","https://ink-armory-aisaka-1010.cater-dcy.chatgpt.site/library/v2/94/94d3ecc3121f3826407e1e43c079d8df0da6341b7bb91b76f7f79a13a7aeccd4.webp"],"phantom:skills":["https://ink-armory-aisaka-1010.cater-dcy.chatgpt.site/library/v2/93/938b9591719ebb316c2033427af49761dd1926b806ef25a83e16e7506f692b2a.webp","https://ink-armory-aisaka-1010.cater-dcy.chatgpt.site/library/v2/88/8866ca824da9dd74649eff5f4aa6e031898572861f5c9b27814662ad352ffd74.webp"],"phantom:weapons":["https://ink-armory-aisaka-1010.cater-dcy.chatgpt.site/library/v2/f0/f09d09d59859d132da706803a66b21a06d474991e1efaeee556f1d2bc09468aa.webp","https://ink-armory-aisaka-1010.cater-dcy.chatgpt.site/library/v2/cb/cb66e08a7eac9e94ded44944c095f47896f89f689238ef5b264b6f9bb8e83aef.webp"],"raiders:characters":["https://ink-armory-aisaka-1010.cater-dcy.chatgpt.site/library/v2/53/534a85c657a07b2da26c5c5a31d54076203309d319fb1b22df478685e65cf4b7.webp","https://ink-armory-aisaka-1010.cater-dcy.chatgpt.site/library/v2/4e/4ef48f262535943568e7f8cb4724e6b954a0818bf767d3a69f3cc19bf09476e9.webp"],"raiders:decor":["https://ink-armory-aisaka-1010.cater-dcy.chatgpt.site/library/v2/e7/e71b44cb7cd2ce402da7cd2cfe125e3c845c16185387fb464d819d6cc95eb358.webp","https://ink-armory-aisaka-1010.cater-dcy.chatgpt.site/library/v2/34/34d3f7dc4226100fe60b346e15072e55f06e6004a104b1a7570db6dadda6c722.webp"],"raiders:maps":["https://ink-armory-aisaka-1010.cater-dcy.chatgpt.site/library/v2/ad/ad100559333ed95f30237ccde6373c4334180507f62f4bcbb964fd76b99e832c.webp","https://ink-armory-aisaka-1010.cater-dcy.chatgpt.site/library/v2/69/69a1ebe997b04b68d3b80908274d66b7b70ee9d9bde197a248c2b0ff0b0c5aa7.webp"],"raiders:props":["https://ink-armory-aisaka-1010.cater-dcy.chatgpt.site/library/v2/14/146629e2ede41d542d57da222100bdb86e7ffe4cfc8b62dd6ee7b90fe03232f7.webp","https://ink-armory-aisaka-1010.cater-dcy.chatgpt.site/library/v2/90/90043009c5a0d235545fc8b3eb433a5dd58f6feb478c52074571570ba6bfff78.webp"],"raiders:scenes":["https://ink-armory-aisaka-1010.cater-dcy.chatgpt.site/library/v2/92/9207b6a213331d30f49baf38f7759cc4d8859106c9f85d67789d90baeb0c80af.webp","https://ink-armory-aisaka-1010.cater-dcy.chatgpt.site/library/v2/90/90d6808de086682f6a4de70e6260a40709a73690440537c41baf58d89f62d8df.webp"],"raiders:skills":["https://ink-armory-aisaka-1010.cater-dcy.chatgpt.site/library/v2/22/22110793660bd43fff75c478dede0faa38c382f0ffc6ca81360e5e389bbcb47b.webp","https://ink-armory-aisaka-1010.cater-dcy.chatgpt.site/library/v2/4f/4f868a7250bce4aefebcd150832a10056b6937249a8ef5b9a93e48e8d2dbc3dd.webp"],"raiders:weapons":["https://ink-armory-aisaka-1010.cater-dcy.chatgpt.site/library/v2/3b/3b94bab97a7ddcca962fd65b7b31e2e2cb47bd6e82025f41f801f586a210c5e0.webp","https://ink-armory-aisaka-1010.cater-dcy.chatgpt.site/library/v2/8f/8ffa6b37dafaa1db86ded95ef991ff97c4e747731affd781d658bccfb4f7c8e3.webp"],"spl3:characters":["https://caterrr.github.io/spl3-xiaoyu-resources-pack/thumbnails/06-Enm_CoopSalmonBomb-164b33a7-7b5d37fc9127.svg","https://caterrr.github.io/spl3-xiaoyu-resources-pack/character-assemblies/06-assembled-CoopEnemySakelienCupTwins/711c924d3adb4659.svg"],"spl3:decor":["https://caterrr.github.io/spl3-xiaoyu-resources-pack/thumbnails/08-DemoLocator-21e3ce5e-702c02c2e4b6.svg","https://caterrr.github.io/spl3-xiaoyu-resources-pack/thumbnails/08-Emi_Material-64885eba-825e1aab3188.svg"],"spl3:maps":["https://caterrr.github.io/spl3-xiaoyu-resources-pack/thumbnails/maps-Vss_Hiagari04-370dc96e736a.svg","https://caterrr.github.io/spl3-xiaoyu-resources-pack/thumbnails/maps-Vss_Kaisou04-3bb2dc011ea1.svg"],"spl3:props":["https://caterrr.github.io/spl3-xiaoyu-resources-pack/model-assemblies/05-assembled-Lft_MikoshiBody-NpcIdolDanceC/63e4dd32efb07705.svg","https://caterrr.github.io/spl3-xiaoyu-resources-pack/model-assemblies/05-assembled-Lft_MikoshiHead-NpcIdolDanceA/e65c26f7f89350a4.svg"],"spl3:scenes":["https://caterrr.github.io/spl3-xiaoyu-resources-pack/model-assemblies/scenes-assembled-BankaraFest-dumpling-first/e18d6e5ae35980a9.svg","https://caterrr.github.io/spl3-xiaoyu-resources-pack/model-assemblies/scenes-assembled-BankaraFest-dumpling-second/ba30c2ff09eff053.svg"],"spl3:sub-special":["https://caterrr.github.io/spl3-xiaoyu-resources-pack/model-assemblies/03-assembled-BulletSpEnergyStandFridge/d47319656089da3f.svg","https://caterrr.github.io/spl3-xiaoyu-resources-pack/model-assemblies/03-assembled-BulletSpGreatBarrier/304bb1d11a29947d.svg"],"raiders:clothing":["https://ink-armory-aisaka-1010.cater-dcy.chatgpt.site/library/v2/11/114beebce4c0e4222c6d60f4dd06b9e42feb91ae562553cf431da4999bf79ca1.webp","https://ink-armory-aisaka-1010.cater-dcy.chatgpt.site/library/v2/ed/ed5dc9237ccf6d55d1a79c867b0d3a3f43146d58111840a06616590bf04ca5f2.webp"],"spl3:headgear":["https://ink-armory-aisaka-1010.cater-dcy.chatgpt.site/library/v2/8b/8ba15f2eefb1fe1473e257571fd891e15490ba43faab5f641b561cbe7517ada9.webp","https://ink-armory-aisaka-1010.cater-dcy.chatgpt.site/library/v2/06/060923781b0a7631d3d7ffdc088405b1e08572c23d9cc2b7da9fc7301b61630a.webp"],"spl3:clothes":["https://ink-armory-aisaka-1010.cater-dcy.chatgpt.site/library/v2/0f/0f1aadd45c0f8751ba7b78444476cdf73893546acf9f13a7073fd71ed2d1b2bc.webp","https://ink-armory-aisaka-1010.cater-dcy.chatgpt.site/library/v2/fa/fa7822891155000adf55056f5c195ba4f1bef74ffeaffc8fbd47cc25a094f8b7.webp"],"spl3:shoes":["https://ink-armory-aisaka-1010.cater-dcy.chatgpt.site/library/v2/63/63571044b433aae4dc9b593b76f8f00be375f3934815db98a21101795982f470.webp","https://ink-armory-aisaka-1010.cater-dcy.chatgpt.site/library/v2/e7/e78653af2292a721e91ce945efb42223f877fe25965a55b4be94d85d4f0f9eaa.webp"],"spl3:weapons":["https://caterrr.github.io/spl3-xiaoyu-resources-pack/model-assemblies/02-paired-Wmn_Maneuver_Dual_Cstm02/9a7001437d17452a.svg","https://caterrr.github.io/spl3-xiaoyu-resources-pack/model-assemblies/02-paired-Wmn_Maneuver_NormalT_Cstm02/e41aeb72b38594cf.svg"]},params=new URLSearchParams(location.search),game=['spl2','spl3','raiders','phantom'].includes(params.get('game'))?params.get('game'):'spl3';const requested=params.get('section');
-if(game==='spl3'&&(requested==='old'||requested==='new')){
- const url=new URL(location.href);url.searchParams.set('section','weapons');history.replaceState(history.state,'',url);
-}
-const section=urls[game+':'+requested]?requested:'weapons',key=game+':'+section;window.libraryCatalogUrls=urls;const promise=fetch(urls[key]).then(r=>{if(!r.ok)throw Error(r.status);return r.json();});promise.catch(()=>{});window.libraryCatalogRequest={game,section,promise};const base=document.querySelector('meta[name=resource-base]').content;for(const path of posters[key]||[]){const link=document.createElement('link');link.rel='preload';link.as='image';link.href=new URL(path,base).href;link.fetchPriority='high';document.head.append(link);}})();</script>
+<script>
+(() => {
+  const {urls,posters} = /* library catalogs */{};
+  const params = new URLSearchParams(location.search);
+  const key = params.get('game');
+  const game = Object.hasOwn(urls,key+':weapons') ? key : 'spl3';
+  document.documentElement.dataset.game = game;
+  const requested = params.get('section');
+  if (game === 'spl3' && (requested === 'old' || requested === 'new')) {
+    const url = new URL(location.href);
+    url.searchParams.set('section','weapons');
+    history.replaceState(history.state,'',url);
+  }
+  const section = urls[game+':'+requested] ? requested : 'weapons';
+  const catalog = game+':'+section;
+  const promise = fetch(urls[catalog]).then(response => {
+    if (!response.ok) throw Error(response.status);
+    return response.json();
+  });
+  promise.catch(()=>{}); // The gallery handles errors when it takes over the request.
+  window.libraryCatalogUrls = urls;
+  window.libraryCatalogRequest = {game,section,promise};
+  const base = document.querySelector('meta[name=resource-base]').content;
+  for (const path of posters[catalog] || []) {
+    const link = document.createElement('link');
+    link.rel='preload';link.as='image';link.href=new URL(path,base).href;
+    link.fetchPriority='high';
+    document.head.append(link);
+  }
+})();
+</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#000000">
-<script src="./site-theme.js?v=6d6535262071"></script>
-<link rel="stylesheet" href="./site-theme.css?v=ddcef8eee672">
+<!-- include site-theme -->
 
 <link rel="preconnect" href="https://ink-armory-aisaka-1010.cater-dcy.chatgpt.site" crossorigin>
 <title>spl3 xiaoyu resources pack</title>
 <meta name="description" content="斯普拉遁3模型资源库，提供分类预览与 Blender、GLB 下载。">
-<link rel="icon" type="image/x-icon" href="./assets/site-icon.ico?v=de5960eaf394">
-<link rel="icon" type="image/png" sizes="512x512" href="./assets/site-icon.png?v=de5960eaf394">
-<link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png?v=de5960eaf394">
-<link rel="stylesheet" href="./styles.css?v=90d4168c5c24">
-<link rel="stylesheet" href="./catalog-filter.css?v=434b465ec1b1">
+<!-- include page-icons -->
+<link rel="stylesheet" href="./catalog-filter.css">
 
-
-<link rel="stylesheet" href="./entry.css?v=43b3d90e7a23"><link rel="stylesheet" href="./viewer-local.css?v=9b0ddc77e689"><link rel="stylesheet" href="./model-menu.css?v=85e07b3c5acc">
-<link rel="preload" href="./vendor/fonts/Satoshi-400.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="./vendor/fonts/Chrontor-400.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="./typography.css?v=a554d1e98007">
-<link rel="stylesheet" href="./responsive.css?v=b825bf0f03c3">
-<link rel="stylesheet" href="./page-motion.css?v=fade-420">
-<script src="./page-motion.js?v=fade-420" defer></script>
-<link rel="stylesheet" href="./weapon-ink/picker.css?v=a0998b6e71e0">
-<link rel="stylesheet" href="./account.css?v=c55eead6082a">
-<script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.min.js"}}</script>
-<script type="module" src="./account-ui.js?v=73c69eafa2ed"></script>
-<link rel="stylesheet" href="./loading-failure.css?v=888ebf88cde7">
-<link rel="stylesheet" href="./customizer-language.css?v=951a3cfb1189">
-<script type="module" src="./customizer-language.js?v=de5ecbdddc3f"></script>
-<link rel="stylesheet" href="./preview-actions.css?v=a0a48a8f1834">
-<link rel="stylesheet" href="./site-select.css?v=cc289e7de9bf">
-<script type="module" src="./site-select.js?v=c205c49bc05a"></script>
-<link rel="stylesheet" href="./site-buttons.css?v=f94ad7a4e3bb">
-<link rel="stylesheet" href="./library-model-names.css?v=b1a06306dd49">
+<link rel="stylesheet" href="./viewer-local.css"><link rel="stylesheet" href="./model-menu.css">
+<!-- include page-typography -->
+<link rel="stylesheet" href="./weapon-ink/picker.css">
+<!-- include account-head -->
+<link rel="stylesheet" href="./preview-actions.css">
+<!-- include site-controls -->
+<link rel="stylesheet" href="./library-model-names.css">
 </head>
 <body class="library-page">
-<header class="site-header">
-<div class="container header-layout">
-<nav class="category-navigation" aria-label="主要导航">
-<ul class="navigation game-navigation">
-<li><a href="./index.html">首页</a></li>
-<li class="game-menu" data-game="spl3" data-open="false">
-<button class="game-menu-trigger" type="button" aria-expanded="false" aria-controls="game-subnavigation-spl3"><span>喷3</span><span class="game-menu-caret" aria-hidden="true"></span></button>
-<ul class="game-subnavigation" id="game-subnavigation-spl3" aria-label="喷3模型分类">
-<li style="--menu-order:0"><a href="./library.html?game=spl3&amp;section=weapons" data-game="spl3" data-section="weapons">武器</a></li>
-<li style="--menu-order:1"><a href="./library.html?game=spl3&amp;section=sub-special" data-game="spl3" data-section="sub-special">技能</a></li>
-<li style="--menu-order:2"><a href="./library.html?game=spl3&amp;section=maps" data-game="spl3" data-section="maps">地图</a></li>
-<li style="--menu-order:3"><a href="./library.html?game=spl3&amp;section=scenes" data-game="spl3" data-section="scenes">场景</a></li>
-<li style="--menu-order:4"><a href="./library.html?game=spl3&amp;section=props" data-game="spl3" data-section="props">杂物</a></li>
-<li style="--menu-order:5"><a href="./library.html?game=spl3&amp;section=characters" data-game="spl3" data-section="characters">角色</a></li>
-<li class="gear-menu" style="--menu-order:6" data-open="false">
-<button class="gear-menu-trigger" type="button" aria-expanded="false" aria-controls="gear-subnavigation-spl3">服装<span class="gear-menu-caret" aria-hidden="true"></span></button>
-<ul class="gear-subnavigation" id="gear-subnavigation-spl3" aria-label="服装分类" inert>
-<li><a href="./library.html?game=spl3&amp;section=headgear" data-game="spl3" data-section="headgear">发饰</a></li>
-<li><a href="./library.html?game=spl3&amp;section=clothes" data-game="spl3" data-section="clothes">衣服</a></li>
-<li><a href="./library.html?game=spl3&amp;section=shoes" data-game="spl3" data-section="shoes">鞋子</a></li>
-</ul>
-</li>
-<li style="--menu-order:7"><a href="./library.html?game=spl3&amp;section=decor" data-game="spl3" data-section="decor">装饰</a></li>
-<li style="--menu-order:8"><a href="./customizer.html?game=spl3" data-game="spl3" data-section="customizer"><span class="menu-spectrum">奇迹鱿鱿</span></a></li>
-</ul>
-</li>
-<li class="game-menu" data-game="raiders" data-open="false">
-<button class="game-menu-trigger" type="button" aria-expanded="false" aria-controls="game-subnavigation-raiders"><span>涂击队</span><span class="game-menu-caret" aria-hidden="true"></span></button>
-<ul class="game-subnavigation" id="game-subnavigation-raiders" aria-label="涂击队模型分类">
-<li style="--menu-order:0"><a href="./library.html?game=raiders&amp;section=weapons" data-game="raiders" data-section="weapons">武器</a></li>
-<li style="--menu-order:1"><a href="./library.html?game=raiders&amp;section=skills" data-game="raiders" data-section="skills">技能</a></li>
-<li style="--menu-order:2"><a href="./library.html?game=raiders&amp;section=maps" data-game="raiders" data-section="maps">地图</a></li>
-<li style="--menu-order:3"><a href="./library.html?game=raiders&amp;section=scenes" data-game="raiders" data-section="scenes">场景</a></li>
-<li style="--menu-order:4"><a href="./library.html?game=raiders&amp;section=props" data-game="raiders" data-section="props">杂物</a></li>
-<li style="--menu-order:5"><a href="./library.html?game=raiders&amp;section=characters" data-game="raiders" data-section="characters">角色</a></li>
-<li style="--menu-order:6"><a href="./library.html?game=raiders&amp;section=clothing" data-game="raiders" data-section="clothing">服装</a></li>
-<li style="--menu-order:7"><a href="./library.html?game=raiders&amp;section=decor" data-game="raiders" data-section="decor">装饰</a></li>
-<li style="--menu-order:8"><a href="./customizer.html" data-game="raiders" data-section="customizer"><span class="menu-spectrum">奇迹鱿鱿</span></a></li>
-</ul>
-</li>
-<li class="game-menu" data-game="phantom" data-open="false">
-<button class="game-menu-trigger" type="button" aria-expanded="false" aria-controls="game-subnavigation-phantom"><span>秩序</span><span class="game-menu-caret" aria-hidden="true"></span></button>
-<ul class="game-subnavigation" id="game-subnavigation-phantom" aria-label="秩序模型分类">
-<li style="--menu-order:0"><a href="./library.html?game=phantom&amp;section=weapons" data-game="phantom" data-section="weapons">武器</a></li>
-<li style="--menu-order:1"><a href="./library.html?game=phantom&amp;section=skills" data-game="phantom" data-section="skills">技能</a></li>
-<li style="--menu-order:2"><a href="./library.html?game=phantom&amp;section=maps" data-game="phantom" data-section="maps">地图</a></li>
-<li style="--menu-order:3"><a href="./library.html?game=phantom&amp;section=scenes" data-game="phantom" data-section="scenes">场景</a></li>
-<li style="--menu-order:4"><a href="./library.html?game=phantom&amp;section=props" data-game="phantom" data-section="props">杂物</a></li>
-<li style="--menu-order:5"><a href="./library.html?game=phantom&amp;section=characters" data-game="phantom" data-section="characters">角色</a></li>
-<li style="--menu-order:6"><a href="./library.html?game=phantom&amp;section=decor" data-game="phantom" data-section="decor">装饰</a></li>
-</ul>
-</li>
-<li><a class="guestbook-link" href="./guestbook.html">留言板</a></li>
-<li class="game-menu feature-menu" data-open="false">
-<button class="game-menu-trigger" type="button" aria-label="神奇功能" title="神奇功能" aria-expanded="false" aria-controls="feature-subnavigation"><span class="menu-spectrum feature-mark" aria-hidden="true">?</span></button>
-<ul class="game-subnavigation" id="feature-subnavigation" aria-label="神奇功能" inert>
-<li style="--menu-order:0"><a href="./about.html"><span class="menu-spectrum">关于</span></a></li>
-<li style="--menu-order:1"><button type="button" class="theme-menu-option" data-site-theme-open aria-haspopup="dialog"><span class="menu-spectrum">主题颜色</span></button></li>
-<li style="--menu-order:2"><a href="./changelog.html" data-updates-link><span class="menu-spectrum">更新日志</span></a></li>
-<li style="--menu-order:3"><a href="./render-contest.html"><span class="menu-spectrum">小鱼渲染大赛（维护中）</span></a></li>
-</ul>
-</li>
-</ul>
-</nav>
-<nav class="social-links" aria-label="个人链接">
-<div class="game-menu contact-menu" data-open="false">
-<button class="game-menu-trigger contact-menu-trigger" type="button" aria-label="联系" title="联系" aria-expanded="false" aria-controls="contact-subnavigation"><svg class="social-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="m3.6 7.1 8.4 6.15 8.4-6.15"/></svg></button>
-<ul class="game-subnavigation" id="contact-subnavigation" aria-label="联系" inert>
-<li style="--menu-order:0"><button class="contact-option" type="button" data-platform="小红书" data-qr-image="./assets/qr-xiaohongshu.jpg" aria-label="查看小红书二维码" aria-haspopup="dialog" aria-controls="social-dialog" title="小红书"><svg class="social-icon social-icon-xhs" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M22.405 9.879c.002.016.01.02.07.019h.725a.797.797 0 0 0 .78-.972.794.794 0 0 0-.884-.618.795.795 0 0 0-.692.794c0 .101-.002.666.001.777zm-11.509 4.808c-.203.001-1.353.004-1.685.003a2.528 2.528 0 0 1-.766-.126.025.025 0 0 0-.03.014L7.7 16.127a.025.025 0 0 0 .01.032c.111.06.336.124.495.124.66.01 1.32.002 1.981 0 .01 0 .02-.006.023-.015l.712-1.545a.025.025 0 0 0-.024-.036zM.477 9.91c-.071 0-.076.002-.076.01a.834.834 0 0 0-.01.08c-.027.397-.038.495-.234 3.06-.012.24-.034.389-.135.607-.026.057-.033.042.003.112.046.092.681 1.523.787 1.74.008.015.011.02.017.02.008 0 .033-.026.047-.044.147-.187.268-.391.371-.606.306-.635.44-1.325.486-1.706.014-.11.021-.22.03-.33l.204-2.616.022-.293c.003-.029 0-.033-.03-.034zm7.203 3.757a1.427 1.427 0 0 1-.135-.607c-.004-.084-.031-.39-.235-3.06a.443.443 0 0 0-.01-.082c-.004-.011-.052-.008-.076-.008h-1.48c-.03.001-.034.005-.03.034l.021.293c.076.982.153 1.964.233 2.946.05.4.186 1.085.487 1.706.103.215.223.419.37.606.015.018.037.051.048.049.02-.003.742-1.642.804-1.765.036-.07.03-.055.003-.112zm3.861-.913h-.872a.126.126 0 0 1-.116-.178l1.178-2.625a.025.025 0 0 0-.023-.035l-1.318-.003a.148.148 0 0 1-.135-.21l.876-1.954a.025.025 0 0 0-.023-.035h-1.56c-.01 0-.02.006-.024.015l-.926 2.068c-.085.169-.314.634-.399.938a.534.534 0 0 0-.02.191.46.46 0 0 0 .23.378.981.981 0 0 0 .46.119h.59c.041 0-.688 1.482-.834 1.972a.53.53 0 0 0-.023.172.465.465 0 0 0 .23.398c.15.092.342.12.475.12l1.66-.001c.01 0 .02-.006.023-.015l.575-1.28a.025.025 0 0 0-.024-.035zm-6.93-4.937H3.1a.032.032 0 0 0-.034.033c0 1.048-.01 2.795-.01 6.829 0 .288-.269.262-.28.262h-.74c-.04.001-.044.004-.04.047.001.037.465 1.064.555 1.263.01.02.03.033.051.033.157.003.767.009.938-.014.153-.02.3-.06.438-.132.3-.156.49-.419.595-.765.052-.172.075-.353.075-.533.002-2.33 0-4.66-.007-6.991a.032.032 0 0 0-.032-.032zm11.784 6.896c0-.014-.01-.021-.024-.022h-1.465c-.048-.001-.049-.002-.05-.049v-4.66c0-.072-.005-.07.07-.07h.863c.08 0 .075.004.075-.074V8.393c0-.082.006-.076-.08-.076h-3.5c-.064 0-.075-.006-.075.073v1.445c0 .083-.006.077.08.077h.854c.075 0 .07-.004.07.07v4.624c0 .095.008.084-.085.084-.37 0-1.11-.002-1.304 0-.048.001-.06.03-.06.03l-.697 1.519s-.014.025-.008.036c.006.01.013.008.058.008 1.748.003 3.495.002 5.243.002.03-.001.034-.006.035-.033v-1.539zm4.177-3.43c0 .013-.007.023-.02.024-.346.006-.692.004-1.037.004-.014-.002-.022-.01-.022-.024-.005-.434-.007-.869-.01-1.303 0-.072-.006-.071.07-.07l.733-.003c.041 0 .081.002.12.015.093.025.16.107.165.204.006.431.002 1.153.001 1.153zm2.67.244a1.953 1.953 0 0 0-.883-.222h-.18c-.04-.001-.04-.003-.042-.04V10.21c0-.132-.007-.263-.025-.394a1.823 1.823 0 0 0-.153-.53 1.533 1.533 0 0 0-.677-.71 2.167 2.167 0 0 0-1-.258c-.153-.003-.567 0-.72 0-.07 0-.068.004-.068-.065V7.76c0-.031-.01-.041-.046-.039H17.93s-.016 0-.023.007c-.006.006-.008.012-.008.023v.546c-.008.036-.057.015-.082.022h-.95c-.022.002-.028.008-.03.032v1.481c0 .09-.004.082.082.082h.913c.082 0 .072.128.072.128V11.19s.003.117-.06.117h-1.482c-.068 0-.06.082-.06.082v1.445s-.01.068.064.068h1.457c.082 0 .076-.006.076.079v3.225c0 .088-.007.081.082.081h1.43c.09 0 .082.007.082-.08v-3.27c0-.029.006-.035.033-.035l2.323-.003c.098 0 .191.02.28.061a.46.46 0 0 1 .274.407c.008.395.003.79.003 1.185 0 .259-.107.367-.33.367h-1.218c-.023.002-.029.008-.028.033.184.437.374.871.57 1.303a.045.045 0 0 0 .04.026c.17.005.34.002.51.003.15-.002.517.004.666-.01a2.03 2.03 0 0 0 .408-.075c.59-.18.975-.698.976-1.313v-1.981c0-.128-.01-.254-.034-.38 0 .078-.029-.641-.724-.998z"/></svg><span>小红书</span></button></li>
-<li style="--menu-order:1"><button class="contact-option" type="button" data-platform="微信" data-qr-image="./assets/qr-wechat.jpg" aria-label="查看微信二维码" aria-haspopup="dialog" aria-controls="social-dialog" title="微信"><svg class="social-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M8.691 2.188C3.891 2.188 0 5.476 0 9.53c0 2.212 1.17 4.203 3.002 5.55a.59.59 0 0 1 .213.665l-.39 1.48c-.019.07-.048.141-.048.213 0 .163.13.295.29.295a.326.326 0 0 0 .167-.054l1.903-1.114a.864.864 0 0 1 .717-.098 10.16 10.16 0 0 0 2.837.403c.276 0 .543-.027.811-.05-.857-2.578.157-4.972 1.932-6.446 1.703-1.415 3.882-1.98 5.853-1.838-.576-3.583-4.196-6.348-8.596-6.348zM5.785 5.991c.642 0 1.162.529 1.162 1.18a1.17 1.17 0 0 1-1.162 1.178A1.17 1.17 0 0 1 4.623 7.17c0-.651.52-1.18 1.162-1.18zm5.813 0c.642 0 1.162.529 1.162 1.18a1.17 1.17 0 0 1-1.162 1.178 1.17 1.17 0 0 1-1.162-1.178c0-.651.52-1.18 1.162-1.18zm5.34 2.867c-1.797-.052-3.746.512-5.28 1.786-1.72 1.428-2.687 3.72-1.78 6.22.942 2.453 3.666 4.229 6.884 4.229.826 0 1.622-.12 2.361-.336a.722.722 0 0 1 .598.082l1.584.926a.272.272 0 0 0 .14.047c.134 0 .24-.111.24-.247 0-.06-.023-.12-.038-.177l-.327-1.233a.582.582 0 0 1-.023-.156.49.49 0 0 1 .201-.398C23.024 18.48 24 16.82 24 14.98c0-3.21-2.931-5.837-6.656-6.088V8.89c-.135-.01-.27-.027-.407-.03zm-2.53 3.274c.535 0 .969.44.969.982a.976.976 0 0 1-.969.983.976.976 0 0 1-.969-.983c0-.542.434-.982.97-.982zm4.844 0c.535 0 .969.44.969.982a.976.976 0 0 1-.969.983.976.976 0 0 1-.969-.983c0-.542.434-.982.969-.982z"/></svg><span>微信</span></button></li>
-<li style="--menu-order:2"><a class="contact-option" href="https://www.instagram.com/cater_/" target="_blank" rel="noopener noreferrer" data-platform="Instagram" data-qr-image="./assets/qr-instagram.png" aria-label="Instagram · @cater_" title="Instagram · @cater_"><svg class="social-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.1"/><circle cx="17.5" cy="6.5" r="1.15" fill="currentColor" stroke="none"/></svg><span>Instagram</span></a></li>
-<li style="--menu-order:3"><a class="contact-option" href="https://github.com/Caterrr" target="_blank" rel="noopener noreferrer" aria-label="GitHub 个人主页，在新标签页打开" title="GitHub"><svg class="social-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg><span>GitHub</span></a></li>
-</ul>
-</div>
-<button class="language-switch" data-language type="button" aria-label="切换到英文" title="切换到英文"><svg class="social-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9.25"/><path d="M14.5 3.1c-1.1 1.2-.8 2.8.6 3.2 2.5.7 1.2 3.2-.9 3.2-1.4 0-2.2.9-2 2.4.2 2-1.3 2.8-2.8 1.6-1.6-1.3-3.3-.8-3.3 1.3 0 1.5-.9 2.2-2.1 2.3M20.2 16.3c-1.5.2-2.1-.6-3.3-1.2-1.1-.6-2.8 0-2.6 1.3.1 1-.4 1.6-1.2 2.1-.8.5-1.1 1.5-1 2.7"/></svg></button>
-</nav>
-</div>
-</header>
+<!-- site-header -->
 <main id="content" class="container" aria-label="武器"></main>
-<dialog id="social-dialog" aria-labelledby="social-title">
-<div class="social-dialog-heading"><h2 id="social-title"></h2><button id="social-close" type="button" aria-label="关闭二维码窗口" autofocus>×</button></div>
-<a id="social-qr-frame" class="social-qr-frame" target="_blank" rel="noopener noreferrer" hidden><img id="social-qr-image" class="social-qr-image" alt=""></a>
-<p id="social-pending" class="social-pending" role="status">加载中</p>
-</dialog>
+<!-- include social-dialog -->
 <dialog id="model-dialog" aria-labelledby="model-title" data-state="loading">
 <div id="model-stage" class="model-stage"></div>
 <div class="frame-actions" id="model-frame-actions" hidden><button type="button" id="model-reset" class="frame-button" aria-label="重置" title="重置"><span class="frame-reset" aria-hidden="true"></span></button><button type="button" id="model-dice" class="frame-button" aria-label="随机动作" title="随机动作" hidden><span class="frame-dice" aria-hidden="true"></span></button></div>
@@ -147,11 +75,11 @@ const section=urls[game+':'+requested]?requested:'weapons',key=game+':'+section;
 <a id="download-glb" class="format-option" download><span>GLB<small id="download-glb-size"></small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg></a>
 </div></div>
 </dialog>
-<script src="./library-config.js?v=f8d97887cb00" defer></script>
-<script src="./site-events.js?v=e9d7533d2f5a" defer></script>
-<script type="module" src="./app.js?v=ac0b3037ccbc"></script>
-<script type="module" src="./social.js?v=7c1153169a03"></script>
-<script src="./model-menu.js?v=48fe600b73f7" defer></script>
-<script src="./site-analytics.js?v=19d2794a7ecf" defer></script>
+<script src="./library-config.js" defer></script>
+<script src="./site-events.js" defer></script>
+<script type="module" src="./app.js"></script>
+<script type="module" src="./social.js"></script>
+<!-- site-navigation -->
+<script src="./site-analytics.js" defer></script>
 </body>
 </html>

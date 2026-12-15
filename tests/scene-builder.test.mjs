@@ -32,7 +32,7 @@ test('timeline camera and object transforms interpolate without forcing the last
 });
 function navFixture(dir) {
  const source=new URL('../src/',import.meta.url);
- for(const file of ['index.html','scene-builder.html','site-navigation.css','site-navigation.js']){
+ for(const file of ['index.html','scene-builder.html']){
   writeFileSync(join(dir,file),readFileSync(new URL(file,source)));
  }
  const nested=join(dir,'studio-preview');
@@ -47,7 +47,7 @@ test('the same real navigation is applied across main and nested site documents'
   const nested=navFixture(dir);
   installSceneNavigation(dir);installSceneNavigation(dir);
   assert.match(readFileSync(join(nested,'customizer.html'),'utf8'),/href="\.\.\/scene-builder\.html"/);
-  assert.match(readFileSync(join(nested,'customizer.html'),'utf8'),/src="\.\.\/site-navigation\.js\?v=[0-9a-f]{12}"/);
+  assert.match(readFileSync(join(nested,'customizer.html'),'utf8'),/src="\.\.\/site-navigation\.js" defer/);
   for(const f of ['index.html','scene-builder.html']){
    const h=readFileSync(join(dir,f),'utf8').match(/<header class="site-header"[^>]*>[\s\S]*?<\/header>/)[0];
    assert.equal((h.match(/data-scene-builder/g)||[]).length,1);

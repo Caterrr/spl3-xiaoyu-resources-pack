@@ -1,6 +1,6 @@
 import {qrcode} from './vendor/qrcode-generator/qrcode.mjs';
 
-import {loadCardFonts,drawCardLettering} from './look-card-lettering.js?v=20aa5c357c9e';
+import {loadCardFonts,drawCardLettering} from './look-card-lettering.js';
 
 const W = 670, H = 936, exportScale = 3;
 const slope = 32 * Math.PI / 180;

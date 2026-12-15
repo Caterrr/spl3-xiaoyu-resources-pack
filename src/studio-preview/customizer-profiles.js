@@ -1,1 +1,0 @@
-export const profiles={raiders:{catalog:'../catalog/raiders/customizer.json?v=ae8a8b7c47f6',core:'../customizer-core.js?v=b32f6b3159ae'},spl3:{catalog:'../catalog/spl3/customizer.json?v=ae8a8b7c47f6',core:'../customizer-spl3-core.js?v=4e204a9824ef'}};

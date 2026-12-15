@@ -1,9 +1,9 @@
-import {loadingFailure} from './loading-failure.js?v=69a02a24ac31';
-import {lookAction} from './look-state.js?v=d30f5b4b3924';
-import {createWeaponMount} from './pose-weapons.js?v=7566a7205f7c';
+import {loadingFailure} from './loading-failure.js';
+import {lookAction} from './look-state.js';
+import {createWeaponMount} from './pose-weapons.js';
 import * as THREE from './vendor/three/build/three.module.min.js';
 import {OrbitControls} from './vendor/three/examples/jsm/controls/OrbitControls.js';
-import {capturePng} from './customizer-png.js?v=39fec9bfe480';
+import {capturePng} from './customizer-png.js';
 
 export function createLookPreview(stage, assetsFor, {interactive=false}={}){
   const status=stage.querySelector('[role="status"]');

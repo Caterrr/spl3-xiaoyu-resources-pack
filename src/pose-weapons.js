@@ -1,13 +1,13 @@
-import {makeCatalogSearch,matchesCatalog} from './catalog-search.js?v=361a76f9323f';
-import {weaponType, weaponTypeLabels} from './weapon-types.js?v=2f7a149f7c5d';
-import {frameWeaponPoster} from './weapon-poster.js?v=4a9077c8a383';
+import {makeCatalogSearch,matchesCatalog} from './catalog-search.js';
+import {weaponType, weaponTypeLabels} from './weapon-types.js';
+import {frameWeaponPoster} from './weapon-poster.js';
 import {Group} from 'three';
 import {GLTFLoader} from './vendor/three/examples/jsm/loaders/GLTFLoader.js';
-import {loadModelFile} from './model-files.js?v=a8179dcb47a1';
-import {loadWeaponSurfaces, attachWeaponTints} from './weapon-ink/character.mjs?v=4b4def273953';
-import {dispose, tint} from './customizer-core.js?v=b32f6b3159ae';
-import displayNames from './weapon-display-names.js?v=64ab2533d74d';
-import closedBrellas from './closed-brellas.js?v=730c5369eb27';
+import {loadModelFile} from './model-files.js';
+import {loadWeaponSurfaces, attachWeaponTints} from './weapon-ink/character.mjs';
+import {dispose, tint} from './customizer-core.js';
+import displayNames from './weapon-display-names.js';
+import closedBrellas from './closed-brellas.js';
 
 import {siteModelUrls} from './site-model-urls.mjs';
 const classes = {Blst:'Blaster', Brsh:'Brush', Chrg:'Charger', Mnvr:'Maneuver', Rllr:'Roller',

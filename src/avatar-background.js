@@ -1,4 +1,4 @@
-import {setupBackgroundPresets,presetName,presetUrl} from './avatar-background-presets.js?v=e0da31ce3e2f';
+import {setupBackgroundPresets,presetName,presetUrl} from './avatar-background-presets.js';
 import {CanvasTexture, MirroredRepeatWrapping, SRGBColorSpace} from './vendor/three/build/three.module.min.js';
 
 const photoKey = 'ink-avatar-background-photo';
