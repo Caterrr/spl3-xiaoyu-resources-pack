@@ -378,8 +378,7 @@ async function renderSection(){
   },refreshFilter):game.key==='spl3'&&['headgear','clothes','shoes'].includes(section)?createGearBrandFilter(refreshFilter):null;
   if(searchable){
    const label=!searchableSections.has(section)?interfaceText('搜索'):section==='weapons'?interfaceText('搜索武器'):interfaceText('搜索服装');
-   search=makeCatalogSearch({label,placeholder:'',changed:refreshFilter});
-   search.wrapper.addEventListener('click',event=>{if(event.target===search.wrapper)search.wrapper.querySelector('input').focus();});
+   search=makeCatalogSearch({label,changed:refreshFilter});
    const tools=document.createElement('div');tools.className='catalog-tools';
    if(filter)tools.append(filter.select);tools.append(search.wrapper);gallery.before(tools,search.status);
   }else if(filter)gallery.before(filter.select);

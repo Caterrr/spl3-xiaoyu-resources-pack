@@ -1,3 +1,5 @@
+import {makeCatalogSearch} from '../catalog-search.js';
+import {showList,watchEnd} from '../list-pages.js';
 import {siteModelUrls} from '../site-model-urls.mjs';
 import {frameWeaponPoster} from '../weapon-poster.js';
 import {interfaceText, bindCatalogLabel, catalogEnglish} from '../customizer-language.js';
@@ -21,7 +23,7 @@ const entryGame=params.get('game')==='raiders'?'raiders':'spl3';
 const returnPage='./customizer.html?game='+entryGame;
 el('back').href=returnPage;
 let current,stage,photo,photoToken=0,saveTimer,exporting=false,generation=0,initialFrame=false;
-let poseRevision=0,libraryRevision=0,libraryItems=[],limit=36,lostContext=false;
+let poseRevision=0,libraryRevision=0,libraryItems=[],lostContext=false;
 const pending=new Map(),posing=new Map(),failures=new Map();
 const selected=()=>current?.actors.find(entry=>entry.id===current.selected);
 const errorText=e=>e?.message||'操作未完成，请重试。';
@@ -88,7 +90,7 @@ async function loadActor(a){
     if(version===generation && pending.get(a.id)===ticket){
       pending.delete(a.id);loadStatus();
       if(!pending.size && initialFrame){
-        initialFrame=false;stage.fit(current.settings.clock); current.camera=stage.cameraState();changed();
+        initialFrame=false;stage.fit(); current.camera=stage.cameraState();changed();
       }
     }
   }
@@ -111,10 +113,7 @@ function resize(){
   const pw=Math.max(1,Math.round(w*scale)),ph=Math.max(1,Math.round(h*scale));
   const frame=el('frame');
   frame.style.width=pw+'px';frame.style.height=ph+'px';frame.style.marginBottom='35px';
-  el('lock').style.fontSize=Math.min(pw*.05,ph*.06)+'px';
-  const time=el('lock').querySelector('strong');
-  time.style.fontSize=Math.min(pw*.24,ph*.25)+'px';
-  time.style.transform='scaleY('+current.settings.clockHeight/100+')';
+
   stage.resize(pw,ph);previewBackdrop();
 }
 const backdrop=document.createElement('canvas');
@@ -174,12 +173,13 @@ function repaintSettings(){
   const s=current.settings;
   for(const id of ['size','width','height','scale','quality','format','background'])el(id).value=s[id];
   el('custom-size').hidden=s.size!=='custom';
-  el('framing').value=s.framing;el('clock').checked=s.clock;el('clock-row').hidden=el('lock').hidden=!s.clock;el('clock-height').value=s.clockHeight;
+  el('framing').value=s.framing;
   el('first-color').value=s.first;el('second-color').value=s.second;
   el('first-row').hidden=['transparent','photo'].includes(s.background);
   el('second-row').hidden=!['gradient','dots'].includes(s.background);
   el('photo-row').hidden=s.background!=='photo';
   el('format').disabled=s.background==='transparent';
+  if(el('format').disabled)el('format').value='png';
   if(el('format').disabled)el('format').value='png';
   el('light').value=s.lightName;el('light-color').value=s.light.color;
   el('shadow').checked=s.light.shadow;
@@ -291,8 +291,8 @@ el('remove').onclick=()=>{
 };
 function frameScene(mode){
   const a=selected();
-  if(mode==='all'||!a)stage.fit(current.settings.clock);
-  else stage.fit(current.settings.clock,a.id,mode==='portrait'?.33:.62);
+  if(mode==='all'||!a)stage.fit();
+  else stage.fit(a.id,mode==='portrait'?.33:.62);
   current.camera=stage.cameraState();changed();
 }
 el('fit').onclick=()=>{current.settings.framing=el('framing').value='all';frameScene('all');};
@@ -308,20 +308,19 @@ for(const id of ['full','move']){
 for(const btn of document.querySelectorAll('[data-pane]'))btn.onclick=()=>{
   for(const b of document.querySelectorAll('[data-pane]')){const on=b===btn;b.setAttribute('aria-pressed',String(on));el(b.dataset.pane).hidden=!on;}
 };
-for(const key of ['size','width','height','scale','quality','format','background','first-color','second-color','clock','clock-height']){
+for(const key of ['size','width','height','scale','quality','format','background','first-color','second-color']){
   const control=el(key);
   control.addEventListener(control.type==='color'||control.type==='range'?'input':'change',()=>{
-    const setting={'first-color':'first','second-color':'second','clock-height':'clockHeight'}[key]||key;
+    const setting={'first-color':'first','second-color':'second'}[key]||key;
     let value=control.value;
-    if(key==='clock')value=control.checked;
-    if(['width','height','scale','quality','clock-height'].includes(key)){
+    if(['width','height','scale','quality'].includes(key)){
       value=Number(value);
       if(['width','height'].includes(key))value=Math.min(8192,Math.max(64,Math.round(value)||64));
     }
     current.settings[setting]=value;
     if(key==='size')current.settings.turned=false;
     repaintSettings();
-    if(key==='clock' || key==='size')frameScene(el('framing').value);
+    if(key==='size')frameScene(el('framing').value);
     changed();
   });
 }
@@ -419,9 +418,12 @@ function librarySections(){
   el('lib-section').value=el('lib-game').value==='spl2'?'weapons':'props';
 }
 const base=document.querySelector('meta[name=resource-base]').content;
+const search=makeCatalogSearch({label:'搜索模型',immediate:true,changed:drawLibrary});
+search.input.id='search';
+el('results').before(search.wrapper);
 async function library(){
   const ticket=++libraryRevision, game=el('lib-game').value, section=el('lib-section').value;
-  libraryItems=[];el('results').textContent='正在加载…';el('more').hidden=true;
+  libraryItems=[];watchEnd(el('results'));el('results').textContent='正在加载…';
   try{
     const response=await fetch('../catalog/'+game+'/'+section+'.json');
     if(!response.ok)throw Error('目录暂时无法读取');
@@ -429,15 +431,14 @@ async function library(){
     if(ticket!==libraryRevision)return;
     const items=game==='spl2'?(data.items||[]).map(siteModelUrls):(data.items||[]);
     libraryItems=items.flatMap(item=>[item,...(item.mapVariants||[]).map(v=>({...v.item,name:item.name+' · '+v.label}))]).filter(item=>item.glb&&item.glbBytes&&item.glbSha256);
-    limit=36;drawLibrary();
+    drawLibrary();
   }catch(e){if(ticket===libraryRevision)el('results').textContent=loadingFailure('模型列表加载失败。');}
 }
 function drawLibrary(){
-  const root=el('results'), query=el('search').value.trim().toLowerCase();
+  const root=el('results'), query=search.query().toLowerCase();
   const game=el('lib-game').value;
   const list=libraryItems.filter(item=>[item.name,item.id,catalogEnglish(item,game)].some(text=>text?.toLowerCase().includes(query)));
-  root.replaceChildren();
-  for(const item of list.slice(0,limit)){
+  showList(root,list,36,item=>{
     const button=document.createElement('button');
     if(item.poster){
       const img=new Image(60,60);img.alt='';img.loading='lazy';
@@ -447,20 +448,16 @@ function drawLibrary(){
     bindCatalogLabel(button,item,game);
     button.append(document.createTextNode(item.name||item.id));
     button.onclick=safe(()=>add({kind:'prop',name:item.name,game:el('lib-game').value,item,ground:['maps','scenes'].includes(el('lib-section').value)}));
-    root.append(button);
-  }
+    return button;
+  });
   if(!list.length)root.textContent='没有匹配的模型';
-  el('more').hidden=list.length<=limit;
 }
 el('lib-game').onchange=()=>{librarySections();library();};
 el('lib-section').onchange=library;
-el('search').oninput=()=>{limit=36;drawLibrary();};
-el('more').onclick=()=>{limit+=36;drawLibrary();};
 el('add').onclick=safe(async()=>{
   el('add-dialog').showModal();await looks();library();
 });
 librarySections();
-el('date').textContent=new Intl.DateTimeFormat('zh-CN',{month:'long',day:'numeric',weekday:'short'}).format(new Date());
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden' && current)save().catch(()=>{});});
 el('back').onclick=safe(async event=>{event.preventDefault();await save();location.assign(returnPage);});
 start().catch(()=>{note(loadingFailure('摄影棚启动失败。'));el('export').disabled=true;el('retry').hidden=false;el('retry').onclick=()=>location.reload();});

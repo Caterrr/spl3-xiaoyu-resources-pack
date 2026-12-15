@@ -21,7 +21,7 @@ test('the preview follows the scene, including camera, pose, visibility and back
   p=>p.camera.position[0]+=.15,p=>p.camera.fov=45,p=>p.lighting.ambient=.5,
   p=>p.actors[0].state.color='#caff30',p=>p.actors[0].x=2,p=>p.actors[0].hidden=true,
   p=>p.actors[0].joints.Head=[12,0,0],p=>p.actors[0].pose='rest',
-  p=>p.actors=[],p=>p.wallpaper.background='transparent',
+  p=>p.actors=[],p=>p.wallpaper.background='gradient',
   p=>Object.assign(p.wallpaper,{background:'photo',photo:'local-1'})
  ]){
   const p=copy(original);change(p);assert.notEqual(await previewStamp(p),stamp);

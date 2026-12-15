@@ -4,7 +4,8 @@
 <meta name="theme-color" content="#111115"><meta name="resource-base" content="https://ink-armory-aisaka-1010.cater-dcy.chatgpt.site/">
 <title>专业模式（测试版） · 奇迹鱿鱿</title>
 <link rel="icon" href="./assets/site-icon.ico"><!-- include site-theme --><link rel="stylesheet" href="./styles.css"><link rel="stylesheet" href="./typography.css"><link rel="stylesheet" href="./responsive.css"><link rel="stylesheet" href="./account.css">
-<link rel="stylesheet" href="./model-menu.css"><link rel="stylesheet" href="./scene-builder/studio.css">
+<link rel="stylesheet" href="./model-menu.css"><link rel="stylesheet" href="./hair-gradient.css"><link rel="stylesheet" href="./scene-builder/studio.css">
+<link rel="stylesheet" href="./catalog-filter.css">
 <script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.min.js"}}</script>
 <!-- site-navigation --><script type="module" src="./account-ui.js"></script>
 <link rel="stylesheet" href="./customizer-language.css">
@@ -38,10 +39,6 @@
     <div class="sb-stagebox" id="stage-box">
       <div class="sb-frame" id="frame">
         <canvas id="backdrop"></canvas><div id="surface"></div>
-        <div class="sb-lock" id="lock-preview" hidden>
-          <span id="lock-date"></span><strong id="lock-time"></strong>
-          <div class="sb-shortcuts" id="lock-shortcuts"><span>◉</span><span>▣</span></div>
-        </div>
         <div id="scene-empty" class="sb-empty" hidden>
           <button type="button" id="empty-add" class="sb-primary" aria-haspopup="dialog" aria-controls="scene-dialog" data-scene-copy="firstAdd">＋ 添加模型</button>
         </div>
@@ -108,12 +105,12 @@
       <button type="button" data-tab="light" data-section-mode="export" aria-pressed="false" aria-controls="inspector" aria-label="光照" title="光照" data-scene-aria="light" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 19h6m-5 3h4m-6-6c0-3-3-3-3-7a7 7 0 0 1 14 0c0 4-3 4-3 7"/></svg><span data-scene-copy="light">光照</span></button>
       <button type="button" data-tab="wallpaper" data-section-mode="export" aria-pressed="false" aria-controls="inspector" aria-label="图片" title="图片" data-scene-aria="image" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3zm0 13 6-6 5 5 3-3 4 4m-5-9h.01"/></svg><span data-scene-copy="image">图片</span></button>
       <button type="button" data-tab="quality" data-section-mode="export" aria-pressed="false" aria-controls="inspector" aria-label="画质" title="画质" data-scene-aria="quality" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v6m-3-3h6m4 6v6m-3-3h6m-14-4 2 5 5 2-5 2-2 4-2-4-5-2 5-2Z"/></svg><span data-scene-copy="quality">画质</span></button>
-      <button type="button" data-tab="animation" data-section-mode="export" aria-pressed="false" aria-controls="inspector" aria-label="动画" title="动画" data-scene-aria="animation" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM7 5v14M17 5v14m-10-7H3m18 0h-4"/></svg><span data-scene-copy="animation">动画</span></button>
     </nav>
     <div class="sb-fields" id="inspector" tabindex="-1"></div>
   </aside>
 </div>
 </main>
+<template id="scene-colors"><!-- include ink-fields --></template>
 <dialog id="scene-dialog" class="sb-dialog" aria-labelledby="dialog-title"><form method="dialog" class="sb-dialog-header"><h2 id="dialog-title"></h2><button value="cancel" aria-label="关闭">×</button></form><div id="dialog-body"></div></dialog>
 <dialog id="credit-dialog" data-credit-scope="scene" closedby="none" aria-labelledby="credit-title" aria-describedby="credit-author scene-credit-thanks">
   <h2 id="credit-title" data-language-notice>使用时请标注作者并附上主页链接</h2>

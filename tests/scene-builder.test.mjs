@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {mkdtempSync,writeFileSync,mkdirSync,readFileSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {project,actor,normalizeProject,outputSize,poseAt,transform} from '../src/scene-builder/project.mjs';
+import {project,actor,normalizeProject,outputSize} from '../src/scene-builder/project.mjs';
 import {installSceneNavigation} from '../scripts/scene-navigation.mjs';
 
 test('a mixed scene preserves distinct outfits, pose, props, camera and background',()=>{
@@ -22,13 +22,16 @@ test('rejects malformed projects and clamps oversize render dimensions',()=>{
  const r=outputSize({preset:'custom',width:8192,height:8192,scale:4});assert(r.width*r.height<=33500000);assert(r.limited);
  const o=outputSize({preset:'phone',landscape:true,scale:.5});assert.deepEqual([o.width,o.height],[1311,603]);
 });
-test('timeline camera and object transforms interpolate without forcing the last pose early',()=>{
- const fixed=project(false).camera;
- const keys=[{hold:2,camera:fixed,actors:{a:transform({x:0})}},{hold:1,camera:{...fixed,fov:50},actors:{a:transform({x:4,pitch:36,roll:20})}}];
- assert.equal(poseAt(keys,1).actors.a.x,2);
- assert.equal(poseAt(keys,1).actors.a.pitch,18);assert.equal(poseAt(keys,1).actors.a.roll,10);
- assert.equal(poseAt(keys,1).camera.fov,42);
- assert.equal(poseAt(keys,2).actors.a.x,4);
+test('new scenes are transparent and legacy projects keep their framing and chosen backdrop',()=>{
+ const p=project();
+ assert.equal(p.wallpaper.background,'transparent');
+ assert.equal(p.wallpaper.format,'png');
+ assert(!('animation' in p));
+ const wallpaper={...p.wallpaper,background:'gradient',lock:true,clock:true,clockHeight:1,exportOverlay:true,shortcuts:true};
+ const saved=normalizeProject({...p,wallpaper});
+ assert.deepEqual(saved.wallpaper,{...p.wallpaper,background:'gradient'});
+ assert.deepEqual(saved.camera,p.camera);
+ assert(!('animation' in saved));
 });
 function navFixture(dir) {
  const source=new URL('../src/',import.meta.url);

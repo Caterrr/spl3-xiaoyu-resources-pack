@@ -1,3 +1,4 @@
+import {inkChanged} from '../hair-gradient-control.js';
 import * as T from 'three';
 import {rotationRings,pickRing,ringDrag,rotateJoint} from './rotation-rings.mjs';
 import {createGaze,gazeVector} from './gaze.mjs';
@@ -6,7 +7,7 @@ import {GLTFLoader} from '../vendor/three/examples/jsm/loaders/GLTFLoader.js';
 import {loadProfile} from '../look-profiles.js';
 import {loadModelFile} from '../model-files.js';
 import {createWeaponMount} from '../pose-weapons.js';
-import {binary,camera,clamp,outputSize,poseAt,transform} from './project.mjs';
+import {binary,camera,clamp,outputSize,transform} from './project.mjs';
 import {sceneModelIndex} from '../catalog-visibility.mjs';
 import {siteModelUrls} from '../site-model-urls.mjs';
 const base=document.querySelector('meta[name=resource-base]').content;
@@ -76,7 +77,7 @@ export function makeStage(surface,onCamera,onSelect,onTransform,onJoint){
   arrows[axis]=arrow;gizmo.add(arrow);
  }
  gizmo.visible=false;scene.add(gizmo);
- let selected=null,tool='view',axis='free',locked=false,loading=0,active=null,suppressed=false,exporting=false,desired=new Set(),generation=0,animationBones=null;
+ let selected=null,tool='view',axis='free',locked=false,loading=0,active=null,suppressed=false,exporting=false,desired=new Set(),generation=0;
  const draw=()=>{
   if(exporting)return;
   const entry=current.get(selected);
@@ -141,13 +142,11 @@ export function makeStage(surface,onCamera,onSelect,onTransform,onJoint){
   for(const child of [...current.values()])if(child.attachedFrom&&e.wrapper.getObjectById(child.attachedFrom.id))root.add(child.wrapper),child.attachedFrom=null;
   e.wrapper.removeFromParent();e.held?.clear();dispose(e.wrapper);if(e.extra)scene.remove(e.extra);
  }
- function apply(e,a,useAttachment=true){
+ function apply(e,a){
   const v=transform(a),outer=e.wrapper;
-  if(useAttachment){
-   const bone=a.attach&&current.get(a.attach.to)?.made?.rig?.getObjectByName(a.attach.bone);
-   if(bone&&e.kind!=='character'&&outer.parent!==bone){bone.add(outer);e.attachedFrom=bone;}
-   else if(!bone&&outer.parent!==root){root.add(outer);e.attachedFrom=null;}
-  }
+  const bone=a.attach&&current.get(a.attach.to)?.made?.rig?.getObjectByName(a.attach.bone);
+  if(bone&&e.kind!=='character'&&outer.parent!==bone){bone.add(outer);e.attachedFrom=bone;}
+  else if(!bone&&outer.parent!==root){root.add(outer);e.attachedFrom=null;}
   outer.position.set(v.x,v.y,v.z);outer.rotation.set(rads(v.pitch),rads(v.rotation),rads(v.roll),'YXZ');outer.scale.setScalar(v.scale);outer.visible=!a.hidden;outer.updateMatrixWorld(true);
  }
  function extraLight(e,l){
@@ -198,6 +197,15 @@ export function makeStage(surface,onCamera,onSelect,onTransform,onJoint){
   finally{loading--;}
  }
  const modelCode=a=>JSON.stringify([a.kind,a.game,a.itemId,a.assetId,a.state,a.pose,a.weapon,a.joints,a.hands]);
+ function recolor(a,state){
+  const e=current.get(a.id);
+  if(!e?.made||e.pending||e.error)return;
+  const {made,profile:{core}}=e,previous=made.state;
+  if(inkChanged(previous,state))core.tintCharacter(made.tints,state);
+  if(previous.eye!==state.eye)core.setEye(made,state.eye);
+  if(previous.skinColor!==state.skinColor||previous.skinPreset!==state.skinPreset)core.setSkinColor(made.skin,state.skinColor,state.skinPreset);
+  made.state={...state};e.code=modelCode(a);draw();
+ }
  async function sync(actors){
   const turn=++generation;desired=new Set(actors.map(a=>a.id));
   for(const [id,e] of current)if(!desired.has(id)){remove(e);current.delete(id);}
@@ -481,54 +489,13 @@ export function makeStage(surface,onCamera,onSelect,onTransform,onJoint){
   event.preventDefault();const patch={scale:clamp(e.spec.scale*Math.exp(-event.deltaY*.0015),.03,20)};
   e.spec={...e.spec,...patch};apply(e,e.spec);onTransform(e.spec.id,patch,true);draw();
  },{passive:false});
- function recordRig(e) {
-  const map=new Map();
-  e.made.rig.traverse(b=>{if(b.isBone)map.set(b,{position:b.position.clone(),rotation:b.quaternion.clone(),scale:b.scale.clone()});});
-  return map;
- }
- function mixRig(a,b,t) {
-  for(const [bone,left] of a){const right=b.get(bone)||left;bone.position.lerpVectors(left.position,right.position,t);bone.quaternion.slerpQuaternions(left.rotation,right.rotation,t);bone.scale.lerpVectors(left.scale,right.scale,t);}
- }
- async function prepareAnimation(anim) {
-  if(anim.keys.length<2){animationBones=null;return;}
-  const items=[];
-  for(const [id,e] of current)if(e.ready&&e.made&&anim.keys.some(k=>k.poses?.[id])){
-   const original=recordRig(e),tracked=[];
-   try{
-    for(const k of anim.keys){
-     const s=k.poses?.[id]||e.spec, pose=s.pose!=='rest'?await e.profile.core.loadPreviewPose(s.pose):null;
-     e.profile.core.setPreviewPose(e.made,pose,false);applyHands(e.made.rig,s.hands);
-     for(const [key,v] of Object.entries(s.joints||{})){const b=e.made.rig.getObjectByName(key);if(b?.isBone)b.rotation.set(...v.map(rads));}
-     tracked.push(recordRig(e));
-    }
-    items.push({original,tracked,gaze:e.gaze,joints:e.spec.joints,frames:anim.keys.map(key=>(key.poses?.[id]||e.spec).joints)});
-   }finally{mixRig(original,original,0);}
-  }
-  animationBones=items;
- }
- function endAnimation(){if(animationBones)for(const x of animationBones){mixRig(x.original,x.original,0);x.gaze?.apply(x.joints);}animationBones=null;draw();}
- function animationAt(anim,t,original){
-  const a=anim.keys.length>1?poseAt(anim.keys,t,anim.smooth):null;
-  if(a){
-   if(animationBones){let k=0,part=t;while(k<anim.keys.length-1&&part>=anim.keys[k].hold){part-=anim.keys[k].hold;k++;}const next=Math.min(anim.keys.length-1,k+1),step=clamp(part/(anim.keys[k].hold||1),0,1),ease=anim.smooth?step*step*(3-2*step):step;
-    for(const x of animationBones){mixRig(x.tracked[k],x.tracked[next],ease);x.gaze?.apply(x.frames[k],x.frames[next],ease);}}
-   setCamera(a.camera);for(const [id,v] of Object.entries(a.actors)){const e=current.get(id);if(e)apply(e,{...e.spec,...v},false);}draw();return;}
-  const factor=clamp(t/anim.seconds,0,1),mode=anim.move;const c={...original,position:[...original.position],target:[...original.target]};
-  const v=new T.Vector3().fromArray(c.position).sub(new T.Vector3().fromArray(c.target));
-  if(['orbit','arc','spiral'].includes(mode)){v.applyAxisAngle(new T.Vector3(0,1,0),factor*(mode==='arc'?Math.PI/2:Math.PI*2));if(mode==='spiral')v.multiplyScalar(1-factor*.35),v.y+=factor*.6;}
-  if(['push','pull','dolly'].includes(mode)){v.multiplyScalar(mode==='pull'?1+factor*.5:1-factor*.48);if(mode==='dolly')c.fov=clamp(original.fov+factor*24,12,85);}
-  if(mode==='truck')c.target[0]+=(factor-.5)*1.5;
-  if(mode==='crane')v.y+=1.5*factor;
-  c.position=c.target.map((n,i)=>n+v.getComponent(i));setCamera(c);
- }
- async function capture(w,{pass='color',animate,fromCamera,blobPhoto=null}={}){
+ async function capture(w,{pass='color',blobPhoto=null}={}){
   if(loading)throw Error('请等模型加载完成');
   const {width,height}=outputSize(w);
   const dst=document.createElement('canvas');dst.width=width;dst.height=height;
   const ctx=dst.getContext('2d');if(!ctx)throw Error('浏览器没有可用的画布');
   const photo=blobPhoto?await createImageBitmap(blobPhoto):null;
   drawBackground(ctx,w,photo);
-  if(animate)animationAt(animate.data,animate.t,fromCamera);
   const view=cam.clone();view.aspect=width/height;view.updateProjectionMatrix();const s=renderer.getSize(new T.Vector2()),ratio=renderer.getPixelRatio();
   const former=selectedBox.visible;selectedBox.visible=false;gizmo.visible=false;handles.style.display='none';exporting=true;
   const old=scene.overrideMaterial,shadow=floor.visible,oldFar=view.far,edges=[];
@@ -548,9 +515,8 @@ export function makeStage(surface,onCamera,onSelect,onTransform,onJoint){
     const tw=Math.min(step,width-x),th=Math.min(step,height-y);
     view.setViewOffset(width,height,x,y,tw,th);renderer.setSize(Math.round(tw*ss),Math.round(th*ss),false);renderer.render(scene,view);
     ctx.drawImage(canvas,x,y,tw,th);
-    if(!animate)await nextFrame();
+    await nextFrame();
    }
-   if(w.exportOverlay&&w.lock&&pass==='color')drawLock(ctx,w);
    return dst;
   }finally{
    for(const [o,e] of edges){o.remove(e);e.geometry.dispose();e.material.dispose();}
@@ -580,7 +546,7 @@ export function makeStage(surface,onCamera,onSelect,onTransform,onJoint){
   dispose(scene);renderer.dispose();renderer.forceContextLoss();
   handles.remove();canvas.remove();
  }
- setCamera({});return {canvas,sync,paintPreview,destroy,resize,mode,mark,selectJoint(name){if(tool==='pose'){posePoint=name;draw();}},frame,bounds,setCamera,getCamera:snapCamera,setupLight,capture,prepareAnimation,endAnimation,animationAt,draw,entry:id=>current.get(id),applyPlacement:a=>{const e=current.get(a.id);if(e){e.spec=a;apply(e,a);extraLight(e,a.ownLight);draw();}},retry:()=>{for(const e of current.values())if(e.error)e.code=null;},hasMissing:()=>[...current.values()].some(e=>!e.spec.hidden&&(!!e.error||!e.ready)),loading:()=>loading};
+ setCamera({});return {canvas,sync,recolor,paintPreview,destroy,resize,mode,mark,selectJoint(name){if(tool==='pose'){posePoint=name;draw();}},frame,bounds,setCamera,setupLight,capture,draw,entry:id=>current.get(id),applyPlacement:a=>{const e=current.get(a.id);if(e){e.spec=a;apply(e,a);extraLight(e,a.ownLight);draw();}},retry:()=>{for(const e of current.values())if(e.error)e.code=null;},hasMissing:()=>[...current.values()].some(e=>!e.spec.hidden&&(!!e.error||!e.ready)),loading:()=>loading};
 }
 function inkRandom(seed){
  let state=BigInt.asUintN(64,BigInt(Math.trunc(seed))*0x9E3779B97F4A7C15n)|1n;
@@ -649,11 +615,4 @@ export function drawBackground(ctx,w,photo){
    ctx.beginPath();ctx.lineWidth=Math.max(1,step*.06);ctx.moveTo(x,y);ctx.bezierCurveTo(x+step*.33,y-step*.38,x+step*.67,y+step*.38,x+step,y);ctx.stroke();
   }
  }
-}
-export function lockStrings(date=new Date()){return {day:new Intl.DateTimeFormat('zh-CN',{month:'long',day:'numeric',weekday:'long'}).format(date),time:new Intl.DateTimeFormat('zh-CN',{hour:'2-digit',minute:'2-digit',hour12:false}).format(date)};}
-function drawLock(ctx,w){
- const {width:a,height:b}=ctx.canvas,{day,time}=lockStrings();ctx.save();ctx.fillStyle='#fff';ctx.textAlign='center';ctx.shadowColor='#000a';ctx.shadowBlur=a*.014;
- if(w.clock){ctx.font='600 '+a*.041+'px system-ui';ctx.fillText(day,a/2,b*.155);ctx.save();ctx.translate(a/2,b*.24);ctx.scale(1,w.clockHeight);ctx.font='750 '+a*.15+'px system-ui';ctx.fillText(time,0,0);ctx.restore();}
- if(w.shortcuts){ctx.font='600 '+a*.055+'px system-ui';for(const [x,s] of [[.13,'◉'],[.87,'▣']]){ctx.beginPath();ctx.fillStyle='#0008';ctx.arc(a*x,b*.92,a*.045,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff';ctx.fillText(s,a*x,b*.934);}}
- ctx.restore();
 }

@@ -1,3 +1,4 @@
+import {watchEnd} from './list-pages.js';
 import {savedLooks,syncLooks,session} from './account.js';
 import {saveNewLook,editorURL,readLookInput} from './look-library.js';
 import {decodeSharedLook,canonicalLookToken} from './look-share-data.js';
@@ -6,7 +7,7 @@ const service='https://ink-render-contest.cater-dcy.chatgpt.site';
 const limit=100_000_000, $=id=>document.getElementById(id);
 const adminStorage='ink-render-organizer-v1';
 let adminKey='',look=null,preview=null,previewVersion=0,currentUpload=null;
-let reviewCursor=null,reviewBusy=false;
+let reviewBusy=false;
 const mediaTypes={jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',gif:'image/gif',webp:'image/webp',avif:'image/avif',
   heic:'image/heic',heif:'image/heif',mp4:'video/mp4',m4v:'video/mp4',mov:'video/quicktime',webm:'video/webm'};
 const supported=new Set(Object.values(mediaTypes));
@@ -110,14 +111,20 @@ function entry(row){
   return article;
 }
 async function list(cursor){return (await admin('/entries'+(cursor?'?cursor='+encodeURIComponent(cursor):''))).json();}
-async function review(reset){
-  if(reviewBusy)return;reviewBusy=true;
-  try{const page=await list(reset?null:reviewCursor);if(reset)$('entries').replaceChildren();
-    $('entries').append(...page.entries.map(entry));reviewCursor=page.cursor;$('more').hidden=!reviewCursor;
-    status('review-status',$('entries').children.length?'':'暂时还没有投稿。');
+async function review(cursor){
+  if(reviewBusy)return;
+  reviewBusy=true;
+  const entries=$('entries');
+  watchEnd(entries);
+  try{
+    const page=await list(cursor);
+    if(!cursor)entries.replaceChildren();
+    entries.append(...page.entries.map(entry));
+    if(page.entries.length&&page.cursor&&page.cursor!==cursor)watchEnd(entries,()=>review(page.cursor));
+    status('review-status',entries.children.length?'':'暂时还没有投稿。');
   }catch(e){status('review-status',e.message);}finally{reviewBusy=false;}
 }
-$('refresh').onclick=()=>review(true);$('more').onclick=()=>review(false);
+$('refresh').onclick=()=>review();
 $('export').onclick=async()=>{
   const btn=$('export');btn.disabled=true;
   try{const rows=[['投稿编号','投稿时间','署名','作品介绍','文件名']];let cursor;
@@ -133,7 +140,7 @@ async function organizer(){
   if(!adminKey)return;
   try{await admin('/role');if(newKey){try{localStorage.setItem(adminStorage,adminKey);}catch{}}
     $('organizer').hidden=false;updateChoices();window.addEventListener('ink-looks',updateChoices);window.addEventListener('ink-account',updateChoices);
-    syncLooks().then(updateChoices).catch(()=>{});await review(true);
+    syncLooks().then(updateChoices).catch(()=>{});await review();
   }catch(e){if(newKey)status('submit-status',e.message);}
 }
 $('author').value=session()?.profile?.name||'';

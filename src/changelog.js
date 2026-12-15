@@ -1,13 +1,14 @@
+import {watchEnd} from './list-pages.js';
 import {session} from './account.js';
 import {api,avatarURL,guestToken,store} from './guestbook/client.js';
 import {boardIcon} from './guestbook/icons.js';
 
 const language = () => document.documentElement.lang.split('-')[0];
 const labels = {
-  zh: ['赞','取消点赞','评论','昵称','写下评论…','发表评论','加载更多评论','删除','删除这条评论？','暂时无法加载更新日志，刷新后重试。','互动暂时不可用，请重试。'],
-  en: ['Like','Unlike','Comments','Nickname','Write a comment…','Post comment','Load more comments','Delete','Delete this comment?','Could not load the changelog. Refresh to retry.','Could not load interactions. Please try again.'],
-  ja: ['いいね','いいねを取り消す','コメント','ニックネーム','コメントを書く…','コメントを投稿','コメントをもっと見る','削除','このコメントを削除しますか？','更新履歴を読み込めません。再読み込みしてください。','コメントやいいねを読み込めません。もう一度お試しください。'],
-  ko: ['좋아요','좋아요 취소','댓글','닉네임','댓글을 작성하세요…','댓글 등록','댓글 더 보기','삭제','이 댓글을 삭제하시겠습니까?','업데이트 기록을 불러오지 못했습니다. 새로고침해 주세요.','좋아요와 댓글을 불러오지 못했습니다. 다시 시도해 주세요.']
+  zh: ['赞','取消点赞','评论','昵称','写下评论…','发表评论','删除','删除这条评论？','暂时无法加载更新日志，刷新后重试。','互动暂时不可用，请重试。'],
+  en: ['Like','Unlike','Comments','Nickname','Write a comment…','Post comment','Delete','Delete this comment?','Could not load the changelog. Refresh to retry.','Could not load interactions. Please try again.'],
+  ja: ['いいね','いいねを取り消す','コメント','ニックネーム','コメントを書く…','コメントを投稿','削除','このコメントを削除しますか？','更新履歴を読み込めません。再読み込みしてください。','コメントやいいねを読み込めません。もう一度お試しください。'],
+  ko: ['좋아요','좋아요 취소','댓글','닉네임','댓글을 작성하세요…','댓글 등록','삭제','이 댓글을 삭제하시겠습니까?','업데이트 기록을 불러오지 못했습니다. 새로고침해 주세요.','좋아요와 댓글을 불러오지 못했습니다. 다시 시도해 주세요.']
 };
 const copy = () => labels[language()] || labels.zh;
 const make = (tag, cls, text) => {
@@ -85,9 +86,6 @@ function mountDay(day, translations) {
 
   const replies = make('div', 'gb-replies');
   replies.hidden = true;
-  const more = make('button', 'gb-more');
-  more.type = 'button';
-  more.hidden = true;
   const form = make('form', 'changelog-form');
   const nickname = make('input'), body = make('textarea'), send = make('button', 'gb-send');
   nickname.maxLength = 24;
@@ -100,7 +98,7 @@ function mountDay(day, translations) {
   nameField.append(nickname);
   bodyField.append(body);
   form.append(nameField, bodyField, send);
-  discussion.append(replies, more, form);
+  discussion.append(replies, form);
   article.append(byline('小鱼','./assets/changelog-author.png',day,day), list, actions, status, discussion);
   stream.append(article);
 
@@ -128,10 +126,10 @@ function mountDay(day, translations) {
       el.append(byline(row.author,avatarURL(row.avatar),created.toLocaleString(language(),{dateStyle:'short',timeStyle:'short'}),created.toISOString()));
       el.append(make('p', 'gb-body', row.body));
       if (row.canDelete) {
-        const actions = make('div','gb-actions'), remove = make('button','gb-delete',copy()[7]);
+        const actions = make('div','gb-actions'), remove = make('button','gb-delete',copy()[6]);
         remove.type = 'button';
         remove.onclick = async () => {
-          if (loading || !confirm(copy()[8])) return;
+          if (loading || !confirm(copy()[7])) return;
           remove.disabled = true;
           await run(async () => {
             await api('messages/'+row.id,'DELETE');
@@ -147,6 +145,7 @@ function mountDay(day, translations) {
       }
       return el;
     }));
+    watchEnd(replies,next && !discussion.hidden ? ()=>loadReplies(next) : null);
   }
   function localize() {
     const words = copy();
@@ -156,7 +155,6 @@ function mountDay(day, translations) {
     body.placeholder = words[4];
     body.setAttribute('aria-label', words[4]);
     send.textContent = words[5];
-    more.textContent = words[6];
     updateActions();
     renderReplies();
   }
@@ -164,28 +162,27 @@ function mountDay(day, translations) {
     status.textContent = '';
     try {
       if (!topic) await loadIndex();
-      if (!topic) throw new Error(copy()[10]);
+      if (!topic) throw new Error(copy()[9]);
       await action();
     } catch(error) {
-      status.textContent = error.message || copy()[10];
+      status.textContent = error.message || copy()[9];
     }
   }
   async function loadReplies(cursor) {
     if (loading || submitting) return;
-    loading = more.disabled = send.disabled = true;
+    watchEnd(replies);
+    loading = send.disabled = true;
     await run(async () => {
       const query = new URLSearchParams({thread:topic.id});
       if (cursor) query.set('cursor',cursor);
       const result = await api('messages?' + query);
       if (!cursor) rows.clear();
       for (const row of result.items) rows.set(row.id,row);
-      next = result.next;
-      more.hidden = !next;
+      next = result.items.length && result.next !== cursor ? result.next : null;
       renderReplies();
     });
-    loading = more.disabled = send.disabled = false;
+    loading = send.disabled = false;
   }
-  more.onclick = () => loadReplies(next);
   like.onclick = async () => {
     like.disabled = true;
     await run(async () => {
@@ -198,7 +195,8 @@ function mountDay(day, translations) {
   comment.onclick = () => {
     discussion.hidden = !discussion.hidden;
     comment.setAttribute('aria-expanded', String(!discussion.hidden));
-    if (!discussion.hidden) {
+    if (discussion.hidden) watchEnd(replies);
+    else {
       updateAuthor();
       loadReplies();
     }
@@ -227,6 +225,7 @@ function mountDay(day, translations) {
       pending = null;
     });
     submitting = send.disabled = body.readOnly = nickname.readOnly = false;
+    if(next && !discussion.hidden)watchEnd(replies,()=>loadReplies(next));
   });
   window.addEventListener('ink-account',updateAuthor);
   updateAuthor();
@@ -248,7 +247,7 @@ try {
   window.addEventListener('ink-account',()=>loadIndex().catch(()=>{}));
   new MutationObserver(()=>cards.forEach(card=>card.localize())).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
 } catch {
-  const status = make('p','gb-feedback',copy()[9]);
+  const status = make('p','gb-feedback',copy()[8]);
   status.setAttribute('role','status');
   stream.append(status);
 }

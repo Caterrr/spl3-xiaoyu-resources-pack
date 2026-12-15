@@ -23,7 +23,7 @@
 .site-header .game-subnavigation :is(a,.contact-option,.theme-menu-option):is(:hover,:focus-visible){transform:translateX(4px)}
 .site-header .game-subnavigation a[aria-current=page]::after,.site-header .game-subnavigation a:hover::after,.site-header .game-subnavigation a:focus-visible::after{transform:scaleX(1)}
 .site-header .contact-menu{position:relative;--menu-font-size:17px;font-family:var(--font-navigation,inherit)}
-.site-header .contact-menu-trigger{width:44px;padding-inline:10px;justify-content:center}
+.site-header .contact-menu-trigger{width:44px;padding:0;justify-content:center}
 .contact-menu::before,.contact-menu>.game-subnavigation{left:auto;right:0;width:min(240px,calc(100vw - 40px))}
 .site-header .contact-menu .contact-option{display:flex;align-items:center;gap:12px;width:100%;border:0;text-align:left}
 .site-header .contact-menu .contact-option .social-icon{order:1;margin-inline-start:auto;flex-shrink:0}

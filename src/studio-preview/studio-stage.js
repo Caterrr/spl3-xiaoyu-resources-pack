@@ -145,7 +145,7 @@ export class StudioStage {
     this.ground.visible=light.shadow;
     this.render();
   }
-  fit(clock=false,id=null,fraction=1) {
+  fit(id=null,fraction=1) {
     const target=this.slots.get(id)?.group || this.world;
     const box=new THREE.Box3().setFromObject(target);
     if (box.isEmpty()) return;
@@ -160,7 +160,6 @@ export class StudioStage {
     const direction=this.camera.position.clone().sub(this.controls.target).normalize();
     const right=vec().crossVectors(this.camera.up,direction).normalize(), up=vec().crossVectors(direction,right);
     const slope=Math.tan(THREE.MathUtils.degToRad(this.camera.fov/2));
-    if(clock) center.addScaledVector(up,size.y*fraction*.20);
     let distance=.1;
     for(const x of [box.min.x,box.max.x]) for(const y of [box.min.y,box.max.y]) for(const z of [box.min.z,box.max.z]){
       const corner=vec(x,y,z).sub(center);

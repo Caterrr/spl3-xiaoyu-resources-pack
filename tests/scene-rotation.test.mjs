@@ -44,9 +44,9 @@ test('local rotation leaves the parent and pivot fixed, moves the child, and rou
   const degrees=rotateJoint(wrist,base,ring.unit,Math.PI/4);
   close(arm.quaternion.angleTo(parent),0);close(pos(wrist).distanceTo(pivot),0);
   assert(pos(finger).distanceTo(old)>.01);
-  a.joints.Wrist_L=degrees;p.animation.keys.push({poses:{[a.id]:{joints:a.joints}}});
+  a.joints.Wrist_L=degrees;
   const loaded=normalizeProject(JSON.parse(JSON.stringify(p)));
-  const saved=loaded.animation.keys[0].poses[a.id].joints.Wrist_L;
+  const saved=loaded.actors[0].joints.Wrist_L;
   const restored=new Quaternion().setFromEuler(new Euler(...saved.map(n=>n*Math.PI/180)));
   close(restored.angleTo(wrist.quaternion),0);
   close(base.clone().invert().multiply(restored).angleTo(new Quaternion().setFromAxisAngle(ring.unit,Math.PI/4)),0);

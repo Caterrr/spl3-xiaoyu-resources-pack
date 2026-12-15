@@ -74,11 +74,8 @@ export function createGaze(character){
   }
   return {name,set,project};
  });
- function apply(from={},to=from,t=0){
-  for(const c of controls){
-   const a=from[c.name]||center,b=to[c.name]||center;
-   c.set([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]);
-  }
+ function apply(joints={}){
+  for(const c of controls)c.set(joints[c.name]||center);
  }
  return {controls,apply};
 }

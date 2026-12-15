@@ -20,9 +20,9 @@ const text=(s,n)=>typeof s==='string'?s.slice(0,n):'';
 const color=(v,f)=>HEX.test(v)?v:f;
 const tuple=(x,f)=>Array.isArray(x)&&x.length===3?x.map((v,i)=>num(v,-3000,3000,f[i])):[...f];
 export const initialCamera={position:[.25,1.03,3.8],target:[0,.65,0],fov:34,locked:false};
-export const initialWallpaper={preset:'phone',width:1600,height:2000,scale:1,landscape:false,quality:'standard',format:'png',exportOverlay:false,lock:true,clock:true,shortcuts:true,clockHeight:1,background:'gradient',solid:'#191a32',colors:['#1e2b53','#685a95','#d9969a'],angle:135,radial:false,pattern:'ink',foreground:'#f6dfed',patternBase:'#276d79',patternScale:1,seed:7,photo:null,blur:0,dim:0};
+export const initialWallpaper={preset:'phone',width:1600,height:2000,scale:1,landscape:false,quality:'standard',format:'png',background:'transparent',solid:'#191a32',colors:['#1e2b53','#685a95','#d9969a'],angle:135,radial:false,pattern:'ink',foreground:'#f6dfed',patternBase:'#276d79',patternScale:1,seed:7,photo:null,blur:0,dim:0};
 export function actor(game,name,x=0){return {id:uuid(),kind:'character',game,name,state:{},pose:'stand',x,y:0,z:0,rotation:0,pitch:0,roll:0,scale:1,hidden:false,anchored:false,joints:{},hands:{},attach:null,ownLight:null};}
-export function project(name='未命名场景',withActor=true){return {id:uuid(),name,updated:Date.now(),actors:withActor?[actor('spl3','角色 1')]:[],selected:null,camera:copy(initialCamera),lighting:{...lights.studio,preset:'studio'},wallpaper:copy(initialWallpaper),animation:{keys:[],seconds:4,fps:30,loop:true,smooth:true,move:'orbit'}};}
+export function project(name='未命名场景',withActor=true){return {id:uuid(),name,updated:Date.now(),actors:withActor?[actor('spl3','角色 1')]:[],selected:null,camera:copy(initialCamera),lighting:{...lights.studio,preset:'studio'},wallpaper:copy(initialWallpaper)};}
 export function transform(a){return {x:num(a.x,-500,500,0),y:num(a.y,-500,500,0),z:num(a.z,-500,500,0),rotation:num(a.rotation,-1440,1440,0),pitch:num(a.pitch,-180,180,0),roll:num(a.roll,-180,180,0),scale:num(a.scale,.03,20,1)};}
 export function camera(raw={}){return {position:tuple(raw.position,initialCamera.position),target:tuple(raw.target,initialCamera.target),fov:num(raw.fov,12,90,34),locked:!!raw.locked};}
 export function outputSize(w){
@@ -31,16 +31,6 @@ export function outputSize(w){
  if(w.landscape)[width,height]=[height,width];const scale=num(w.scale,.5,4,1);
  const limit=Math.min(scale,limits.dimension/Math.max(width,height),Math.sqrt(limits.area/(width*height)));
  return {width:Math.floor(width*limit),height:Math.floor(height*limit),limited:limit<scale-.001};
-}
-export function poseAt(keys,t,smooth=true){
- if(!keys.length)return null;
- let index=0;while(index<keys.length-1&&t>=keys[index].hold){t-=keys[index].hold;index++;}
- const a=keys[index],b=keys[index+1]||a;let x=clamp(t/(a.hold||1),0,1);if(smooth)x=x*x*(3-2*x);if(a===b)x=0;
- const mix=(a,b)=>a+(b-a)*x;
- const aMap=a.actors||{},bMap=b.actors||{},actors={};
- for(const [id,v] of Object.entries(aMap)){const w=bMap[id]||v;actors[id]=Object.fromEntries(Object.keys(v).map(k=>[k,mix(v[k],w[k])]));}
- const c=a.camera,d=b.camera;
- return {actors,camera:{...c,position:c.position.map((v,i)=>mix(v,d.position[i])),target:c.target.map((v,i)=>mix(v,d.target[i])),fov:mix(c.fov,d.fov)}};
 }
 function light(raw={}){
  const v={...lights.studio};
@@ -73,14 +63,17 @@ export function normalizeProject(input){
  const w=input.wallpaper||{},v=p.wallpaper;
  for(const k of ['solid','foreground','patternBase'])v[k]=color(w[k],v[k]);
  v.colors=v.colors.map((s,i)=>color(w.colors?.[i],s));
- for(const [k,a,b] of [['width',64,8192],['height',64,8192],['scale',.5,4],['angle',0,360],['patternScale',.25,5],['seed',0,9999],['blur',0,32],['dim',0,.9],['clockHeight',.5,1.8]])v[k]=num(w[k],a,b,v[k]);
- for(const k of ['landscape','radial','exportOverlay','lock','clock','shortcuts'])if(k in w)v[k]=!!w[k];
+ for(const [k,a,b] of [['width',64,8192],['height',64,8192],['scale',.5,4],['angle',0,360],['patternScale',.25,5],['seed',0,9999],['blur',0,32],['dim',0,.9]])v[k]=num(w[k],a,b,v[k]);
+ for(const k of ['landscape','radial'])if(k in w)v[k]=!!w[k];
  for(const [k,options] of [['preset',Object.keys(sizes)],['quality',['draft','standard','high','ultra']],['background',['solid','gradient','pattern','photo','transparent']],['format',['png','jpeg']],['pattern',['ink','dot','checker','wave','stripe','grid']]])if(options.includes(w[k]))v[k]=w[k];
  v.photo=text(w.photo,100)||null;
- const a=input.animation||{};
+ // Old files may still contain authored keyframes. Preserve them on save only.
+ const a=input.animation;
+ if(!Array.isArray(a?.keys)||!a.keys.length)return p;
+ p.animation={};
  if(['orbit','arc','push','pull','truck','crane','dolly','spiral'].includes(a.move))p.animation.move=a.move;
  p.animation.seconds=num(a.seconds,1,20,4);p.animation.fps=num(a.fps,12,60,30);p.animation.loop=a.loop!==false;p.animation.smooth=a.smooth!==false;
- if(Array.isArray(a.keys))p.animation.keys=a.keys.slice(0,limits.keys).filter(k=>k&&typeof k==='object').map(k=>({id:text(k.id,90)||uuid(),hold:num(k.hold,.1,15,1),camera:camera(k.camera),actors:Object.fromEntries(Object.entries(k.actors||{}).filter(([id])=>used.has(id)).map(([id,v])=>[id,transform(v||{})])),poses:Object.fromEntries(Object.entries(k.poses||{}).filter(([id,v])=>used.has(id)&&v&&typeof v==='object').map(([id,v])=>[id,{pose:text(v.pose,110)||'rest',joints:Object.fromEntries(Object.entries(v.joints||{}).slice(0,100).map(([key,val])=>[text(key,90),tuple(val,[0,0,0])])),hands:{left:text(v.hands?.left,14),right:text(v.hands?.right,14)}}]))}));
+ p.animation.keys=a.keys.slice(0,limits.keys).filter(k=>k&&typeof k==='object').map(k=>({id:text(k.id,90)||uuid(),hold:num(k.hold,.1,15,1),camera:camera(k.camera),actors:Object.fromEntries(Object.entries(k.actors||{}).filter(([id])=>used.has(id)).map(([id,v])=>[id,transform(v||{})])),poses:Object.fromEntries(Object.entries(k.poses||{}).filter(([id,v])=>used.has(id)&&v&&typeof v==='object').map(([id,v])=>[id,{pose:text(v.pose,110)||'rest',joints:Object.fromEntries(Object.entries(v.joints||{}).slice(0,100).map(([key,val])=>[text(key,90),tuple(val,[0,0,0])])),hands:{left:text(v.hands?.left,14),right:text(v.hands?.right,14)}}]))}));
  return p;
 }
 const key='ink-scene-builder-projects-v1';

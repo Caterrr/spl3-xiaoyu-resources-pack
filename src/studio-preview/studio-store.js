@@ -54,8 +54,8 @@ export function actor(data,index) {
 }
 export function project(name,first) {
   return {id:crypto.randomUUID(),name,actors:[first],selected:first.id,camera:null,updated:Date.now(),
-    settings:{size:'1206x2622',width:1206,height:2622,turned:false,scale:1,quality:1,framing:'all',format:'png',background:'gradient',
-    first:'#232840',second:'#bc8e97',photo:'',clock:false,clockHeight:100,lightName:'studio',light:{...lightPresets.studio}}};
+    settings:{size:'1206x2622',width:1206,height:2622,turned:false,scale:1,quality:1,framing:'all',format:'png',background:'transparent',
+    first:'#232840',second:'#bc8e97',photo:'',lightName:'studio',light:{...lightPresets.studio}}};
 }
 export function handoff() {
   try {return JSON.parse(new URLSearchParams(location.hash.slice(1)).get('look'));}

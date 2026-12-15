@@ -722,8 +722,6 @@ NSO 背景预设|NSO background presets
 新建|New
 方形|Square
 日落|Sunset
-时钟高度|Clock Height
-更多模型|More Models
 柔光|Soft Light
 标准|Standard
 格式|Format
@@ -750,7 +748,6 @@ NSO 背景预设|NSO background presets
 配色|Accent Color
 重命名|Rename
 重试加载|Retry Loading
-锁屏预览|Lock Screen Preview
 项目|Projects
 项目名称|Project Name
 预设|Preset
@@ -1115,7 +1112,6 @@ function englishLine(text, element) {
   if (age) return new Intl.RelativeTimeFormat('en').format(-Number(age[1]), age[2] === '小时' ? 'hour' : 'minute');
   const loading = /^正在加载 (\d+) 个模型…$/.exec(text);
   if (loading) return 'Loading ' + loading[1] + (loading[1] === '1' ? ' model…' : ' models…');
-  if (text === '继续加载') return 'Load More';
   if (text === '处于浏览器离线状态') return 'Browser is offline';
   if (text.endsWith('模型库')) return englishLine(text.slice(0, -3)) + ' Model Library';
   if (text.endsWith(' 缩略图')) return text.slice(0, -4) + ' thumbnail';

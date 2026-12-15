@@ -21,7 +21,7 @@ function pair(fish=false){
  else mesh.userData.role='eye';
  return mesh;
 }
-for(const fish of [false,true])test('Independent pupil drag, keyframes and reset '+(fish?'on Fresh Fish':'on avatar'),()=>{
+for(const fish of [false,true])test('Independent pupil drag, adjustment and reset '+(fish?'on Fresh Fish':'on avatar'),()=>{
  const obj=new Group(),face=pair();obj.add(face);
  const mesh=fish?pair(true):face;if(fish)obj.add(mesh);
  const cam=new PerspectiveCamera(35,1,.01,50);cam.position.z=3;cam.updateMatrixWorld();
@@ -32,7 +32,7 @@ for(const fish of [false,true])test('Independent pupil drag, keyframes and reset
  gaze.apply(edits);
  const moved=hit(l).at[0];assert(moved>a.at[0]);assert.deepEqual(hit(r).at,b.at);
  if(fish)assert.equal(face.geometry.attributes.uv.getX(0),.25);
- gaze.apply({},edits,.5);
+ gaze.apply({Gaze_L:edits.Gaze_L.map(v=>v*.5)});
  assert(hit(l).at[0]>a.at[0]&&hit(l).at[0]<moved);
  gaze.apply({Gaze_R:b.drag(0,-40)});
  assert(hit(r).at[1]<b.at[1]);assert.deepEqual(hit(l).at,a.at);
@@ -41,7 +41,7 @@ for(const fish of [false,true])test('Independent pupil drag, keyframes and reset
 test('Gaze follows the selected actor and its own saved pose',()=>{
  const p=project(),a=p.actors[0];p.actors.push(actor('raiders','Second'));
  a.joints.Gaze_R=[.5,-.2,0];
- p.animation.keys.push({poses:{[a.id]:{joints:a.joints}}});
+ p.animation={keys:[{poses:{[a.id]:{joints:a.joints}}}]};
  const copy=normalizeProject(JSON.parse(JSON.stringify(p)));
  assert.deepEqual(copy.actors[0].joints,a.joints);assert.deepEqual(copy.actors[1].joints,{});
  assert.deepEqual(copy.animation.keys[0].poses[a.id].joints,a.joints);
