@@ -334,11 +334,15 @@ function resume(){projectChange++;dragBase=null;lastCamera=null;stage?.setCamera
 function resize(){
  if(busy)return;
  $('inspector-panel').style.setProperty('--stage-space',$('stage-panel').offsetHeight+'px');
- const size=outputSize(doc.wallpaper), box=$('stage-box'), frame=$('frame');
- const output=workspace==='export',inset=output?18:0,maxW=box.clientWidth-inset,maxH=box.clientHeight-inset;
- const ratio=output?size.width/size.height:Math.max(.6,maxW/Math.max(1,maxH));
- const w=Math.max(1,Math.round(Math.min(maxW,maxH*ratio))),h=Math.max(1,Math.round(Math.min(maxH,maxW/ratio)));
- frame.style.width=w+'px';frame.style.height=h+'px';
+ const box=$('stage-box'),frame=$('frame');
+ let w=box.clientWidth,h=box.clientHeight;
+ if(workspace==='export'){
+  const size=outputSize(doc.wallpaper),ratio=size.width/size.height;
+  const maxW=w-18,maxH=h-18;
+  w=Math.max(1,Math.round(Math.min(maxW,maxH*ratio)));
+  h=Math.max(1,Math.round(Math.min(maxH,maxW/ratio)));
+  frame.style.width=w+'px';frame.style.height=h+'px';
+ }else if(frame.style.width){frame.style.width='';frame.style.height='';}
  const c=$('backdrop'), d=Math.min(devicePixelRatio||1,2);
  if(c.width!==Math.round(w*d)||c.height!==Math.round(h*d)){c.width=Math.max(1,Math.round(w*d));c.height=Math.max(1,Math.round(h*d));stage?.resize(w,h);}
  const stamp=JSON.stringify([c.width,c.height,doc.wallpaper]);
@@ -1193,20 +1197,25 @@ function finishSheet(e){if(!sheetDrag)return;const requested=sheetDrag.part+(e.c
 handle.addEventListener('pointerup',finishSheet);handle.addEventListener('pointercancel',finishSheet);
 handle.addEventListener('click',()=>{if(didDrag){didDrag=false;return;}setHeight(heightStops.find(x=>x>heightChoice+.02)??heightStops[0]);});
 const fullscreen=$('fullscreen'),stagePanel=$('stage-panel');
-const shortLandscape=matchMedia('(max-width:1000px) and (max-height:560px) and (orientation:landscape)');
-function fitShortLandscape(){
- if(!shortLandscape.matches)return;
- const top=Math.ceil(stagePanel.parentElement.getBoundingClientRect().top+scrollY);
- editor.style.setProperty('--scene-frame-offset',(top+56)+'px');
+const titleBar=document.querySelector('.sb-title'),stackedLayout=matchMedia('(max-width:760px)');
+let workspaceTop=0,stickyTop=0;
+// The stage gains the space above the sticky title as the navigation scrolls away.
+function fitStage(){
+ const top=stackedLayout.matches?workspaceTop:Math.max(stickyTop,workspaceTop-Math.max(0,scrollY));
+ stagePanel.style.setProperty('--stage-top',top+'px');
 }
-const chromeResize=new ResizeObserver(()=>{
- editor.style.setProperty('--sb-bar-height',document.querySelector('.sb-title').offsetHeight+'px');
- fitShortLandscape();
-});
+function measureChrome(){
+ editor.style.setProperty('--sb-bar-height',titleBar.offsetHeight+'px');
+ workspaceTop=stagePanel.parentElement.getBoundingClientRect().top+scrollY;
+ const style=getComputedStyle(titleBar);
+ stickyTop=titleBar.offsetHeight+parseFloat(style.top)+parseFloat(style.marginBottom);
+ fitStage();
+}
+const chromeResize=new ResizeObserver(measureChrome);
 for(const bar of document.querySelectorAll('.scene-page .site-header,.sb-title'))chromeResize.observe(bar);
-shortLandscape.addEventListener('change',fitShortLandscape);
-window.addEventListener('resize',fitShortLandscape);
-fitShortLandscape();
+window.addEventListener('resize',measureChrome);
+window.addEventListener('scroll',()=>{if(!stackedLayout.matches)fitStage();},{passive:true});
+measureChrome();
 
 function fullscreenLabel(){
  const active=document.fullscreenElement===stagePanel||stagePanel.classList.contains('sb-immersive');
