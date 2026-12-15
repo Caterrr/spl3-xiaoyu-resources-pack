@@ -1,6 +1,13 @@
 export const games={spl2:'喷2',spl3:'喷3',raiders:'涂击队',phantom:'秩序'};
 export const sections={characters:'角色',props:'杂物',decor:'装饰',weapons:'武器',skills:'技能',scenes:'场景',maps:'地图'};
-export const sizes={phone:[1206,2622],air:[1260,2736],max:[1320,2868],pad:[2064,2752],mini:[1488,2266],portrait:[1080,1920],square:[1600,1600],wide:[1920,1080],custom:[1600,2000]};
+// Ratios are ordered from tall to wide. Old device canvases keep their exact pixel dimensions.
+export const sizes={
+ '9:21':[1080,2520],'9:16':[1080,1920],'2:3':[1080,1620],'3:4':[1080,1440],'4:5':[1080,1350],
+ '1:1':[1600,1600],
+ '5:4':[1350,1080],'4:3':[1440,1080],'3:2':[1620,1080],'16:9':[1920,1080],'21:9':[2520,1080]
+};
+const deviceSizes={phone:[1206,2622],air:[1260,2736],max:[1320,2868],pad:[2064,2752],mini:[1488,2266]};
+const oldRatios={portrait:'9:16',wide:'16:9',square:'1:1'};
 export const lights={
  studio:{sky:'#ffffff',ground:'#717688',ambient:2.35,key:2.6,keyColor:'#ffffff',azimuth:32,elevation:42,fill:1.1,fillColor:'#b0c7ff',rim:.32,rimColor:'#ffffff',rimAzimuth:155,rimElevation:32,exposure:1,shadow:true,shadowOpacity:.29,softness:.5,tone:'neutral'},
  soft:{ambient:3.05,key:1.15,fill:1.55,shadowOpacity:.16,softness:.9},
@@ -20,15 +27,27 @@ const text=(s,n)=>typeof s==='string'?s.slice(0,n):'';
 const color=(v,f)=>HEX.test(v)?v:f;
 const tuple=(x,f)=>Array.isArray(x)&&x.length===3?x.map((v,i)=>num(v,-3000,3000,f[i])):[...f];
 export const initialCamera={position:[.25,1.03,3.8],target:[0,.65,0],fov:34,locked:false};
-export const initialWallpaper={preset:'phone',width:1600,height:2000,scale:1,landscape:false,quality:'standard',format:'png',background:'transparent',solid:'#191a32',colors:['#1e2b53','#685a95','#d9969a'],angle:135,radial:false,pattern:'ink',foreground:'#f6dfed',patternBase:'#276d79',patternScale:1,seed:7,photo:null,blur:0,dim:0};
+export const initialWallpaper={preset:'9:16',width:1600,height:2000,scale:1,quality:'standard',format:'png',background:'transparent',solid:'#191a32',colors:['#1e2b53','#685a95','#d9969a'],angle:135,radial:false,pattern:'ink',foreground:'#f6dfed',patternBase:'#276d79',patternScale:1,seed:7,photo:null,blur:0,dim:0};
 export function actor(game,name,x=0){return {id:uuid(),kind:'character',game,name,state:{},pose:'stand',x,y:0,z:0,rotation:0,pitch:0,roll:0,scale:1,hidden:false,anchored:false,joints:{},hands:{},attach:null,ownLight:null};}
 export function project(name='未命名场景',withActor=true){return {id:uuid(),name,updated:Date.now(),actors:withActor?[actor('spl3','角色 1')]:[],selected:null,camera:copy(initialCamera),lighting:{...lights.studio,preset:'studio'},wallpaper:copy(initialWallpaper)};}
 export function transform(a){return {x:num(a.x,-500,500,0),y:num(a.y,-500,500,0),z:num(a.z,-500,500,0),rotation:num(a.rotation,-1440,1440,0),pitch:num(a.pitch,-180,180,0),roll:num(a.roll,-180,180,0),scale:num(a.scale,.03,20,1)};}
 export function camera(raw={}){return {position:tuple(raw.position,initialCamera.position),target:tuple(raw.target,initialCamera.target),fov:num(raw.fov,12,90,34),locked:!!raw.locked};}
+export function swapFrame({preset,width,height}){
+ return preset==='custom'?{width:height,height:width}:{preset:preset.split(':').reverse().join(':')};
+}
+function readFrame(w){
+ const id=typeof w.preset==='string'?w.preset:'';
+ const key=Object.hasOwn(oldRatios,id)?oldRatios[id]:id;
+ const legacy=Object.hasOwn(deviceSizes,key)?deviceSizes[key]:null;
+ const preset=legacy||key==='custom'?'custom':Object.hasOwn(sizes,key)?key:initialWallpaper.preset;
+ const [width,height]=legacy||[num(w.width,64,limits.dimension,initialWallpaper.width),num(w.height,64,limits.dimension,initialWallpaper.height)];
+ const frame={preset,width,height};
+ if(w.landscape)Object.assign(frame,swapFrame(frame));
+ return frame;
+}
 export function outputSize(w){
- const base=sizes[w.preset]||sizes.custom;
- let [width,height]=w.preset==='custom'?[num(w.width,64,limits.dimension,1600),num(w.height,64,limits.dimension,2000)]:base;
- if(w.landscape)[width,height]=[height,width];const scale=num(w.scale,.5,4,1);
+ const frame=readFrame(w);
+ const [width,height]=sizes[frame.preset]||[frame.width,frame.height],scale=num(w.scale,.5,4,1);
  const limit=Math.min(scale,limits.dimension/Math.max(width,height),Math.sqrt(limits.area/(width*height)));
  return {width:Math.floor(width*limit),height:Math.floor(height*limit),limited:limit<scale-.001};
 }
@@ -63,9 +82,10 @@ export function normalizeProject(input){
  const w=input.wallpaper||{},v=p.wallpaper;
  for(const k of ['solid','foreground','patternBase'])v[k]=color(w[k],v[k]);
  v.colors=v.colors.map((s,i)=>color(w.colors?.[i],s));
- for(const [k,a,b] of [['width',64,8192],['height',64,8192],['scale',.5,4],['angle',0,360],['patternScale',.25,5],['seed',0,9999],['blur',0,32],['dim',0,.9]])v[k]=num(w[k],a,b,v[k]);
- for(const k of ['landscape','radial'])if(k in w)v[k]=!!w[k];
- for(const [k,options] of [['preset',Object.keys(sizes)],['quality',['draft','standard','high','ultra']],['background',['solid','gradient','pattern','photo','transparent']],['format',['png','jpeg']],['pattern',['ink','dot','checker','wave','stripe','grid']]])if(options.includes(w[k]))v[k]=w[k];
+ Object.assign(v,readFrame(w));
+ for(const [k,a,b] of [['scale',.5,4],['angle',0,360],['patternScale',.25,5],['seed',0,9999],['blur',0,32],['dim',0,.9]])v[k]=num(w[k],a,b,v[k]);
+ v.radial=!!w.radial;
+ for(const [k,options] of [['quality',['draft','standard','high','ultra']],['background',['solid','gradient','pattern','photo','transparent']],['format',['png','jpeg']],['pattern',['ink','dot','checker','wave','stripe','grid']]])if(options.includes(w[k]))v[k]=w[k];
  v.photo=text(w.photo,100)||null;
  // Old files may still contain authored keyframes. Preserve them on save only.
  const a=input.animation;

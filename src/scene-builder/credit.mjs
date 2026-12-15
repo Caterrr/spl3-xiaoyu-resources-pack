@@ -1,10 +1,10 @@
 import '../customizer-credit.js';
 
 const messages = {
-  zh: ['使用时请标注作者并附上主页链接', '特别感谢 ', ' 开发专业模式'],
-  en: ['Please credit the creator and link to their profile.', 'Special thanks to ', ' for developing Pro Mode'],
-  ja: ['ご利用の際は作者名とプロフィールのリンクを添えてください。', 'プロモードを開発してくれた ', ' さんに感謝します'],
-  ko: ['사용 시 제작자 이름과 프로필 링크를 남겨 주세요.', '전문가 모드를 개발해 주신 ', ' 님께 감사드립니다']
+  zh: ['使用时请标注作者', '特别感谢 ', ' 开发专业模式'],
+  en: ['Please credit the creator.', 'Special thanks to ', ' for developing Pro Mode'],
+  ja: ['ご利用の際は作者名を明記してください。', 'プロモードを開発してくれた ', ' さんに感謝します'],
+  ko: ['사용 시 제작자 이름을 표시해 주세요.', '전문가 모드를 개발해 주신 ', ' 님께 감사드립니다']
 };
 
 function setCreditCopy() {

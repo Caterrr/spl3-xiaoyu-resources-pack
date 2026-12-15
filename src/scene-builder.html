@@ -29,15 +29,36 @@
     <span data-scene-copy="previewExport">预览与导出</span>
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
   </button>
-  <button type="button" data-workspace="create" aria-controls="inspector-panel" hidden>
+  <button type="button" data-workspace="create" data-scene-aria="backToCreate" aria-label="返回创作" aria-controls="inspector-panel" hidden>
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5-7 7 7 7"/></svg>
     <span data-scene-copy="backToCreate">返回创作</span>
   </button>
   <output id="output-size" aria-live="polite" hidden></output>
-  <button id="download" aria-describedby="output-size output-problem" class="sb-primary" type="button" data-scene-export="image" hidden>
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>
-    <span id="download-label"></span>
-  </button>
+  <div class="sb-download-actions" id="download-actions" hidden>
+    <button id="download" aria-describedby="output-size output-problem" class="sb-primary" type="button" data-scene-export="image">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>
+      <span id="download-label"></span>
+    </button>
+    <button type="button" id="download-toggle" class="sb-primary" aria-label="更多下载选项" title="更多下载选项" data-scene-aria="moreDownloads" aria-controls="other-downloads" aria-expanded="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+    </button>
+    <div class="sb-fields sb-downloads" id="other-downloads" role="group" aria-labelledby="download-toggle" hidden>
+      <section id="model-exports" aria-labelledby="model-output" hidden>
+        <div class="sb-output-heading"><span id="model-output" data-scene-copy="modelOutput">下载模型</span><span id="model-name" data-language-notice></span></div>
+        <div id="model-options"></div>
+      </section>
+      <section id="reference-exports" aria-labelledby="reference-output" hidden>
+        <div class="sb-output-heading" id="reference-output" data-scene-copy="reference">下载参考图</div>
+        <div class="sb-row">
+          <button type="button" data-scene-export="lineart" data-scene-copy="lineart">线稿</button>
+          <button type="button" data-scene-export="depth" data-scene-copy="depth">深度</button>
+          <button type="button" data-scene-export="normal" data-scene-copy="normal">法线</button>
+          <button type="button" data-scene-export="clay" data-scene-copy="clay">白模</button>
+        </div>
+      </section>
+      <button type="button" id="share-image" data-scene-copy="share" hidden>分享上次图片</button>
+    </div>
+  </div>
 </header>
 <div class="sb-workspace">
   <section class="sb-stage" id="stage-panel" aria-label="场景预览，拖动旋转，双指或滚轮缩放" data-scene-aria="preview">
@@ -112,29 +133,13 @@
     </nav>
     <p id="output-problem" class="sb-help" role="status" hidden></p>
     <div class="sb-fields" id="inspector" tabindex="-1"></div>
-    <div class="sb-fields sb-downloads" id="other-downloads" hidden>
-      <details class="sb-disclosure" id="model-exports" hidden>
-        <summary><span data-scene-copy="modelOutput">下载模型</span><span id="model-name" data-language-notice></span></summary>
-        <div id="model-options"></div>
-      </details>
-      <details class="sb-disclosure" id="reference-exports">
-        <summary><span data-scene-copy="reference">下载参考图</span></summary>
-        <div class="sb-row">
-          <button type="button" data-scene-export="lineart" data-scene-copy="lineart">线稿</button>
-          <button type="button" data-scene-export="depth" data-scene-copy="depth">深度</button>
-          <button type="button" data-scene-export="normal" data-scene-copy="normal">法线</button>
-          <button type="button" data-scene-export="clay" data-scene-copy="clay">白模</button>
-        </div>
-      </details>
-      <button type="button" id="share-image" data-scene-copy="share" hidden>分享上次图片</button>
-    </div>
   </aside>
 </div>
 </main>
 <template id="scene-colors"><!-- include ink-fields --></template>
 <dialog id="scene-dialog" class="sb-dialog" aria-labelledby="dialog-title"><form method="dialog" class="sb-dialog-header"><h2 id="dialog-title"></h2><button value="cancel" aria-label="关闭">×</button></form><div id="dialog-body"></div></dialog>
 <dialog id="credit-dialog" data-credit-scope="scene" closedby="none" aria-labelledby="credit-title" aria-describedby="credit-author scene-credit-thanks">
-  <h2 id="credit-title" data-language-notice>使用时请标注作者并附上主页链接</h2>
+  <h2 id="credit-title" data-language-notice>使用时请标注作者</h2>
   <p id="credit-author">
     <a href="https://www.xiaohongshu.com/user/profile/5f78bfde000000000101dc31" target="_blank" rel="noopener noreferrer" aria-label="打开喝猫撸奶茶的小红书主页（新标签页）">
       <img src="./assets/credit-avatar.jpg" alt="" width="48" height="48">

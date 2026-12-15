@@ -13,8 +13,6 @@
  .site-header .game-menu-caret{margin-left:8px}
  .game-subnavigation{scroll-padding-block:12px}
  .site-header .game-subnavigation a{min-height:46px;padding-block:11px}
- .site-header{padding-block:20px 12px}
- .portal-page .site-header{padding-block:20px 12px}
  .portal-page .portal-content{padding-block:32px max(36px,env(safe-area-inset-bottom))}
  .game-choice{grid-template-columns:34% minmax(0,1fr) 26px;gap:10px;min-height:clamp(128px,18svh,154px)}
  .choice-title{font-size:clamp(28px,7.5vw,40px)}

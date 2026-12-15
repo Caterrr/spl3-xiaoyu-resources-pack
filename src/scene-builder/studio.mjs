@@ -15,7 +15,7 @@ import {listWeapons,compatibleWeapon} from './weapons.mjs';
 import {saveModelFile,loadModelFile} from '../model-files.js';
 import {imageSettings,modelFormats} from './output.mjs';
 import {makeStage,listModels,resource,drawBackground} from './render.mjs';
-import {actor,project,readProjects,saveProjects,normalizeProject,uuid,copy,outputSize,sizes,limits,lights,games,sections,binary,clamp,initialCamera} from './project.mjs';
+import {actor,project,readProjects,saveProjects,normalizeProject,uuid,copy,outputSize,sizes,swapFrame,limits,lights,games,sections,binary,clamp,initialCamera} from './project.mjs';
 
 const $=id=>document.getElementById(id), panel=$('inspector'), dlg=$('scene-dialog'), body=$('dialog-body');
 const nameOfLook=()=>selected()?.name??'搭配';
@@ -90,7 +90,10 @@ const copyByLang={
  hide:['隐藏模型','Hide model','モデルを隠す','모델 숨기기'],show:['显示模型','Show model','モデルを表示','모델 표시'],pin:['锁定位置','Lock position','位置を固定','위치 잠금'],unpin:['解锁位置','Unlock position','位置の固定を解除','위치 잠금 해제'],
  searchModel:['查找模型','Search models','モデルを検索','모델 검색'],
  wearCategory:['服装分类','Clothing category','服の種類','의상 분류'],wearSearch:['搜索服装','Search clothes','服を検索','의상 검색'],wearTools:['搭配工具','Look tools','コーデの操作','코디 도구'],appearance:['角色外观','Character details','キャラの外見','캐릭터 외형'],
- poseCategory:['姿势分类','Pose category','ポーズの種類','포즈 분류'],poseSearch:['搜索姿势','Search poses','ポーズを検索','포즈 검색'],commonPoses:['常用姿势','Common poses','よく使うポーズ','자주 쓰는 포즈'],allPoses:['全部','All','すべて','모두'],hands:['手势','Hand poses','手の形','손 모양'],joints:['关节细调','Joint controls','関節の調整','관절 조정'],
+ poseCategory:['姿势分类','Pose category','ポーズの種類','포즈 분류'],poseSearch:['搜索姿势','Search poses','ポーズを検索','포즈 검색'],commonPoses:['常用姿势','Common poses','よく使うポーズ','자주 쓰는 포즈'],allPoses:['全部','All','すべて','모두'],bodyPose:['整体姿势','Body','全身ポーズ','전체 포즈'],hands:['手势','Hands','手の形','손 모양'],joints:['关节细调','Joints','関節の調整','관절 조정'],
+ randomPose:['随机姿势','Random pose','ランダム','무작위 포즈'],resetPose:['还原姿势','Reset pose','ポーズを戻す','포즈 초기화'],
+ leftHand:['左手','Left hand','左手','왼손'],rightHand:['右手','Right hand','右手','오른손'],
+ joint:['关节','Joint','関節','관절'],clearJoints:['清除关节细调','Reset joints','関節の調整をリセット','관절 초기화'],
  full:['全身','Full body','全身','전신'],
  half:['半身','Half body','上半身','상반신'],
  closeShot:['特写','Close-up','アップ','클로즈업'],
@@ -150,6 +153,7 @@ const copyByLang={
  previewExport:['预览与导出','Preview & export','プレビューと書き出し','미리 보기 및 내보내기'],
  exportPreview:['导出预览','Export preview','書き出しプレビュー','내보내기 미리 보기'],
  backToCreate:['返回创作','Back to edit','編集に戻る','편집으로'],
+ moreDownloads:['更多下载选项','More downloads','その他のダウンロード','추가 다운로드'],
  download:['下载 {type}','Download {type}','{type} を保存','{type} 저장'],
  downloading:['正在生成…','Preparing…','作成中…','준비 중…'],
  started:['已开始下载','Download started','ダウンロードを開始しました','다운로드를 시작했어요'],
@@ -158,9 +162,8 @@ const copyByLang={
  modelOutput:['下载模型','Download model','モデルを保存','모델 다운로드'],
  modelTarget:['选择模型','Choose model','モデルを選択','모델 선택'],
  lineart:['线稿','Line art','線画','선화'],depth:['深度','Depth','深度','깊이'],normal:['法线','Normals','法線','노멀'],clay:['白模','Clay','白モデル','클레이'],
- size:['尺寸','Size','サイズ','크기'],swap:['交换宽高','Swap width and height','幅と高さを入れ替え','너비와 높이 바꾸기'],
+ ratio:['画布比例','Aspect ratio','縦横比','화면 비율'],swap:['交换宽高','Swap width and height','幅と高さを入れ替え','너비와 높이 바꾸기'],
  frameWidth:['宽度','Width','幅','너비'],frameHeight:['高度','Height','高さ','높이'],
- portrait:['9:16 竖屏','9:16 Portrait','9:16 縦長','9:16 세로'],square:['1:1 方形','1:1 Square','1:1 正方形','1:1 정사각형'],wide:['16:9 横屏','16:9 Landscape','16:9 横長','16:9 가로'],
  custom:['自定义','Custom','カスタム','사용자 지정'],
  scale:['分辨率倍率','Resolution scale','解像度倍率','해상도 배율'],precision:['渲染精度','Render quality','レンダリング品質','렌더링 품질'],
  standard:['标准','Standard','標準','표준'],high:['高','High','高','높음'],ultra:['极致','Ultra','最高','최고'],
@@ -313,14 +316,14 @@ async function buildScene({fit=false}={}){
  if(!stage)return;
  const v=++buildVersion, first=!started,pid=projectChange;
  note(t(doc.actors.length?'loadingScene':'emptyScene'));
- const pending=stage.sync(doc.actors);syncDownload();modelDownloads();
+ const pending=stage.sync(doc.actors);modelDownloads();syncDownload();
  const r=await pending;
  // Older builds can finish last and release the final loading lock.
  if(r.stale||v!==buildVersion||pid!==projectChange){syncDownload();return;}
  if((fit||first)&&doc.actors.length&&!r.errors.length){started=true;stage.frame();}else if(!r.errors.length&&doc.actors.length)started=true;
  $('retry-scene').hidden=!r.errors.length;note(r.errors.length?r.errors.join('；'):t(doc.actors.length?'sceneReady':'emptyScene'),!r.errors.length);
  if(missingPhoto&&missingPhoto===doc.wallpaper.photo&&doc.wallpaper.background==='photo'&&!r.errors.length)note(pt('missingPhoto'));
- updateVisual();buttons();modelDownloads();
+ updateVisual();modelDownloads();buttons();
  projectPreviews.refresh(doc);
  // The actor panel may need newly loaded skeleton/pose options.
  if(view==='character')previewEyes($('eye-swatches'),selected());
@@ -556,7 +559,12 @@ function projectList(){
 }
 function actorPatch(a,patch,rebuild=true){change(()=>{Object.assign(a,patch);if(!rebuild)stage?.applyPlacement(a);},{rebuild});}
 function changeLook(a,patch){change(()=>{a.state={...a.state,...patch};},{rebuild:true});}
-const handNames=[['','原手势'],['open','展开'],['relaxed','放松'],['fist','握拳'],['grip','抓握'],['point','指向'],['peace','剪刀手'],['thumb','点赞'],['rock','摇滚'],['ok','OK']];
+const handNames=[
+ ['','原手势','Default','元の手の形','기본'],['open','展开','Open','開く','펼치기'],['relaxed','放松','Relaxed','自然','편하게'],
+ ['fist','握拳','Fist','グー','주먹'],['grip','抓握','Grip','握る','잡기'],['point','指向','Point','指さす','가리키기'],
+ ['peace','剪刀手','Peace','ピース','브이'],['thumb','点赞','Thumbs up','サムズアップ','엄지 척'],['rock','摇滚','Rock','ロック','록'],['ok','OK','OK','OK','OK']
+];
+let poseArea='bodyPose';
 let outfitRows=20,poseRows=20,poseGroup='common',poseQuery='',outfitQuery='',wearSelect='outfit';
 const commonPoses=['rest','stand','crouch','Emote_WaveHands_EdWait','Emote_BlowKiss_EdWait',
  'Emote_SittingCrossedLegs_EdWait','Wait_Plaza_LeanWall00','win15'];
@@ -686,6 +694,13 @@ function wardrobe(parent,a,profile,n){
 function poses(parent,a,core){
  const all=[{id:'rest',label:'初始姿势'},...core.previewPoses.filter(p=>p.id!=='rest')];
  const byId=new Map(all.map(p=>[p.id,p]));
+ const apply=id=>{if(id!==a.pose)actorPatch(a,{pose:id,weapon:compatibleWeapon(id,a.weapon)});};
+ const random=()=>{
+  const options=all.filter(p=>p.id!=='rest'&&p.id!==a.pose);
+  if(options.length)apply(options[Math.floor(Math.random()*options.length)].id);
+ };
+ const actions=row(btn(t('randomPose'),random,{'data-pose-action':'random'}),
+  btn(t('resetPose'),()=>apply(byId.has('stand')?'stand':'rest'),{'data-pose-action':'reset'}));
  const common=commonPoses.map(id=>byId.get(id)).filter(Boolean);
  const groups=[...new Set(all.map(x=>x.group))].filter(Boolean);
  if(!['common','',...groups].includes(poseGroup))poseGroup='common';
@@ -697,7 +712,7 @@ function poses(parent,a,core){
   const ps=source.filter(p=>!query||(p.label+' '+p.id).toLowerCase().includes(query));
   showList(grid,ps,20,p=>{
    const label=p.id==='win15'?'斜举手':p.label;
-   const el=btn('',()=>actorPatch(a,{pose:p.id,weapon:compatibleWeapon(p.id,a.weapon)}),{class:'sb-choice','data-scene-pose':p.id,'aria-pressed':String(p.id===a.pose),title:label});
+   const el=btn('',()=>apply(p.id),{class:'sb-choice','data-scene-pose':p.id,'aria-pressed':String(p.id===a.pose),title:label});
    const im=poseThumbnail(p.id);
    if(im)el.append(im);
    else {const preview=make('span','',{class:'sb-pose-preview'});el.append(preview);
@@ -716,15 +731,39 @@ function poses(parent,a,core){
  const controls=make('div','',{class:'sb-picker-tools'});controls.append(
   menu(t('poseCategory'),[['common',t('commonPoses')],['',t('allPoses')],...groups.map(x=>[x,x])],poseGroup,v=>{poseGroup=v;poseRows=20;draw();}),search.wrapper);
  const arms=make('div','',{class:'sb-pose-weapon',hidden:''});
- f.append(controls,grid,arms,disclosure('scene-hands',t('hands'),group(null,row(
-  menu('左手',handNames,a.hands.left,v=>actorPatch(a,{hands:{...a.hands,left:v}})),menu('右手',handNames,a.hands.right,v=>actorPatch(a,{hands:{...a.hands,right:v}}))))));
+ f.append(actions,controls,grid,arms);
  listWeapons(a.pose).then(r=>{if(arms.isConnected&&r.length){arms.hidden=false;arms.replaceChildren(menu('手持武器',[['','不装备'],...r.map(x=>[x.key,x.label])],a.weapon,v=>actorPatch(a,{weapon:v})));}}).catch(()=>{});
  parent.append(f);
+}
+function poseControls(f,a,core){
+ const tabs=make('div','',{class:'sb-segment sb-pose-tabs',role:'group','aria-label':t('pose')});
+ for(const key of ['bodyPose','hands','joints']){
+  tabs.append(btn(t(key),()=>{
+   if(poseArea===key)return;
+   poseArea=key;void inspector();
+  },{'aria-pressed':String(poseArea===key),'data-pose-area':key}));
+ }
+ f.append(tabs);
+ if(poseArea==='hands'){
+  const options=handNames.map(([id,...names])=>[id,names[langIndex]]);
+  f.append(row(...['left','right'].map(side=>menu(t(side+'Hand'),options,a.hands[side],value=>actorPatch(a,{hands:{...a.hands,[side]:value}})))));
+  return;
+ }
+ if(tool==='pose')f.append(help(t('poseHint')));
+ if(poseArea==='bodyPose'){poses(f,a,core);return;}
+ const entry=stage?.entry(a.id),bones=[];entry?.made?.rig?.traverse(b=>{if(b.isBone&&b.name&&!bones.includes(b.name))bones.push(b.name);});
+ if(bones.length){
+  joint=bones.includes(joint)?joint:bones[0];const g=group(null,menu(t('joint'),bones.map(b=>[b,b]),joint,v=>{joint=v;stage.selectJoint(v);void inspector();}));
+  const b=entry.made.rig.getObjectByName(joint);
+  const rot=a.joints?.[joint]||[b.rotation.x,b.rotation.y,b.rotation.z].map(x=>Math.round(x*180/Math.PI));
+  for(const [i,k] of ['X','Y','Z'].entries())g.append(slider(k,Math.round(rot[i]),-180,180,1,(v,end)=>liveEdit(()=>{const q=[...(a.joints?.[joint]||rot)];q[i]=v;a.joints={...a.joints,[joint]:q};b.rotation[k.toLowerCase()]=v*Math.PI/180;stage.draw();},end,true)));
+  g.append(btn(t('clearJoints'),()=>actorPatch(a,{joints:{}}),{'data-pose-action':'clear'}));f.append(g);
+ }
 }
 async function inspector(){
  const version=++uiVersion,active=selected(), f=document.createDocumentFragment();
  const focused=document.activeElement;
- const focusAttr=panel.contains(focused)?['data-scene-pose','data-scene-wear','data-output','data-bg-option','data-ink-preset','data-ink-shuffle','aria-label'].find(k=>focused.hasAttribute(k)):null;
+ const focusAttr=panel.contains(focused)?['data-scene-pose','data-pose-area','data-pose-action','data-scene-wear','data-output','data-bg-option','data-ink-preset','data-ink-shuffle','aria-label'].find(k=>focused.hasAttribute(k)):null;
  const finish=()=>{
   if(version!==uiVersion)return;
   const keepFocus=focusAttr&&document.activeElement===focused;
@@ -785,19 +824,7 @@ async function inspector(){
     f.append(colorPanel(a,profile,n));
    }else if(view==='style'){const wear=make('div');f.append(wear);wardrobe(wear,a,profile,n);}
   }
-  if(profile&&view==='pose'){
-   if(tool==='pose')f.append(help(t('poseHint')));
-   poses(f,a,profile.core);
-   f.append(row(btn('随机一个姿势',()=>{const p=profile.core.previewPoses.filter(x=>x.id!=='rest');if(p.length)actorPatch(a,{pose:p[Math.floor(Math.random()*p.length)].id,joints:{},hands:{}});}),btn('还原姿势',()=>actorPatch(a,{joints:{},hands:{}}))));
-   const entry=stage?.entry(a.id),bones=[];entry?.made?.rig?.traverse(b=>{if(b.isBone&&b.name&&!bones.includes(b.name))bones.push(b.name);});
-   if(bones.length){
-    joint=bones.includes(joint)?joint:bones[0];const g=group(null,menu('关节',bones.map(b=>[b,b]),joint,v=>{joint=v;stage.selectJoint(v);void inspector();}));
-    const b=entry.made.rig.getObjectByName(joint);
-    const rot=a.joints?.[joint]||[b.rotation.x,b.rotation.y,b.rotation.z].map(x=>Math.round(x*180/Math.PI));
-    for(const [i,k] of ['X','Y','Z'].entries())g.append(slider(k,Math.round(rot[i]),-180,180,1,(v,end)=>liveEdit(()=>{const q=[...(a.joints?.[joint]||rot)];q[i]=v;a.joints={...a.joints,[joint]:q};b.rotation[k.toLowerCase()]=v*Math.PI/180;stage.draw();},end,true)));
-    g.append(btn('清除关节细调',()=>actorPatch(a,{joints:{},hands:{}})));f.append(disclosure('joints',t('joints'),g));
-   }
-  }
+  if(profile&&view==='pose')poseControls(f,a,profile.core);
  }
  if(view==='actor'){
   const c=doc.camera;
@@ -851,20 +878,15 @@ function canvasSettings(){
  const w=doc.wallpaper,format=imageSettings(w).format;
  const set=patch=>change(()=>Object.assign(w,patch));
  const holder=make('div','',{class:'sb-canvas'});
- const presetTitles={phone:'iPhone',air:'iPhone Air',max:'iPhone Max',pad:'iPad',mini:'iPad mini'};
- const presets=Object.entries(sizes).map(([key,[width,height]])=>{
-  if(key==='custom')return [key,t(key)];
-  if(w.landscape)[width,height]=[height,width];
-  if(presetTitles[key])return [key,presetTitles[key]+'  '+width+' × '+height];
-  return [key,t(width===height?'square':width>height?'wide':'portrait')];
- });
- const preset=menu(t('size'),presets,w.preset,v=>set({preset:v}));
- const swap=btn('',()=>set({landscape:!w.landscape}),{class:'sb-swap','data-output':'swap','aria-label':t('swap'),title:t('swap')});
+ const presets=Object.keys(sizes).map(ratio=>[ratio,ratio]);
+ presets.push(['custom',t('custom')]);
+ const preset=menu(t('ratio'),presets,w.preset,v=>set({preset:v}));
+ const swap=btn('',()=>set(swapFrame(w)),{class:'sb-swap','data-output':'swap','aria-label':t('swap'),title:t('swap')});
  swap.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h10v16H3zM16 4a6 6 0 0 1 5 6m-3-2 3 3 2-3M16 14h5v6h-5"/></svg>';
  const line=make('div','',{class:'sb-canvas-size'});line.append(preset,swap);holder.append(line);
  if(w.preset==='custom'){
   for(const [i,label] of ['frameWidth','frameHeight'].entries()){
-   const key=(w.landscape?['height','width']:['width','height'])[i];
+   const key=['width','height'][i];
    const input=make('input','',{type:'number',min:64,max:limits.dimension,step:1,'aria-label':t(label),inputmode:'numeric'});
    input.value=w[key];
    input.oninput=()=>{
@@ -943,6 +965,27 @@ function backgroundSettings(){
  }
  return bg;
 }
+const downloadActions=$('download-actions'),downloadToggle=$('download-toggle'),downloadMenu=$('other-downloads');
+function showDownloads(open,focus=false){
+ downloadMenu.hidden=!open;
+ downloadToggle.setAttribute('aria-expanded',String(open));
+ if(focus){
+  const target=open?downloadMenu.querySelector('section:not([hidden]) :is(select,button):enabled, #share-image:not([hidden])'):downloadToggle;
+  target?.focus({preventScroll:true});
+ }
+}
+downloadToggle.addEventListener('click',e=>showDownloads(downloadMenu.hidden,e.detail===0));
+downloadToggle.addEventListener('keydown',e=>{
+ if(e.key==='ArrowDown'){e.preventDefault();showDownloads(true,true);}
+});
+function dismissDownloads(e){
+ if(!downloadMenu.hidden&&!downloadMenu.contains(e.target)&&!downloadToggle.contains(e.target))showDownloads(false);
+}
+document.addEventListener('pointerdown',dismissDownloads);
+document.addEventListener('focusin',dismissDownloads);
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&!downloadMenu.hidden){e.preventDefault();showDownloads(false,true);}
+});
 const mimeOf=format=>format==='jpeg'?'image/jpeg':'image/png';
 function canvasBlob(canvas,mime){return new Promise((ok,fail)=>canvas.toBlob(b=>b?ok(b):fail(Error(t('encodeError'))),mime,.94));}
 let take;
@@ -993,6 +1036,9 @@ function syncDownload(){
  $('reference-exports').hidden=empty;
  for(const b of $('reference-exports').querySelectorAll('button'))b.disabled=busy||pending;
  $('share-image').hidden=take?.project!==doc.id;
+ downloadToggle.hidden=$('model-exports').hidden&&$('reference-exports').hidden&&$('share-image').hidden;
+ downloadToggle.disabled=busy;
+ if(busy||downloadToggle.hidden)showDownloads(false);
  if($('canvas-limit')){
   $('canvas-limit').hidden=!size.limited;
   panel.querySelector('.sb-swap').disabled=size.width===size.height;
@@ -1032,27 +1078,23 @@ function modelDownloads(){
 
 async function shareLast(){
  if(take?.project!==doc.id)return;
+ showDownloads(false,true);
  try{await navigator.share({files:[take.file]});}catch(e){if(e.name!=='AbortError')error(e);}
 }
 async function exporting(doWork){
  if(workspace!=='export'||busy||!stage)return;
- const focused=document.activeElement;
+ const focused=downloadMenu.hidden?document.activeElement:downloadToggle;
  busy=true;buttons();note(t('downloading'));
  try{await doWork();note(t('started'));}catch(e){error(e);}
  finally{
   busy=false;buttons();resize();
-  if(focused?.isConnected&&focused.matches('[data-scene-export]')&&document.activeElement===document.body)focused.focus({preventScroll:true});
+  if(workspace==='export'&&document.activeElement===document.body&&downloadActions.contains(focused))focused.focus({preventScroll:true});
  }
 }
 $('download').addEventListener('click',()=>exporting(()=>imageExport()));
 $('share-image').addEventListener('click',shareLast);
 for(const b of $('reference-exports').querySelectorAll('button')){
  b.addEventListener('click',()=>exporting(()=>imageExport(b.dataset.sceneExport)));
-}
-for(const d of $('other-downloads').querySelectorAll('details')){
- d.addEventListener('toggle',()=>{
-  if(d.open&&d.getBoundingClientRect().bottom>innerHeight)d.scrollIntoView({block:'nearest'});
- });
 }
 
 try{
@@ -1103,7 +1145,8 @@ function showWorkspace(preview){
  workspace=preview?'export':'create';
  view=preview?'wallpaper':editPosition.view;
  $('create-title').hidden=$('projects').hidden=previewButton.hidden=preview;
- $('preview-title').hidden=$('output-size').hidden=$('download').hidden=backButton.hidden=$('other-downloads').hidden=!preview;
+ $('preview-title').hidden=$('output-size').hidden=downloadActions.hidden=backButton.hidden=!preview;
+ showDownloads(false);
  const tabs=document.querySelector('.sb-tabs');
  if(preview)tabs.after($('roster'));else tabs.before($('roster'));
  $('selection-tools').open=false;

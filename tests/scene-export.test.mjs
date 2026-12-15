@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {imageSettings,modelFormats} from '../src/scene-builder/output.mjs';
-import {initialWallpaper,limits,outputSize} from '../src/scene-builder/project.mjs';
+import {initialWallpaper,limits,normalizeProject,outputSize,project,sizes,swapFrame} from '../src/scene-builder/project.mjs';
 
 test('Transparency forces PNG without replacing the saved opaque format',()=>{
  const w=Object.freeze({...initialWallpaper,format:'jpeg'});
@@ -49,5 +49,44 @@ test('An empty selection, a missing asset and a pending rebuild offer no files',
  assert.deepEqual(modelFormats(null,{ready:true}),[]);
  for(const entry of [undefined,{}, {ready:true,pending:true},{ready:true,error:'missing'}]){
   assert.deepEqual(modelFormats({kind:'character'},entry),[]);
+ }
+});
+
+test('The canvas starts at 9:16 and each ratio can be swapped in either direction',()=>{
+ const {wallpaper}=project();
+ assert.deepEqual(outputSize(wallpaper),{width:1080,height:1920,limited:false});
+ for(const preset of Object.keys(sizes)){
+  assert.match(preset,/^[0-9]+:[0-9]+$/);
+  const [x,y]=preset.split(':').map(Number);
+  const w={...wallpaper,preset,scale:1.5},size=outputSize(w);
+  assert.equal(size.width*y,size.height*x);
+  const rotated={...w,...swapFrame(w)};
+  assert.equal(rotated.preset,y+':'+x);
+  assert.deepEqual(outputSize(rotated),{width:size.height,height:size.width,limited:false});
+  assert.deepEqual({...rotated,...swapFrame(rotated)},w);
+  assert.deepEqual(normalizeProject({actors:[],wallpaper:rotated}).wallpaper,rotated);
+ }
+});
+
+test('Older device projects retain exact dimensions, orientation and scale on every load',()=>{
+ const old={phone:[1206,2622],air:[1260,2736],max:[1320,2868],pad:[2064,2752],mini:[1488,2266]};
+ for(const [preset,[x,y]] of Object.entries(old))for(const landscape of [true,false]){
+  const saved={actors:[],wallpaper:{preset,landscape,scale:.5,width:100,height:200}};
+  const migrated=normalizeProject(saved);
+  const [width,height]=landscape?[y,x]:[x,y];
+  assert.equal(migrated.wallpaper.preset,'custom');
+  assert.deepEqual([migrated.wallpaper.width,migrated.wallpaper.height],[width,height]);
+  assert.deepEqual(outputSize(migrated.wallpaper),{width:width/2,height:height/2,limited:false});
+  assert.deepEqual(normalizeProject(JSON.parse(JSON.stringify(migrated))).wallpaper,migrated.wallpaper);
+ }
+});
+
+test('Legacy ratio names and custom widths survive a project round trip without a second rotation',()=>{
+ for(const [preset,expected] of [['wide','9:16'],['square','1:1'],['portrait','16:9'],['custom','custom']]){
+  const w={preset,width:380,height:570,landscape:true,scale:2};
+  const scene=normalizeProject({actors:[],wallpaper:w});
+  assert.equal(scene.wallpaper.preset,expected);
+  assert.deepEqual(outputSize(normalizeProject(scene).wallpaper),outputSize(w));
+  if(preset==='custom')assert.deepEqual(swapFrame(scene.wallpaper),{width:380,height:570});
  }
 });
