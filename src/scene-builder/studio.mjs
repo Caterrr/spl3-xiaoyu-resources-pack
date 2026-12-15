@@ -1,3 +1,5 @@
+import {projectText as pt} from './project-text.mjs?v=b3ee18f3a1d7';
+import {assets,checkGLB,checkPhoto,commitProject,configuration,localProject,openProjectFile,packageProject} from './project-files.mjs?v=123a924ab63b';
 import {readSceneHandoff,clearSceneHandoff} from './handoff.mjs?v=8ee8cd6216a7';
 import {loadProfile} from '../look-profiles.js?v=d95058a3d445';
 import {savedLooks, syncLooks, changeLook as changeSavedLook} from '../account.js?v=94b36b1379d6';
@@ -5,9 +7,10 @@ import {readLookInput,saveNewLook} from '../look-library.js?v=841b55fc6313';
 import {createProjectPreviews} from './project-previews.mjs?v=b50595877f0e';
 import {createScenePreviews} from './look-previews.mjs?v=4746ead8ab7a';
 import {poseThumbnail} from '../pose-thumbnails.js';
-import {listWeapons,compatibleWeapon} from './weapons.mjs?v=b18abb1087aa';
+import {listWeapons,compatibleWeapon} from './weapons.mjs?v=6decfec6124e';
 import {saveModelFile,loadModelFile} from '../model-files.js';
-import {makeStage,listModels,findItem,resource,drawBackground,lockStrings} from './render.mjs?v=eaa074ac38ef';
+import {listedModel} from '../catalog-visibility.mjs?v=5912c729e099';
+import {makeStage,listModels,resource,drawBackground,lockStrings} from './render.mjs?v=f27880931c05';
 import {actor,project,readProjects,saveProjects,normalizeProject,uuid,copy,transform,outputSize,limits,lights,sizes,games,sections,binary,clamp,initialCamera} from './project.mjs?v=047d88136878';
 
 const $=id=>document.getElementById(id), panel=$('inspector'), dlg=$('scene-dialog'), body=$('dialog-body');
@@ -19,7 +22,7 @@ const projectPreviews=createProjectPreviews({
 });
 dlg.addEventListener('close',()=>{if(!dlg.open)projectPreviews.clear();});
 const state=readProjects(),hadSaved=state.projects.length>0;
-if(!state.projects.length){const p=project();p.selected=p.actors[0].id;state.projects.push(p);state.current=p.id;}
+if(!state.projects.length){const p=project(pt('untitled'));p.selected=p.actors[0].id;state.projects.push(p);state.current=p.id;}
 let doc=state.projects.find(p=>p.id===state.current)||state.projects[0];
 const intakeUrl=new URL(location.href),carryToken=intakeUrl.searchParams.get('carry');
 let importedLook=false,carryIssue='';
@@ -28,7 +31,7 @@ if(carryToken){
   const incoming=readSceneHandoff(sessionStorage,carryToken);
   if(incoming){
    if(hadSaved&&state.projects.length>=limits.projects)throw Error('PROJECT_LIMIT');
-   const fresh=project('角色合照',false),a=actor(incoming.game,'角色 1');
+   const fresh=project(pt('portrait'),false),a=actor(incoming.game,'角色 1');
    a.state=incoming.state;a.pose=incoming.pose||'rest';a.weapon=incoming.weapon||'';
    fresh.actors=[a];fresh.selected=a.id;
    const normalized=normalizeProject(fresh);
@@ -45,7 +48,7 @@ if(carryToken){
 let workspace='create', view='character', tool='view', axis='free', joint='', busy=false, playing=false, openLibVersion=0, uiVersion=0, started=hadSaved, stage, cachedImage=null, imageKey=null;
 let past=[],future=[],dragBase=null,lastCamera,saveTimer,backdropStamp,backdropImage;
 const selected=()=>doc.actors.find(a=>a.id===doc.selected)||null;
-let statusTimer;
+let statusTimer,missingPhoto=null;
 const note=(s,quiet=false)=>{
  clearTimeout(statusTimer);
  const el=$('status');el.textContent=s;el.dataset.quiet=String(quiet);
@@ -66,6 +69,7 @@ const copyByLang={
  firstAdd:['＋ 添加模型','＋ Add a model','＋ モデルを追加','＋ 모델 추가'],
  add:['添加角色或道具','Add a character or prop','キャラや小物を追加','캐릭터 또는 소품 추가'],
  models:['场景模型','Models in this scene','シーンのモデル','장면 속 모델'],modelActions:['模型操作','Model actions','モデルの操作','모델 작업'],
+ addSpl2:['喷2角色','Splatoon 2 character','スプラ2のキャラ','스플래툰 2 캐릭터'],
  addSpl3:['喷3角色','Splatoon 3 character','スプラ3のキャラ','스플래툰 3 캐릭터'],addRaiders:['涂击队角色','Raiders character','レイダースのキャラ','레이더스 캐릭터'],
  library:['从模型库添加','Choose from library','ライブラリから選ぶ','라이브러리에서 선택'],import:['导入 GLB','Import GLB','GLB を読み込む','GLB 가져오기'],
  preview:['场景预览，拖动旋转或移动所选模型','Scene preview. Drag to rotate or move the selected model.','シーンのプレビュー。ドラッグで視点またはモデルを動かします。','장면 미리 보기. 드래그해 시점이나 선택한 모델을 움직입니다.'],
@@ -122,7 +126,7 @@ function flag(title,value,fn){const l=make('label','',{class:'sb-toggle'}),e=mak
 function swatch(title,value,fn){const i=make('input','',{type:'color','aria-label':title});i.value=value;i.addEventListener('change',()=>fn(i.value));return field(title,i);}
 function put(target,saved=doc){
  const index=state.projects.findIndex(p=>p.id===saved.id);if(index>=0)state.projects[index]=saved;else state.projects.push(saved);
- state.current=target;try{saveProjects(state);}catch{note('浏览器存储空间不足，建议先导出项目文件。');}
+ state.current=target;try{saveProjects(state);}catch{note(pt('storageError'));}
 }
 function save(){doc.updated=Date.now();clearTimeout(saveTimer);put(doc.id);updateProjectBadge();}
 function postpone(){clearTimeout(saveTimer);saveTimer=setTimeout(save,240);}
@@ -228,6 +232,7 @@ async function buildScene({fit=false}={}){
  if(r.stale||v!==buildVersion||pid!==projectChange)return;
  if((fit||first)&&doc.actors.length&&!r.errors.length){started=true;stage.frame();}else if(!r.errors.length&&doc.actors.length)started=true;
  $('retry-scene').hidden=!r.errors.length;note(r.errors.length?r.errors.join('；'):(doc.actors.length?'场景就绪':'空白场景'),!r.errors.length);
+ if(missingPhoto&&missingPhoto===doc.wallpaper.photo&&doc.wallpaper.background==='photo'&&!r.errors.length)note(pt('missingPhoto'));
  updateVisual();buttons();
  projectPreviews.refresh(doc);
  // The actor panel may need newly loaded skeleton/pose options.
@@ -255,8 +260,14 @@ function updateWallpaper(){
  $('lock-time').style.transform='scaleY('+w.clockHeight+')';
  const s=lockStrings();$('lock-date').textContent=s.day;$('lock-time').textContent=s.time;resize();
  if(imageKey!==w.photo){
-  imageKey=w.photo;cachedImage?.close?.();cachedImage=null;
-  const wanted=imageKey;if(wanted)binary(wanted).then(b=>b?createImageBitmap(b):null).then(img=>{if(wanted===imageKey){cachedImage=img;resize();}else img?.close?.();}).catch(error);
+  imageKey=w.photo;missingPhoto=null;cachedImage?.close?.();cachedImage=null;
+  const wanted=imageKey;
+  if(wanted)binary(wanted).then(b=>b?createImageBitmap(b):null).then(img=>{
+   if(wanted!==imageKey){img?.close?.();return;}
+   cachedImage=img;
+   if(!img&&doc.wallpaper.background==='photo'){missingPhoto=wanted;note(pt('missingPhoto'));}
+   resize();
+  }).catch(error);
  }
 }
 function add(a){
@@ -284,13 +295,7 @@ function remove(){
 }
 async function importModel(f){
  if(!f)return;
- if(!/\.glb$/i.test(f.name)||f.size>98*1024*1024)throw Error('请选择不超过 98 MB 的 GLB 文件');
- const h=new DataView(await f.slice(0,12).arrayBuffer());if(h.byteLength<12||h.getUint32(0,true)!==0x46546c67||h.getUint32(4,true)!==2||h.getUint32(8,true)!==f.size)throw Error('不是完整的 GLB 2.0 文件');
- const jsonHeader=new DataView(await f.slice(12,20).arrayBuffer());
- if(jsonHeader.byteLength!==8||jsonHeader.getUint32(4,true)!==0x4e4f534a)throw Error('GLB 缺少模型数据');
- const end=20+jsonHeader.getUint32(0,true);if(end>f.size||end>16*1024*1024)throw Error('GLB 数据不完整或过大');
- const gltf=JSON.parse(await f.slice(20,end).text());
- if([...(gltf.buffers||[]),...(gltf.images||[])].some(x=>x.uri&&!x.uri.startsWith('data:')))throw Error('请导入包含内嵌资源的 GLB，不支持外链贴图');
+ try{await checkGLB(f);}catch(e){throw Error(pt(e.message));}
  const id=uuid();await binary(id,f);add({...actor('spl3',f.name.replace(/\.glb$/i,''),.65),kind:'import',assetId:id});
 }
 function open(title,...items){$('dialog-title').textContent=title;body.replaceChildren(...items);if(!dlg.open)dlg.showModal();}
@@ -332,20 +337,135 @@ async function chooseProject(id){
 }
 function projectList(){
  projectPreviews.clear();
- const rows=make('div','',{class:'sb-project-grid'});
- const addBlank=btn('',()=>{if(state.projects.length>=limits.projects)throw Error('当前浏览器已达项目数量上限');const n=project('新场景',false);state.projects.push(n);void chooseProject(n.id);},{class:'sb-project-tile sb-new-project'});
- addBlank.append(make('span','＋',{class:'sb-tile-icon','aria-hidden':'true'}),make('strong','新建项目'));rows.append(addBlank);
- const file=make('input','',{type:'file',accept:'.json,application/json','aria-label':'导入场景项目'});const importLabel=make('label','导入项目',{class:'sb-button'});importLabel.append(file);
- file.addEventListener('change',async()=>{try{const f=file.files?.[0];if(!f)return;if(f.size>2*1024*1024)throw Error('导入项目超过大小上限');if(state.projects.length>=limits.projects)throw Error('当前浏览器已达项目数量上限');const p=normalizeProject(JSON.parse(await f.text()));p.id=uuid();state.projects.push(p);await chooseProject(p.id);}catch(e){error(e);}});
- for(const p of [...state.projects].sort((a,b)=>b.updated-a.updated)){
-  const el=make('article','',{class:'sb-project-card'}),tile=btn('',()=>chooseProject(p.id),{class:'sb-project-tile',title:p.name,'aria-current':p.id===doc.id?'true':null});
-  const preview=make('canvas','',{class:'sb-project-preview','aria-hidden':'true'});
-  tile.append(preview,make('strong',p.name),make('small',(p.id===doc.id?'当前 · ':'')+p.actors.length+' 件'));
-  projectPreviews.watch(preview,p);
-  const actions=make('details'),summary=make('summary','项目操作');
-  actions.append(summary,row(btn('重命名',()=>{const v=prompt('项目名称',p.name);if(v?.trim()){p.name=v.trim().slice(0,60);put(doc.id,p);projectList();}}),btn('复制',()=>{if(state.projects.length>=limits.projects)throw Error('项目已达数量上限');const n=copy(p);n.id=uuid();n.name=p.name+' 副本';n.updated=Date.now();put(doc.id,n);projectList();}),btn('下载',()=>saveModelFile(new Blob([JSON.stringify(p,null,2)],{type:'application/json'}),safeName(p.name)+'.json')),btn('删除',()=>{if(!confirm('删除项目「'+p.name+'」？'))return;state.projects=state.projects.filter(x=>x.id!==p.id);void projectPreviews.forget(p.id);if(p.id===doc.id){doc=state.projects[0]||project('新场景',false);past=[];future=[];save();resume();}else save();projectList();})));el.append(tile,actions);rows.append(el);
+ const rows=make('div','',{class:'sb-project-grid','data-language-notice':'projects'});
+ const message=make('p','',{class:'sb-project-message',role:'status','data-language-notice':'projects',hidden:''});
+ const live=()=>dlg.open&&message.isConnected;
+ const report=key=>{
+  message.hidden=!key;
+  message.textContent=key?pt(key):'';
+  if(key)message.scrollIntoView({block:'nearest'});
+ };
+ // Keep errors in the dialog. Closing it during an import cancels activation.
+ const run=async(key,task)=>{
+  if(!live()||body.inert)return;
+  body.inert=true;report(key);
+  try{await task();}
+  catch(e){if(live())report(e.message);}
+  finally{body.inert=false;}
+ };
+ const full=()=>state.projects.length>=limits.projects;
+ function install(incoming,repair){
+  return run('saving',async()=>{
+   await commitProject(incoming,p=>{
+    if(!live()||busy||playing)throw Error('storageError');
+    if(!repair&&full())throw Error('limit');
+    const projects=state.projects.map(x=>x.id===doc.id?doc:x);
+    if(repair){
+     const index=projects.findIndex(x=>x.id===p.id);
+     if(index<0)throw Error('invalidProject');
+     projects[index]=p;
+    }else{
+     p.id=uuid();projects.push(p);
+    }
+    p.updated=Date.now();
+    const next={projects,current:p.id};
+    saveProjects(next);
+    clearTimeout(saveTimer);Object.assign(state,next);doc=p;
+   });
+   past=[];future=[];started=true;dlg.close();updateProjectBadge();resume();
+  });
  }
- open('项目',rows,row(importLabel),help('项目保存在此浏览器。'));
+ function relink(incoming,repair=false){
+  if(!live())return;
+  report('');
+  const missing=incoming.refs.filter(ref=>!ref.file);
+  const files=make('div','',{class:'sb-missing-files','data-language-notice':'projects'});
+  const apply=btn(pt(repair?'repair':'import'),()=>install(incoming,repair),{class:'sb-primary',disabled:''});
+  for(const ref of missing){
+   const photo=ref.kind==='photo',label=photo?pt('background'):ref.name+'.glb';
+   const input=make('input','',{type:'file',accept:photo?'image/*':'.glb','aria-label':label});
+   const choice=make('label','',{class:'sb-button'}),caption=make('span',pt('locate'));
+   choice.append(caption,input);
+   const line=row(make('span',label),choice);
+   input.addEventListener('change',async()=>{
+    const file=input.files[0];input.value='';if(!file)return;
+    ref.file=null;apply.disabled=true;caption.textContent=pt('locate');
+    await run('',async()=>{
+     try{await (photo?checkPhoto:checkGLB)(file);}
+     catch(e){input.focus();throw e;}
+     ref.file=file;ref.fresh=true;caption.textContent=file.name;caption.title=file.name;
+     apply.disabled=missing.some(r=>!r.file);
+    });
+   });
+   files.append(line);
+  }
+  projectPreviews.clear();
+  open(pt('repair'),files,message,row(btn(pt('back'),projectList),apply));
+  dlg.scrollTop=0;
+ }
+ const addBlank=btn('',()=>{
+  if(full())return report('limit');
+  const n=project(pt('blank'),false);state.projects.push(n);void chooseProject(n.id);
+ },{class:'sb-project-tile sb-new-project'});
+ addBlank.append(make('span','＋',{class:'sb-tile-icon','aria-hidden':'true'}),make('strong',pt('create')));rows.append(addBlank);
+ const file=make('input','',{type:'file',accept:'.json,.zip,application/json,application/zip','aria-label':pt('import')});
+ const importLabel=make('label',pt('import'),{class:'sb-button','data-language-notice':'projects'});importLabel.append(file);
+ file.addEventListener('change',async()=>{
+  const f=file.files?.[0];file.value='';if(!f)return;
+  if(full())return report('limit');
+  let incoming;
+  await run('loading',async()=>{incoming=await openProjectFile(f);});
+  if(!incoming||!live())return;
+  if(incoming.refs.some(r=>!r.file))relink(incoming);
+  else await install(incoming,false);
+ });
+ for(const p of [...state.projects].sort((a,b)=>b.updated-a.updated)){
+  const hasFiles=assets(p).length>0;
+  const choose=async()=>{
+   if(!hasFiles)return chooseProject(p.id);
+   let incoming;
+   await run('',async()=>{incoming=await localProject(p);});
+   if(!incoming||!live())return;
+   if(incoming.refs.some(r=>!r.file))relink(incoming,true);
+   else await chooseProject(p.id);
+  };
+  const el=make('article','',{class:'sb-project-card'}),tile=btn('',choose,{class:'sb-project-tile',title:p.name,'aria-current':p.id===doc.id?'true':null});
+  const preview=make('canvas','',{class:'sb-project-preview','aria-hidden':'true'});
+  const count=pt(p.actors.length===1?'item':'items',p.actors.length);
+  tile.append(preview,make('strong',p.name),make('small',(p.id===doc.id?pt('current'):'')+count));
+  projectPreviews.watch(preview,p);
+  const actions=make('details'),summary=make('summary',pt('actions'));
+  const renameProject=()=>{
+   const v=prompt(pt('name'),p.name);
+   if(v?.trim()){p.name=v.trim().slice(0,60);put(doc.id,p);updateProjectBadge();projectList();}
+  };
+  const duplicateProject=()=>{
+   if(full())return report('limit');
+   const n=copy(p);n.id=uuid();n.name=pt('copy',p.name).slice(0,60);n.updated=Date.now();put(doc.id,n);projectList();
+  };
+  const deleteProject=()=>{
+   if(!confirm(pt('confirm',p.name)))return;
+   state.projects=state.projects.filter(x=>x.id!==p.id);void projectPreviews.forget(p.id);
+   if(p.id===doc.id){doc=state.projects[0]||project(pt('blank'),false);past=[];future=[];save();resume();}
+   else save();
+   projectList();
+  };
+  const download=()=>run('packing',async()=>{
+   try{
+    const bundle=await packageProject(p);
+    if(live()){saveModelFile(bundle,safeName(p.name)+'.zip');report('');}
+   }catch(e){
+    if(e.message!=='missingFiles')throw e;
+    relink(await localProject(p),true);
+   }
+  });
+  const config=()=>run('',()=>saveModelFile(configuration(p),safeName(p.name)+'.json'));
+  const tools=row(btn(t('rename'),renameProject),btn(t('duplicate'),duplicateProject));
+  if(hasFiles)tools.append(btn(pt('bundle'),download,{'data-project-download':'zip'}));
+  tools.append(btn(pt(hasFiles?'configOnly':'config'),config,{'data-project-download':'json'}),btn(pt('remove'),deleteProject));
+  actions.append(summary,tools);el.append(tile,actions);rows.append(el);
+ }
+ open(t('projects'),rows,message,row(importLabel),help(pt('storage')));
 }
 function actorPatch(a,patch,rebuild=true){change(()=>{Object.assign(a,patch);if(!rebuild)stage?.applyPlacement(a);},{rebuild});}
 function changeLook(a,patch){change(()=>{a.state={...a.state,...patch};},{rebuild:true});}
@@ -625,7 +745,7 @@ function wallpaper(part){
  }
  if(w.background==='photo'){
   const f=make('input','',{type:'file',accept:'image/*','aria-label':'上传背景照片'});
-  f.addEventListener('change',async()=>{try{const b=f.files?.[0];if(!b)return;if(b.size>24*1024*1024)throw Error('背景照片请小于 24 MB');const id=uuid();const im=await createImageBitmap(b);im.close();await binary(id,b);set({photo:id});}catch(e){error(e);}});
+  f.addEventListener('change',async()=>{try{const b=f.files?.[0];if(!b)return;try{await checkPhoto(b);}catch(e){throw Error(pt(e.message));}const id=uuid();await binary(id,b);set({photo:id});}catch(e){error(e);}});
   bg.append(field('背景照片',f),slider('模糊',w.blur,0,32,1,(v,e)=>liveEdit(()=>w.blur=v,e)),slider('压暗',w.dim,0,.9,.02,(v,e)=>liveEdit(()=>w.dim=v,e)));
  }
  if(part==='background')return bg;
@@ -723,7 +843,7 @@ function exportMenu(){
   btn(t('exportVideo')+(videoType?' · '+videoType:''),run(videoExport),{disabled:videoType?null:'','data-scene-export':'video'}));
  open(t('exportScene'),actions,...(take?[btn(t('share'),shareLast)]:[]),
   disclosure('reference-exports',t('reference'),row(...[['线稿','lineart'],['深度','depth'],['法线','normal'],['白模','clay']].map(([label,pass])=>btn(label,run(()=>imageExport(pass)),{'data-scene-export':pass})))),
-  ...(selected()?[disclosure('model-exports',t('modelOutput'),row(...[['glb','GLB'],['vrm','VRM'],['blend','Blender']]
+  ...(selected()&&(selected().kind!=='prop'||listedModel(stage?.entry(selected().id)?.item))?[disclosure('model-exports',t('modelOutput'),row(...[['glb','GLB'],['vrm','VRM'],['blend','Blender']]
    .filter(([format])=>selected().kind==='character'||format==='glb'||(format==='blend'&&selected().kind==='prop'))
    .map(([format,label])=>btn(label,run(()=>characterExport(format)),{'data-scene-export':format}))))]:[]));
 }
@@ -741,7 +861,7 @@ const addControl=$('add-model');
 function addMenu(){
  const addGame=game=>{addCharacter(game);dlg.close();};
  const choices=make('div','',{class:'sb-add-options'});
- choices.append(btn(t('addSpl3'),()=>addGame('spl3'),{id:'add-spl3'}),btn(t('addRaiders'),()=>addGame('raiders'),{id:'add-raiders'}),
+ choices.append(btn(t('addSpl2'),()=>addGame('spl2'),{id:'add-spl2'}),btn(t('addSpl3'),()=>addGame('spl3'),{id:'add-spl3'}),btn(t('addRaiders'),()=>addGame('raiders'),{id:'add-raiders'}),
   btn(t('library'),library,{id:'open-library'}),btn(t('import'),()=>{dlg.close();$('import-model').click();},{id:'import-trigger'}));
  open(t('add'),choices);choices.querySelector('button').focus({preventScroll:true});
 }

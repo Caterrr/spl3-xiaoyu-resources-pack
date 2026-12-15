@@ -7,23 +7,26 @@ import {loadProfile} from '../look-profiles.js?v=d95058a3d445';
 import {loadModelFile} from '../model-files.js';
 import {createWeaponMount} from '../pose-weapons.js?v=7566a7205f7c';
 import {binary,camera,clamp,outputSize,poseAt,transform} from './project.mjs?v=047d88136878';
+import {sceneModelIndex} from '../catalog-visibility.mjs?v=5912c729e099';
 import {siteModelUrls} from '../site-model-urls.mjs';
 const base=document.querySelector('meta[name=resource-base]').content;
 const records=new Map();
 const rads=x=>T.MathUtils.degToRad(x);
 const nextFrame=()=>new Promise(r=>requestAnimationFrame(r));
 export const resource=path=>new URL(path,path?.startsWith('/spl3-xiaoyu-resources-pack/')?location.href:base).href;
-export async function listModels(game,section){
+async function catalog(game,section){
  const key=game+':'+section;
  if(!records.has(key))records.set(key,(async()=>{
   const part=(game==='spl3'||game==='spl2')&&section==='skills'?'sub-special':section;
   const response=await fetch(new URL('../catalog/'+game+'/'+part+'.json',import.meta.url),{cache:'no-cache'});
   if(!response.ok)throw Error('该模型分类暂时无法加载');
-  const json=await response.json();const rows=game==='spl2'?json.items.map(siteModelUrls):json.items||[];return rows.flatMap(row=>Array.isArray(row.variants)?row.variants.map(v=>({...row,...v,variants:undefined})):row).filter(x=>x.id&&x.glb);
+  const {items=[]}=await response.json();
+  return sceneModelIndex(game==='spl2'?items.map(siteModelUrls):items);
  })().catch(e=>{records.delete(key);throw e;}));
  return records.get(key);
 }
-export async function findItem(a){const item=(await listModels(a.game,a.section)).find(x=>x.id===a.itemId);if(!item)throw Error('资源库里找不到这个模型');return item;}
+export async function listModels(game,section){return (await catalog(game,section)).choices;}
+export async function findItem(a){const item=(await catalog(a.game,a.section)).byId.get(a.itemId);if(!item)throw Error('资源库里找不到这个模型');return item;}
 function dispose(root){
  root.traverse(o=>{o.geometry?.dispose();o.skeleton?.dispose();for(const m of o.material?(Array.isArray(o.material)?o.material:[o.material]):[]){for(const v of Object.values(m)){if(v?.isTexture)v.dispose();}m.dispose();}});
 }

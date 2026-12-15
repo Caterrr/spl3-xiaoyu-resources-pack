@@ -405,7 +405,7 @@ bindColorInput($('ink'),$('ink-hex'),color=>{if (state && color !== state.color)
 bindColorInput($('skin'),$('skin-hex'),color=>{
   if (state && (color !== state.skinColor || state.skinPreset !== null)) change({skinColor:color,skinPreset:null});
 });
-$('gear').onchange=()=>{gear=$('gear').value;showGallery();};
+$('gear').onchange=()=>{gear=$('gear').value;showGallery();$('outfits').scrollTop=0;};
 $('dice').onclick=()=>{
   if(!ready||saving||!core)return;
   const choices=core.previewPoses.filter(p=>p.id!==pose);

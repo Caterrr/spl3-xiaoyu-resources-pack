@@ -130,8 +130,9 @@ html[data-game=spl3] [data-edition=spl3],html[data-game=raiders] [data-edition=r
 }
 @media(max-width:760px) and (min-height:620px) {
   .customizer-layout {--mobile-preview:clamp(200px,35svh,390px)}
-  .preview-surface {position:sticky;top:0;z-index:6;background:var(--editor-bg)}
-  .character-stage {height:var(--mobile-preview)}
+  /* Only the preview sticks. The scene link and status scroll above the tabs. */
+  .preview-surface {display:contents}
+  .character-stage {position:sticky;top:0;z-index:6;height:var(--mobile-preview)}
   .tab-toolbar {top:var(--mobile-preview)}
   .editor-panel :is(button,select,input) {scroll-margin-top:calc(var(--mobile-preview) + 52px)}
 }
@@ -160,6 +161,14 @@ html[data-game=spl3] [data-edition=spl3],html[data-game=raiders] [data-edition=r
   #panel-outfit > :not(.outfit-scroll),#panel-pose > :not(.pose-list,#weapon-picker),
   #weapon-picker > :not(.weapon-grid) {flex:none}
   #panel-pose :is(.pose-list,.weapon-grid) {min-height:0;max-height:none}
+
+  /* Scroll the whole form instead of squeezing sliders below fixed filters. */
+  #panel-outfit:has(.headgear-adjustment:not([hidden])) {overflow-y:auto}
+  #panel-outfit:has(.headgear-adjustment:not([hidden])) .outfit-scroll {flex:none;overflow:visible}
+}
+@media(min-width:761px) and (min-height:480px) and (max-height:625px) {
+  #panel-outfit {overflow-y:auto}
+  #panel-outfit .outfit-scroll {flex:none;overflow:visible}
 }
 
 @media (min-width: 701px) and (max-width: 980px) {

@@ -113,9 +113,15 @@ function render(){if(renderer&&scene&&camera)renderer.render(scene,camera);}
 function frameHeadgear(editing){
   if(!camera||!controls)return;
   if(editing){
-    previewBeforeHeadgear={position:camera.position.clone(),target:controls.target.clone(),limit:controls.maxDistance};
+    const outfit=$('#panel-outfit'),toggle=outfit.querySelector('.headgear-edit');
+    const scroll=outfit.scrollTop;
+    if(toggle&&outfit.scrollHeight>outfit.clientHeight){
+      outfit.scrollTop+=toggle.getBoundingClientRect().top-outfit.getBoundingClientRect().top-6;
+    }
+    previewBeforeHeadgear={scroll,position:camera.position.clone(),target:controls.target.clone(),limit:controls.maxDistance};
     fitCamera();
   }else if(previewBeforeHeadgear){
+    $('#panel-outfit').scrollTop=previewBeforeHeadgear.scroll;
     camera.position.copy(previewBeforeHeadgear.position);
     controls.target.copy(previewBeforeHeadgear.target);
     controls.maxDistance=previewBeforeHeadgear.limit;

@@ -5,7 +5,9 @@ const globe=document.querySelector('[data-language]');
 if(globe&&!wasShown()){
   let bubble,motes,timer,pending,finished=false;
   const stop=()=>{finished=true;clearTimeout(pending);observer.disconnect();};
-  const hide=()=>{clearTimeout(timer);bubble?.remove();motes?.remove();globe.classList.remove('welcome-hint-beacon');};
+  const menuOpen=()=>document.querySelector('[data-nav-menu][data-open="true"]');
+  const menus=new MutationObserver(()=>{if(menuOpen()){stop();hide();}});
+  const hide=()=>{menus.disconnect();clearTimeout(timer);bubble?.remove();motes?.remove();globe.classList.remove('welcome-hint-beacon');};
   const position=()=>{
     if(!bubble?.isConnected)return;
     const r=globe.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,w=bubble.offsetWidth;
@@ -15,6 +17,7 @@ if(globe&&!wasShown()){
     motes.style.left=cx+'px';motes.style.top=cy+'px';
   };
   const show=()=>{
+    if(menuOpen()){stop();return;}
     if(finished||globe.getAttribute('aria-expanded')==='true'||wasShown()||document.querySelector('dialog[open]'))return;
     remember();
     stop();
@@ -35,6 +38,7 @@ if(globe&&!wasShown()){
   const attempt=()=>{if(!finished&&!pending)pending=setTimeout(()=>{pending=undefined;show();},500);};
   const observer=new MutationObserver(()=>{if(!document.querySelector('dialog[open]'))attempt();});
   observer.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['open']});
+  for(const menu of document.querySelectorAll('[data-nav-menu]'))menus.observe(menu,{attributes:true,attributeFilter:['data-open']});
   globe.addEventListener('click',()=>{remember();stop();hide();});
   globe.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'&&bubble){stop();hide();}});
   document.addEventListener('keydown',e=>{if(e.key==='Escape')hide();});

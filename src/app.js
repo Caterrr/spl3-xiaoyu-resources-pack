@@ -6,6 +6,7 @@ import {createCatalogFilter} from './catalog-filter.js?v=02862b94c2a1';
 import {weaponType, weaponTypeIcon, weaponTypeLabels} from './weapon-types.js?v=2f7a149f7c5d';
 import {createGearBrandFilter} from './gear-brand-filter.js?v=4c004d38e6db';
 import {loadingFailure} from './loading-failure.js?v=69a02a24ac31';
+import {listedModel} from './catalog-visibility.mjs?v=5912c729e099';
 import {siteModelUrls} from './site-model-urls.mjs';
 const resourceBase=document.querySelector('meta[name=resource-base]')?.content||'';
 const resourceUrl=path=>new URL(path,resourceBase||location.href).href;
@@ -14,7 +15,7 @@ const links=[...document.querySelectorAll('.navigation a[data-section]')].filter
 const content=document.querySelector('#content');
 // Keep legacy source IDs resolvable while presenting complete items in the gallery.
 function completeGallery(rows,section,isSpl2){
- const complete=rows.filter(row=>!row.assemblyPartOf&&!row.catalogHold).map(row=>isSpl2?siteModelUrls(row):row);
+ const complete=rows.filter(listedModel).map(row=>isSpl2?siteModelUrls(row):row);
  for(const row of complete){
   for(const format of ['glb','blend']){
    if(row[format]?.startsWith('./verified-downloads/'))row[format]=new URL(row[format],document.baseURI).href;

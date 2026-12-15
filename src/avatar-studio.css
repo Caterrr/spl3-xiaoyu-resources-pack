@@ -36,6 +36,16 @@ h1 span{font-weight:450;color:var(--muted);font-size:.65em}
 .sections button[aria-pressed=true]{color:var(--fg);font-weight:700}
 .sections button[aria-pressed=true]:after{content:"";position:absolute;bottom:-1px;left:20%;right:20%;height:3px;border-radius:3px;background:var(--accent)}
 .panel{padding:24px 0 8px;display:grid;gap:22px}
+@media(min-width:761px) {
+  .tools:has(#wear:not([hidden])){
+    display:flex;flex-direction:column;
+    max-height:max(245px,calc(100dvh - var(--studio-header-height,86px) - 48px));
+  }
+  .sections,#wear>:not(#outfits){flex:none}
+  #wear{display:flex;flex-direction:column;min-height:0}
+  #wear,#outfits{overflow-y:auto;scrollbar-width:thin}
+  #outfits{min-height:123px;grid-auto-rows:max-content;align-content:start;overscroll-behavior-y:contain}
+}
 fieldset{padding:0;margin:0;min-width:0;border:0}
 legend,.stack,.identity label,.custom-color{font-size:14px;font-weight:650}
 legend{margin:0 0 10px;padding:0}

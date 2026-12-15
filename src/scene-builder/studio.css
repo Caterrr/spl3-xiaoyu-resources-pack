@@ -233,8 +233,15 @@
 .sb .sb-pose-list .sb-choice {min-height:92px;align-content:center;padding:3px 4px;font-weight:650;}
 .sb-pose-list .pose-art {width:min(72px,100%);aspect-ratio:1;display:block;background-repeat:no-repeat;background-size:600% 400%;}
 .sb-pose-list .sb-choice-label {line-height:1.18;}
-.sb-add-options {display:grid;gap:6px;grid-template-columns:repeat(2,minmax(0,1fr));}
-.sb-dialog .sb-add-options button {min-height:48px;border-radius:10px;background:#252525;text-align:left;}
+.sb-add-options {display:grid;gap:6px;grid-template-columns:repeat(6,minmax(0,1fr));}
+.sb-dialog .sb-add-options button {grid-column:span 3;min-width:0;min-height:48px;padding-inline:8px;border-radius:10px;background:#252525;text-align:center;overflow-wrap:anywhere;}
+.sb-add-options button[id^="add-"] {grid-column:span 2;}
+@media(max-width:355px) {
+  .sb-dialog .sb-add-options button[id^="add-"] {grid-column:1/-1}
+}
+@media(max-width:419px) {
+  html:not(:lang(zh)) .sb-dialog .sb-add-options button[id^="add-"] {grid-column:1/-1}
+}
 .sb-dialog:has(.sb-add-options),.sb-dialog:has([data-scene-export]) {width:min(450px,calc(100% - 26px));}
 @media(max-width:355px) {.sb-fields .sb-pose-list {grid-template-columns:repeat(3,minmax(0,1fr));}}
 
@@ -275,7 +282,16 @@
 .sb-dialog .sb-tile-icon {font-size:1.4rem;}
 .sb-dialog .sb-new-project {border:1px dashed #ffffff70;}
 .sb-dialog summary {cursor:pointer;font-size:.8rem;color:var(--sb-muted);}
-.sb-project-card details .sb-row {margin-top:6px;}
+.sb-project-card details .sb-row {margin-top:6px;gap:4px}
+.sb-dialog .sb-project-card details button {padding-inline:6px;max-width:100%;min-width:0;overflow-wrap:anywhere;text-wrap:balance}
+.sb-dialog .sb-project-card details [data-project-download=zip] {flex-basis:100%;padding-inline:2px;color:var(--sb-accent)}
+.sb-dialog .sb-project-card summary {overflow-wrap:anywhere}
+.sb-dialog:has(.sb-missing-files) {width:min(480px,calc(100% - 26px))}
+.sb-missing-files {display:grid;gap:12px;min-width:0}
+.sb-missing-files .sb-row {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;overflow-wrap:anywhere}
+.sb-missing-files .sb-button span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.sb-dialog #dialog-body:has(.sb-project-grid,.sb-missing-files) {grid-template-columns:minmax(0,1fr)}
+.sb-dialog #dialog-body>.sb-project-message {color:var(--sb-ink);scroll-margin-top:68px}
 .sb-button {position:relative;display:inline-flex;align-items:center;justify-content:center;min-height:40px;}
 .sb-button input {position:absolute;inset:0;width:100%;opacity:0;cursor:pointer;}
 .sb-button:focus-within {outline:2px solid var(--sb-accent);outline-offset:3px;}
