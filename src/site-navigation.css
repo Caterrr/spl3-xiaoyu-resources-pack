@@ -5,26 +5,22 @@
 html .site-header[data-site-nav="drill"] .game-navigation{display:flex;flex-flow:row nowrap;justify-content:flex-start;align-items:center;gap:clamp(10px,2.7vw,34px)!important}
 html .site-header[data-site-nav="drill"] .game-navigation>li{display:block}
 html .site-header[data-site-nav="drill"] .game-navigation>li>.game-menu-trigger{min-width:0;width:auto;justify-content:flex-start;padding-inline:0;white-space:nowrap}
-.site-header[data-site-nav="drill"] .game-navigation>li>.game-menu-trigger:hover::after{transform:scaleX(1)}
 .site-header[data-site-nav="drill"] .social-links{display:flex;flex-flow:row nowrap;align-items:center;gap:4px;margin:0;flex:none}
 .site-header[data-site-nav="drill"] .social-links > :is(button,.feature-menu){flex:none}
 .site-header[data-site-nav="drill"] .feature-menu>.game-menu-trigger{width:44px;height:44px;display:grid;place-items:center}
 .site-header[data-site-nav="drill"] .game-subnavigation{border:0;border-radius:0;box-shadow:none;background:#100f0fed;backdrop-filter:blur(16px);padding:12px 16px 16px;overflow:auto;overscroll-behavior:contain}
 .site-header[data-site-nav="drill"] .feature-menu>#feature-subnavigation{width:min(272px,calc(100vw - 2 * var(--site-nav-edge)));right:0;left:auto}
-.site-header[data-site-nav="drill"] #model-library-menu{overflow-anchor:none;max-height:min(590px,calc(100dvh - 100px))}
 .site-header[data-site-nav="drill"] .game-subnavigation [hidden]{display:none!important}
 .site-header[data-site-nav="drill"] .game-subnavigation [data-nav-view]>ul:not(.gear-subnavigation){margin:0;padding:0;list-style:none}
 .site-header[data-site-nav="drill"] .game-subnavigation [data-nav-view]>h2{font:400 1em/1.4 var(--font-navigation);margin:4px 0 8px;color:var(--accent);outline:0}
 .site-header[data-site-nav="drill"] .game-subnavigation :is(.nav-drill-next,.nav-drill-back){display:flex;align-items:center;min-height:46px;padding:10px 0;color:#bbb;font:inherit;background:none;border:0;cursor:pointer;text-align:start}
 .site-header[data-site-nav="drill"] .nav-drill-next{width:100%;justify-content:space-between}
-.site-header[data-site-nav="drill"] .nav-drill-next::after{content:"";flex:none;width:6px;height:6px;margin-inline-end:3px;border:solid currentColor;border-width:1px 1px 0 0;transform:rotate(45deg)}
+.site-header[data-site-nav="drill"] #model-library-menu .nav-drill-next::after{content:"";flex:none;width:6px;height:6px;margin-inline-end:3px;border:solid currentColor;border-width:1px 1px 0 0;transform:rotate(45deg)}
 .site-header[data-site-nav="drill"] .game-subnavigation .nav-drill-back{min-width:44px;font-family:system-ui,sans-serif}
 .site-header[data-site-nav="drill"] .game-subnavigation :is(.nav-drill-next,.nav-drill-back):is(:hover,:focus-visible){color:#fff}
-.site-header[data-site-nav="drill"] #nav-game-spl3 .gear-menu-caret{margin-inline-start:0}
 .site-header[data-site-nav="drill"] .game-subnavigation a{white-space:normal}
 .site-header[data-site-nav="drill"] #feature-subnavigation [data-nav-view="root"] :is(a,button){display:flex;align-items:center;gap:10px}
 .site-header[data-site-nav="drill"] #feature-subnavigation .nav-contact-option{width:max-content}
-.site-header[data-site-nav="drill"] #feature-subnavigation .nav-contact-option::after{display:none}
 .site-header[data-site-nav="drill"] .feature-option-icon{width:19px;height:19px;flex:0 0 19px}
 .site-header[data-site-nav="drill"] #feature-subnavigation .menu-spectrum{min-width:0;overflow-wrap:anywhere}
 .site-header[data-site-nav="drill"] [data-nav-view][data-nav-motion="forward"]:not([hidden]){animation:site-nav-forward 220ms var(--ease) both}
@@ -53,7 +49,32 @@ html .site-header[data-site-nav="drill"] .game-navigation>li>.game-menu-trigger{
  max-height:min(540px,calc(100dvh - 112px - env(safe-area-inset-bottom)));
  padding:8px 14px;scrollbar-width:thin;
 }
-.site-header[data-site-nav="drill"] #model-library-menu{width:min(220px,calc(100vw - 2 * var(--site-nav-edge)))}
+/* Keep the game column stationary when the category column opens. */
+.site-header[data-site-nav="drill"] #model-library-menu{
+ --menu-opacity:.85;
+ --available:calc(100vw - 2 * var(--site-nav-edge));
+ --games-width:min(182px,calc(var(--available) / 2));
+ display:grid;grid-template-columns:var(--games-width) minmax(0,1fr);
+ width:var(--games-width);padding:0;overflow:hidden;overflow-anchor:none;
+ max-height:min(580px,calc(100dvh - 112px - env(safe-area-inset-bottom)));
+}
+.site-header[data-site-nav="drill"] #model-library-menu:has([data-nav-next][aria-expanded="true"]){
+ width:min(388px,var(--available));
+}
+#model-library-menu>[data-nav-view]{
+ opacity:1;transform:none;
+ min-width:0;min-height:0;max-height:inherit;padding:8px clamp(10px,3vw,14px);
+ overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
+}
+#model-library-menu>[data-nav-view]:not([data-nav-view="root"]){border-inline-start:1px solid #ffffff26}
+#model-library-menu .nav-drill-next{gap:6px}
+#model-library-menu .nav-drill-next[aria-expanded="true"]{color:#fff}
+#model-library-menu .gear-menu-caret{flex:none;margin-inline:auto 3px}
+.site-header[data-site-nav="drill"] #model-library-menu a{width:100%}
+.site-header[data-site-nav="drill"] #model-library-menu a::after{content:none}
+#model-library-menu :is(button,a)>span:first-child{
+ display:inline-block;position:relative;min-width:0;max-width:100%;overflow-wrap:anywhere;
+}
 .site-header[data-site-nav="drill"] #creator-subnavigation{width:min(190px,calc(100vw - 2 * var(--site-nav-edge)))}
 .site-header[data-site-nav="drill"] .feature-menu>#feature-subnavigation{width:min(272px,calc(100vw - 2 * var(--site-nav-edge)))}
 body:has(.site-header[data-site-nav="drill"]) .language-picker{
@@ -61,14 +82,14 @@ body:has(.site-header[data-site-nav="drill"]) .language-picker{
  max-height:calc(100dvh - 112px - env(safe-area-inset-bottom));
 }
 @media(max-width:840px){
- .site-header[data-site-nav="drill"] #model-library-menu{left:var(--site-nav-edge);right:auto;width:min(206px,calc(100vw - 2 * var(--site-nav-edge)))}
+ .site-header[data-site-nav="drill"] #model-library-menu{left:var(--site-nav-edge);right:auto}
  .site-header[data-site-nav="drill"] #creator-subnavigation{left:clamp(24px,22vw,94px);right:auto;width:min(178px,calc(100vw - 35vw))}
  .site-header[data-site-nav="drill"] .feature-menu>#feature-subnavigation{left:auto;right:var(--site-nav-edge);width:min(250px,calc(100vw - 2 * var(--site-nav-edge)))}
 }
 
 .site-header[data-site-nav="drill"] :is(#model-library-menu,#creator-subnavigation,#feature-subnavigation),
 body:has(.site-header[data-site-nav="drill"]) .language-picker{
- background-color:rgb(12 11 13 / .70);
+ background-color:rgb(12 11 13 / var(--menu-opacity,.70));
  -webkit-backdrop-filter:blur(16px);
  backdrop-filter:blur(16px);
 }
@@ -84,9 +105,38 @@ body:has(.site-header[data-site-nav="drill"]) .language-picker{
 .site-header[data-site-nav="drill"] #feature-subnavigation .menu-spectrum{
  background:none;-webkit-text-fill-color:currentColor;
 }
-.site-header[data-site-nav="drill"] #feature-subnavigation :is(a,button)::after{background-color:#fff}
 .site-header[data-site-nav="drill"] #feature-subnavigation .contact-option svg [fill]:not([fill="none"]){fill:currentColor}
 .site-header[data-site-nav="drill"] #feature-subnavigation .contact-option svg [stroke]:not([stroke="none"]){stroke:currentColor}
 .site-header[data-site-nav="drill"] #nav-games a{display:flex;align-items:center;min-height:46px}
+
+/* One underline for the header and its menus. Model links keep a full-row hit area. */
+.site-header[data-site-nav="drill"] :is(a,button),
+body:has(.site-header[data-site-nav="drill"]) #site-language-picker button{
+ --nav-scale:0;position:relative;
+}
+.site-header[data-site-nav="drill"] .game-subnavigation :is(button,a):is(:hover,:focus-visible),
+.site-header[data-site-nav="drill"] #feature-subnavigation .contact-option span,
+body:has(.site-header[data-site-nav="drill"]) #site-language-picker button{transform:none}
+.site-header[data-site-nav="drill"] .language-switch svg{transform:none!important}
+.site-header[data-site-nav="drill"] :is(.game-menu-trigger,.social-links>button)::after,
+.site-header[data-site-nav="drill"] :is(#creator-subnavigation,#feature-subnavigation) :is(a,button)::after,
+.site-header[data-site-nav="drill"] #model-library-menu :is(a,button)>span:first-child::after,
+body:has(.site-header[data-site-nav="drill"]) #site-language-picker button::after{
+ content:"";display:block;pointer-events:none;position:absolute;left:0;bottom:6px;
+ width:100%;height:2px;background-color:#81feff;transform:scaleX(var(--nav-scale));
+ transform-origin:left;transition:transform var(--nav-line-time,360ms) var(--ease);
+}
+.site-header[data-site-nav="drill"] :is(.game-menu-trigger,.social-links>button)::after{bottom:2px}
+.site-header[data-site-nav="drill"] #model-library-menu :is(a,button)>span:first-child::after{bottom:-4px}
+.site-header[data-site-nav="drill"] :is(a,button):is(:focus-visible,[aria-current="page"],[aria-expanded="true"]),
+.site-header[data-site-nav="drill"] [data-active="true"]>:is(.game-menu-trigger,.gear-menu-trigger),
+body:has(.site-header[data-site-nav="drill"]) #site-language-picker button:is([aria-current="true"],:focus-visible){--nav-scale:1}
+@media(hover:hover) and (pointer:fine){
+ .site-header[data-site-nav="drill"] :is(a,button):hover,
+ body:has(.site-header[data-site-nav="drill"]) #site-language-picker button:hover{--nav-scale:1}
+}
+@media(prefers-reduced-motion:reduce){
+ .site-header[data-site-nav="drill"],body:has(.site-header[data-site-nav="drill"]) #site-language-picker{--nav-line-time:0s}
+}
 
 body:has(.feature-menu[data-open="true"]) :is(.home-globe-hint,.home-globe-particles){visibility:hidden;pointer-events:none}

@@ -61,10 +61,17 @@ test('the same real navigation is applied across main and nested site documents'
    assert.doesNotMatch(h,/href="\.\/index\.html"/);
    assert.match(h,/data-nav-solo href="\.\/customizer\.html\?mode=solo"/);
    assert.match(h,/data-game="spl3" data-section="sub-special"/);
-   assert.match(h,/data-nav-view="spl3" hidden inert>[\s\S]*?class="gear-subnavigation"/);
-   assert.match(h,/data-nav-view="raiders" hidden inert>/);
-   assert.doesNotMatch(h,/data-section="customizer"/);
-   assert.match(h,/data-nav-view="phantom" hidden inert/);
+   const library=h.split('id="model-library-menu"')[1].split('data-nav-menu="create"')[0];
+   assert.doesNotMatch(library,/data-nav-back|<h2|data-section="customizer"/);
+   assert.equal((library.match(/data-nav-next=/g)||[]).length,4);
+   for(const id of ['spl3','raiders','phantom','spl2']){
+    assert.ok(library.includes('id="nav-pick-'+id+'" data-nav-next="'+id+'" aria-controls="nav-game-'+id+'" aria-expanded="false"'));
+    assert.ok(library.includes('id="nav-game-'+id+'" data-nav-view="'+id+'" hidden inert><ul aria-labelledby="nav-pick-'+id+'">'));
+    assert.ok(library.includes('data-game="'+id+'" data-section="characters"'));
+   }
+   assert.equal((library.match(/class="gear-subnavigation"/g)||[]).length,2);
+   assert.doesNotMatch(library,/<(?:a|button)\b[^>]*>(?!<span>)/);
+   assert.match(h,/id="nav-games"[^>]*><button[^>]*data-nav-back/);
    assert.match(h,/data-site-theme-open/);
    assert.match(h,/data-language type="button"/);
    const ids=[...h.matchAll(/\sid="([^"]+)"/g)].map(m=>m[1]);

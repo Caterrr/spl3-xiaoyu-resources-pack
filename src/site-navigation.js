@@ -23,6 +23,7 @@
     panel:menu.querySelector(':scope > .game-subnavigation'),
     views:[...menu.querySelectorAll('[data-nav-view]')],
     groups:[...menu.querySelectorAll('.gear-menu')],
+    games:menu.dataset.navMenu==='models'?[...menu.querySelectorAll('[data-nav-next]')]:null,
     level:'root',
     closeTimer:0,
   })).filter(({trigger,panel})=>trigger&&panel);
@@ -32,23 +33,52 @@
     group.querySelector('.gear-menu-trigger').setAttribute('aria-expanded',String(open));
     group.querySelector('.gear-subnavigation').inert=!open;
   }
-  function visibleItems(control){
-    return [...control.panel.querySelectorAll('a[href], button:not([disabled]), input:checked')].filter(element=>!element.closest('[hidden], [inert]'));
+  function visibleItems(panel){
+    return [...panel.querySelectorAll('a[href], button:not([disabled]), input:checked')].filter(element=>!element.closest('[hidden], [inert]'));
   }
   function showLevel(control,next,{motion='none',focus=false}={}){
     const active=control.views.find(view=>view.dataset.navView===next);
     if(!active)return;
     const old=control.level;
+    if(control.games){
+      clearTimeout(control.switchTimer);control.switchTimer=0;
+      if(next===old)return;
+      for(const game of control.games)game.setAttribute('aria-expanded',String(game.dataset.navNext===next));
+    }
     for(const group of control.groups)if(group.dataset.open==='true')setGroupOpen(group,false);
     for(const level of control.views){
+      if(control.games&&level.dataset.navView==='root')continue;
       const showing=level===active;
       level.hidden=!showing;level.inert=!showing;
       level.dataset.navMotion=showing?motion:'none';
     }
     control.level=next;control.panel.scrollTop=0;
+    if(control.games)active.scrollTop=0;
     if(focus){
       const el=next==='root'?active.querySelector('[data-nav-next="'+old+'"]'):active.querySelector('h2');
       el?.focus({preventScroll:true});
+    }
+  }
+  function selectGame(control,game,focus=false){
+    showLevel(control,game.dataset.navNext);
+    if(focus)visibleItems(document.getElementById(game.getAttribute('aria-controls')))[0]?.focus();
+  }
+  function bindGameColumns(control){
+    const cancel=()=>{clearTimeout(control.switchTimer);control.switchTimer=0;};
+    for(const game of control.games){
+      const select=()=>selectGame(control,game);
+      const schedule=ms=>{cancel();control.switchTimer=setTimeout(select,ms);};
+      game.addEventListener('pointerenter',event=>{
+        if(!hover.matches||event.pointerType!=='mouse'||control.menu.dataset.open!=='true')return;
+        if(control.level==='root'||control.level===game.dataset.navNext)select();
+        else schedule(85);
+      });
+      // A diagonal trip to a category can cross several other game rows.
+      game.addEventListener('pointermove',event=>{
+        if(control.switchTimer&&event.movementX>0)schedule(180);
+      });
+      game.addEventListener('pointerleave',cancel);
+      game.addEventListener('focus',()=>{if(game.matches(':focus-visible'))select();});
     }
   }
   function setOpen(control,open){
@@ -80,7 +110,7 @@
       for(const link of links){
         const target=new URL(link.href,location.href);
         const current=key==='models'?page==='library.html'&&link.dataset.game===game&&link.dataset.section===section:
-          target.origin===location.origin&&target.pathname===location.pathname;
+          target.origin===location.origin&&(key==='create'?target.pathname.split('/').at(-1)===page:target.pathname===location.pathname);
         if(current)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');
       }
       for(const group of c.groups)group.dataset.active=String(!!group.querySelector('[aria-current=page]'));
@@ -89,7 +119,8 @@
     }
   }
   for(const control of controls){
-    const {menu,trigger,panel,groups}=control;
+    const {menu,trigger,panel,groups,games}=control;
+    if(games)bindGameColumns(control);
     for(const group of groups){
       const button=group.querySelector('.gear-menu-trigger');
       button.addEventListener('click',()=>setGroupOpen(group,group.dataset.open!=='true'));
@@ -120,17 +151,23 @@
     trigger.addEventListener('keydown',event=>{
       if(!['ArrowDown','ArrowUp'].includes(event.key))return;
       event.preventDefault();setOpen(control,true);
-      const choices=visibleItems(control);
+      const choices=games||visibleItems(panel);
       (event.key==='ArrowUp'?choices.at(-1):choices[0])?.focus();
     });
     menu.addEventListener('keydown',event=>{
       if(menu.dataset.open!=='true')return;
       if(event.key==='Escape'){
         event.preventDefault();event.stopPropagation();
-        if(control.level!=='root')showLevel(control,'root',{motion:'back',focus:true});
+        if(!games&&control.level!=='root')showLevel(control,'root',{motion:'back',focus:true});
         else{setOpen(control,false);trigger.focus({preventScroll:true});}
+      }else if(games&&event.key==='ArrowRight'&&games.includes(event.target)){
+        event.preventDefault();
+        selectGame(control,event.target,true);
+      }else if(games&&event.key==='ArrowLeft'&&panel.contains(event.target)&&!games.includes(event.target)){
+        event.preventDefault();
+        games.find(game=>game.dataset.navNext===control.level)?.focus();
       }else if(panel.contains(event.target)&&!event.target.matches('input[type=radio]')&&['ArrowDown','ArrowUp','Home','End'].includes(event.key)){
-        const choices=visibleItems(control);
+        const choices=visibleItems(games?event.target.closest('[data-nav-view]'):panel);
         if(!choices.length)return;
         event.preventDefault();
         const index=choices.indexOf(document.activeElement);
@@ -139,11 +176,17 @@
         choices[next].focus();
       }
     });
-    menu.addEventListener('focusout',()=>setTimeout(()=>{
+    menu.addEventListener('focusout',event=>setTimeout(()=>{
+      // WebKit can blur the old control on mousedown before the next button receives a click.
+      if(menu.dataset.navMenu&&!event.relatedTarget&&menu.matches(':hover'))return;
       if(!menu.contains(document.activeElement))setOpen(control,false);
     },0));
     panel.addEventListener('click',event=>{
       const next=event.target.closest('[data-nav-next]');
+      if(next&&games){
+        selectGame(control,next,event.detail===0);
+        return;
+      }
       if(next){showLevel(control,next.dataset.navNext,{motion:'forward',focus:true});return;}
       if(event.target.closest('[data-nav-back]')){showLevel(control,'root',{motion:'back',focus:true});return;}
       if(event.button||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;

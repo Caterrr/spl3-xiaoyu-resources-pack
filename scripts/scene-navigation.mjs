@@ -66,8 +66,15 @@ function featureMarkup(header,prefix,page){
 function rebuildHeader(header,prefix,page){
   if(header.includes('data-site-nav="drill"'))return header;
   const gameName=(id,zh)=>id==='spl2'?label('spl2',zh):zh;
-  const root=Object.entries(gameLabels).map(([id,zh],i)=>item('<button type="button" class="nav-drill-next" data-nav-next="'+id+'" aria-controls="nav-game-'+id+'"><span>'+gameName(id,zh)+'</span></button>',i)).join('');
-  const categories=Object.entries(gameLabels).map(([id,zh])=>{
+  const root=Object.entries(gameLabels).map(([id,zh],i)=>item(
+    '<button type="button" class="nav-drill-next" id="nav-pick-'+id+'" data-nav-next="'+id+'" aria-controls="nav-game-'+id+'" aria-expanded="false"><span>'+gameName(id,zh)+'</span></button>',i
+  )).join('');
+  // Keep the whole row interactive, with an underline only as wide as the label.
+  const column=(id,items)=>{
+    const rows=items.replace(/(<a\b[^>]*\bdata-section="[^"]+"[^>]*>|<button class="gear-menu-trigger"[^>]*>)([^<]+)/g,'$1<span>$2</span>');
+    return '<li id="nav-game-'+id+'" data-nav-view="'+id+'" hidden inert><ul aria-labelledby="nav-pick-'+id+'">'+rows+'</ul></li>';
+  };
+  const categories=Object.keys(gameLabels).map(id=>{
     if(id==='spl2'){
       const sections=[['weapons','武器'],['characters','角色'],['gear'],['accessories','配件'],['maps','地图'],['enemies','敌人'],['scenes','场景'],['sub-special','技能'],['props','杂物']];
       const gear=takeList(header,'game-subnavigation-spl3')?.items.match(/<li class="gear-menu"[^>]*>[\s\S]*?<\/ul>\s*<\/li>/)?.[0];
@@ -76,7 +83,7 @@ function rebuildHeader(header,prefix,page){
         if(section==='gear')return gear.replaceAll('spl3','spl2').replace(/--menu-order:\d+/,'--menu-order:'+i);
         return item('<a href="'+prefix+'library.html?game=spl2&amp;section='+section+'" data-game="spl2" data-section="'+section+'">'+name+'</a>',i);
       }).join('');
-      return '<li id="nav-game-spl2" data-nav-view="spl2" hidden inert>'+back+'<h2 tabindex="-1">'+gameName(id,zh)+'</h2><ul>'+links+'</ul></li>';
+      return column(id,links);
     }
     const game=takeList(header,'game-subnavigation-'+id);
     if(!game)throw Error('Missing original category navigation: '+id);
@@ -85,7 +92,7 @@ function rebuildHeader(header,prefix,page){
     const clean=id==='spl3'||id==='raiders'
       ? filters.replace(/<li\b[^>]*>\s*<a\b[^>]*\bdata-section="customizer"[^>]*>[\s\S]*?<\/a>\s*<\/li>/g,'')
       : filters;
-    return '<li id="nav-game-'+id+'" data-nav-view="'+id+'" hidden inert>'+back+'<h2 tabindex="-1">'+zh+'</h2><ul>'+clean+'</ul></li>';
+    return column(id,clean);
   }).join('');
   const isLibrary=['index.html','library.html'].includes(page);
   const library='<li class="game-menu" data-nav-menu="models" data-open="false" data-active="'+isLibrary+'">'+titleButton('model-library-menu','library','模型库')+
