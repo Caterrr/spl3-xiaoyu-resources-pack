@@ -6,7 +6,7 @@ import {GLTFLoader} from '../vendor/three/examples/jsm/loaders/GLTFLoader.js';
 import {loadProfile} from '../look-profiles.js?v=d95058a3d445';
 import {loadModelFile} from '../model-files.js';
 import {createWeaponMount} from '../pose-weapons.js?v=7566a7205f7c';
-import {binary,camera,clamp,outputSize,poseAt,transform} from './project.mjs?v=ff3c281e7bee';
+import {binary,camera,clamp,outputSize,poseAt,transform} from './project.mjs?v=047d88136878';
 import {siteModelUrls} from '../site-model-urls.mjs';
 const base=document.querySelector('meta[name=resource-base]').content;
 const records=new Map();
@@ -549,7 +549,29 @@ export function makeStage(surface,onCamera,onSelect,onTransform,onJoint){
    if(scene.overrideMaterial!==old)scene.overrideMaterial?.dispose();scene.overrideMaterial=old;floor.visible=shadow;renderer.setPixelRatio(ratio);renderer.setSize(s.x,s.y,false);selectedBox.visible=former;exporting=false;photo?.close();draw();
   }
  }
- setCamera({});return {canvas,sync,resize,mode,mark,selectJoint(name){if(tool==='pose'){posePoint=name;draw();}},frame,bounds,setCamera,getCamera:snapCamera,setupLight,capture,prepareAnimation,endAnimation,animationAt,draw,entry:id=>current.get(id),applyPlacement:a=>{const e=current.get(a.id);if(e){e.spec=a;apply(e,a);extraLight(e,a.ownLight);draw();}},retry:()=>{for(const e of current.values())if(e.error)e.code=null;},hasMissing:()=>[...current.values()].some(e=>!e.spec.hidden&&(!!e.error||!e.ready)),loading:()=>loading};
+ // Use the saved lens at the card's aspect ratio without moving the editor
+ // camera, resizing its canvas or baking selection and pose controls into it.
+ function paintPreview(ctx){
+  if(loading||exporting||renderer.getContext().isContextLost())return false;
+  const {width,height}=ctx.canvas,view=cam.clone();
+  view.aspect=width/height;view.updateProjectionMatrix();
+  const box=selectedBox.visible,axes=gizmo.visible;
+  try{
+   selectedBox.visible=gizmo.visible=false;
+   renderer.render(scene,view);ctx.drawImage(canvas,0,0,width,height);
+   return true;
+  }finally{
+   selectedBox.visible=box;gizmo.visible=axes;
+   if(canvas.isConnected)renderer.render(scene,cam);
+  }
+ }
+ function destroy(){
+  for(const e of current.values())remove(e);
+  current.clear();desired.clear();orbit.dispose();key.shadow.dispose();
+  dispose(scene);renderer.dispose();renderer.forceContextLoss();
+  handles.remove();canvas.remove();
+ }
+ setCamera({});return {canvas,sync,paintPreview,destroy,resize,mode,mark,selectJoint(name){if(tool==='pose'){posePoint=name;draw();}},frame,bounds,setCamera,getCamera:snapCamera,setupLight,capture,prepareAnimation,endAnimation,animationAt,draw,entry:id=>current.get(id),applyPlacement:a=>{const e=current.get(a.id);if(e){e.spec=a;apply(e,a);extraLight(e,a.ownLight);draw();}},retry:()=>{for(const e of current.values())if(e.error)e.code=null;},hasMissing:()=>[...current.values()].some(e=>!e.spec.hidden&&(!!e.error||!e.ready)),loading:()=>loading};
 }
 function inkRandom(seed){
  let state=BigInt.asUintN(64,BigInt(Math.trunc(seed))*0x9E3779B97F4A7C15n)|1n;

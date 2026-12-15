@@ -88,5 +88,9 @@ export function readProjects(){try{const p=JSON.parse(localStorage.getItem(key))
 export function saveProjects(data){localStorage.setItem(key,JSON.stringify(data));}
 export async function binary(id,blob){
  const db=await new Promise((ok,fail)=>{const req=indexedDB.open('ink-scene-files-v1',1);req.onupgradeneeded=()=>req.result.createObjectStore('files');req.onsuccess=()=>ok(req.result);req.onerror=()=>fail(req.error);});
- try{return await new Promise((ok,fail)=>{const trans=db.transaction('files',blob?'readwrite':'readonly');const req=blob?trans.objectStore('files').put(blob,id):trans.objectStore('files').get(id);trans.oncomplete=()=>ok(req.result);trans.onerror=()=>fail(trans.error);trans.onabort=()=>fail(trans.error);});}finally{db.close();}
+ try{return await new Promise((ok,fail)=>{
+  const trans=db.transaction('files',blob===undefined?'readonly':'readwrite'),files=trans.objectStore('files');
+  const req=blob===undefined?files.get(id):blob===null?files.delete(id):files.put(blob,id);
+  trans.oncomplete=()=>ok(req.result);trans.onerror=()=>fail(trans.error);trans.onabort=()=>fail(trans.error);
+ });}finally{db.close();}
 }

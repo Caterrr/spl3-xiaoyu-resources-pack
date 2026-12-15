@@ -2,16 +2,22 @@ import {readSceneHandoff,clearSceneHandoff} from './handoff.mjs?v=8ee8cd6216a7';
 import {loadProfile} from '../look-profiles.js?v=d95058a3d445';
 import {savedLooks, syncLooks, changeLook as changeSavedLook} from '../account.js?v=94b36b1379d6';
 import {readLookInput,saveNewLook} from '../look-library.js?v=841b55fc6313';
+import {createProjectPreviews} from './project-previews.mjs?v=b50595877f0e';
 import {createScenePreviews} from './look-previews.mjs?v=4746ead8ab7a';
 import {poseThumbnail} from '../pose-thumbnails.js';
-import {listWeapons,compatibleWeapon} from './weapons.mjs?v=0e333f441b74';
+import {listWeapons,compatibleWeapon} from './weapons.mjs?v=b18abb1087aa';
 import {saveModelFile,loadModelFile} from '../model-files.js';
-import {makeStage,listModels,findItem,resource,drawBackground,lockStrings} from './render.mjs?v=13ad02c0e0c3';
-import {actor,project,readProjects,saveProjects,normalizeProject,uuid,copy,transform,outputSize,limits,lights,sizes,games,sections,binary,clamp,initialCamera} from './project.mjs?v=ff3c281e7bee';
+import {makeStage,listModels,findItem,resource,drawBackground,lockStrings} from './render.mjs?v=0eee9d65adf7';
+import {actor,project,readProjects,saveProjects,normalizeProject,uuid,copy,transform,outputSize,limits,lights,sizes,games,sections,binary,clamp,initialCamera} from './project.mjs?v=047d88136878';
 
 const $=id=>document.getElementById(id), panel=$('inspector'), dlg=$('scene-dialog'), body=$('dialog-body');
 const nameOfLook=()=>selected()?.name??'搭配';
 const previews=createScenePreviews({loadProfile,resource,hasWebGL:()=>Boolean(stage)});
+const projectPreviews=createProjectPreviews({
+ makeStage,drawBackground,hasWebGL:()=>Boolean(stage),
+ currentStage:p=>p===doc&&!playing&&!busy?stage:null
+});
+dlg.addEventListener('close',()=>{if(!dlg.open)projectPreviews.clear();});
 const state=readProjects(),hadSaved=state.projects.length>0;
 if(!state.projects.length){const p=project();p.selected=p.actors[0].id;state.projects.push(p);state.current=p.id;}
 let doc=state.projects.find(p=>p.id===state.current)||state.projects[0];
@@ -223,6 +229,7 @@ async function buildScene({fit=false}={}){
  if((fit||first)&&doc.actors.length&&!r.errors.length){started=true;stage.frame();}else if(!r.errors.length&&doc.actors.length)started=true;
  $('retry-scene').hidden=!r.errors.length;note(r.errors.length?r.errors.join('；'):(doc.actors.length?'场景就绪':'空白场景'),!r.errors.length);
  updateVisual();buttons();
+ projectPreviews.refresh(doc);
  // The actor panel may need newly loaded skeleton/pose options.
  if(view==='pose'||(view==='actor'&&selected()?.attach))void inspector();
 }
@@ -324,17 +331,19 @@ async function chooseProject(id){
  if(busy||playing)return;const n=state.projects.find(p=>p.id===id);if(!n)return;save();doc=normalizeProject(n);past=[];future=[];started=true;dlg.close();save();resume();
 }
 function projectList(){
+ projectPreviews.clear();
  const rows=make('div','',{class:'sb-project-grid'});
  const addBlank=btn('',()=>{if(state.projects.length>=limits.projects)throw Error('当前浏览器已达项目数量上限');const n=project('新场景',false);state.projects.push(n);void chooseProject(n.id);},{class:'sb-project-tile sb-new-project'});
  addBlank.append(make('span','＋',{class:'sb-tile-icon','aria-hidden':'true'}),make('strong','新建项目'));rows.append(addBlank);
  const file=make('input','',{type:'file',accept:'.json,application/json','aria-label':'导入场景项目'});const importLabel=make('label','导入项目',{class:'sb-button'});importLabel.append(file);
  file.addEventListener('change',async()=>{try{const f=file.files?.[0];if(!f)return;if(f.size>2*1024*1024)throw Error('导入项目超过大小上限');if(state.projects.length>=limits.projects)throw Error('当前浏览器已达项目数量上限');const p=normalizeProject(JSON.parse(await f.text()));p.id=uuid();state.projects.push(p);await chooseProject(p.id);}catch(e){error(e);}});
  for(const p of [...state.projects].sort((a,b)=>b.updated-a.updated)){
-  const el=make('article','',{class:'sb-project-card'}),tile=btn('',()=>chooseProject(p.id),{class:'sb-project-tile','aria-current':p.id===doc.id?'true':null});
-  tile.style.background='linear-gradient(145deg,'+p.wallpaper.colors[0]+'75,#15151d)';
-  tile.append(make('span','◇',{class:'sb-tile-icon','aria-hidden':'true'}),make('strong',p.name),make('small',(p.id===doc.id?'当前 · ':'')+p.actors.length+' 件'));
+  const el=make('article','',{class:'sb-project-card'}),tile=btn('',()=>chooseProject(p.id),{class:'sb-project-tile',title:p.name,'aria-current':p.id===doc.id?'true':null});
+  const preview=make('canvas','',{class:'sb-project-preview','aria-hidden':'true'});
+  tile.append(preview,make('strong',p.name),make('small',(p.id===doc.id?'当前 · ':'')+p.actors.length+' 件'));
+  projectPreviews.watch(preview,p);
   const actions=make('details'),summary=make('summary','项目操作');
-  actions.append(summary,row(btn('重命名',()=>{const v=prompt('项目名称',p.name);if(v?.trim()){p.name=v.trim().slice(0,60);put(doc.id,p);projectList();}}),btn('复制',()=>{if(state.projects.length>=limits.projects)throw Error('项目已达数量上限');const n=copy(p);n.id=uuid();n.name=p.name+' 副本';n.updated=Date.now();put(doc.id,n);projectList();}),btn('下载',()=>saveModelFile(new Blob([JSON.stringify(p,null,2)],{type:'application/json'}),safeName(p.name)+'.json')),btn('删除',()=>{if(!confirm('删除项目「'+p.name+'」？'))return;state.projects=state.projects.filter(x=>x.id!==p.id);if(p.id===doc.id){doc=state.projects[0]||project('新场景',false);past=[];future=[];save();resume();}else save();projectList();})));el.append(tile,actions);rows.append(el);
+  actions.append(summary,row(btn('重命名',()=>{const v=prompt('项目名称',p.name);if(v?.trim()){p.name=v.trim().slice(0,60);put(doc.id,p);projectList();}}),btn('复制',()=>{if(state.projects.length>=limits.projects)throw Error('项目已达数量上限');const n=copy(p);n.id=uuid();n.name=p.name+' 副本';n.updated=Date.now();put(doc.id,n);projectList();}),btn('下载',()=>saveModelFile(new Blob([JSON.stringify(p,null,2)],{type:'application/json'}),safeName(p.name)+'.json')),btn('删除',()=>{if(!confirm('删除项目「'+p.name+'」？'))return;state.projects=state.projects.filter(x=>x.id!==p.id);void projectPreviews.forget(p.id);if(p.id===doc.id){doc=state.projects[0]||project('新场景',false);past=[];future=[];save();resume();}else save();projectList();})));el.append(tile,actions);rows.append(el);
  }
  open('项目',rows,row(importLabel),help('项目保存在此浏览器。'));
 }
