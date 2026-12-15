@@ -1,5 +1,5 @@
 const lastGameKey = 'ink-solo-last-game';
-const allowed = new Set(['spl3', 'raiders']);
+const allowed = new Set(['spl2', 'spl3', 'raiders']);
 
 export function resolveSoloEdition(params, savedEdition) {
   const explicit = params.get('game');

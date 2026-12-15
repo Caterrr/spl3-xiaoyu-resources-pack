@@ -3,10 +3,10 @@ import {rotationRings,pickRing,ringDrag,rotateJoint} from './rotation-rings.mjs?
 import {createGaze,gazeVector} from './gaze.mjs?v=f56252bdd833';
 import {OrbitControls} from '../vendor/three/examples/jsm/controls/OrbitControls.js';
 import {GLTFLoader} from '../vendor/three/examples/jsm/loaders/GLTFLoader.js';
-import {loadProfile} from '../look-profiles.js';
+import {loadProfile} from '../look-profiles.js?v=d95058a3d445';
 import {loadModelFile} from '../model-files.js';
-import {createWeaponMount} from '../pose-weapons.js?v=4b4def273953';
-import {binary,camera,clamp,outputSize,poseAt,transform} from './project.mjs?v=1e98fe57a8b4';
+import {createWeaponMount} from '../pose-weapons.js?v=7566a7205f7c';
+import {binary,camera,clamp,outputSize,poseAt,transform} from './project.mjs?v=ff3c281e7bee';
 import {siteModelUrls} from '../site-model-urls.mjs';
 const base=document.querySelector('meta[name=resource-base]').content;
 const records=new Map();

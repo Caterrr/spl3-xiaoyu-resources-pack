@@ -1,4 +1,5 @@
-import {DEFAULT_HAIR_GRADIENT, hairGradientMaps, hairGradientWeights, normalizeHairGradient} from './hair-gradient.js?v=71d96082f86b';
+import {hairVisibility,hideEarsIndex,hideHairIndex,readHeadgearAdjustment,saveHeadgearAdjustment} from './customizer-headgear-adjustment.js?v=9bfcd2e8c46c';
+import {DEFAULT_HAIR_GRADIENT, hairGradientMaps, hairGradientWeights, normalizeHairGradient} from './hair-gradient.js?v=5f4c9ea7ffc2';
 import * as THREE from './vendor/three/build/three.module.min.js';
 import {GLTFLoader} from './vendor/three/examples/jsm/loaders/GLTFLoader.js';
 import {GLTFExporter} from './vendor/three/examples/jsm/exporters/GLTFExporter.js';
@@ -121,6 +122,13 @@ export function setSkinColor(surfaces, color = BASE_SKIN, preset = null) {
 }
 
 export const DEFAULTS = Object.freeze({species:'squid',gender:'female',hair:'Har_SQD001_F',brow:1,outfit:'Clt_AGL001',eye:0,color:'#ff5d1c',hairTipColor:'',...DEFAULT_HAIR_GRADIENT,skinColor:BASE_SKIN,skinPreset:null});
+export function headgearAdjustmentKey(catalog,state) {
+  return 'raiders:'+state.outfit+'|0';
+}
+export function headgearRules(catalog,state) {
+  const outfit=catalog.outfits.find(entry=>entry.id===state.outfit);
+  return {fixedPlacement:true,hideHair:!!outfit?.hideHair,hideEars:!!outfit?.hideEars};
+}
 export function normalize(input, catalog) {
   const s={...DEFAULTS,...input};
   if(!['squid','octopus'].includes(s.species))s.species=DEFAULTS.species;
@@ -131,7 +139,9 @@ export function normalize(input, catalog) {
   s.eye=Number.isInteger(Number(s.eye))?Math.max(0,Math.min(20,Number(s.eye))):0;
   s.brow=Number.isInteger(Number(s.brow))?Math.max(0,Math.min(3,Number(s.brow))):DEFAULTS.brow;
   if(!/^#[\da-f]{6}$/i.test(s.color))s.color=DEFAULTS.color;
-  return {species:s.species,gender:s.gender,hair:s.hair,brow:s.brow,outfit:s.outfit,eye:s.eye,color:s.color.toLowerCase(),hairTipColor:normalizeHairTip(s.hairTipColor),...normalizeHairGradient(s),...normalizeSkinSelection(input)};
+  const key=headgearAdjustmentKey(catalog,s);
+  const headgearAdjustment=saveHeadgearAdjustment(key,readHeadgearAdjustment(s.headgearAdjustment,key));
+  return {species:s.species,gender:s.gender,hair:s.hair,brow:s.brow,outfit:s.outfit,headgearAdjustment,eye:s.eye,color:s.color.toLowerCase(),hairTipColor:normalizeHairTip(s.hairTipColor),...normalizeHairGradient(s),...normalizeSkinSelection(input)};
 }
 export function avatarId(s){return 'Player0'+(Number(s.species==='octopus')*2+Number(s.gender==='male'));}
 export function browId(s){return `Eyb_${s.species==='octopus'?'OCT':'SQD'}00${s.brow}_${s.gender==='male'?'M':'F'}`;}
@@ -307,7 +317,15 @@ export async function assemble(catalog,state){
   try{
     const rig=rigOf(body.scene),roles={};body.scene.traverse(o=>{if(o.userData.role)roles[o.userData.role]=o;});
     if(!roles.body||!roles.eye||!roles.face||!roles.faceNoEars)throw Error('角色部件不完整');
-    roles.face.visible=!outfit.hideEars;roles.faceNoEars.visible=!!outfit.hideEars;
+    const hideHair=hairVisibility(hair?.scene);
+    const key=headgearAdjustmentKey(catalog,state);
+    const adjustHeadgear=saved=>{
+      const values=readHeadgearAdjustment(saved,key);
+      const hideEars=outfit.hideEars||values[hideEarsIndex]===1;
+      roles.face.visible=!hideEars;roles.faceNoEars.visible=!!hideEars;
+      hideHair(outfit.hideHair||values[hideHairIndex]===1);
+    };
+    adjustHeadgear(state.headgearAdjustment);
     const hairMaps=hairGradientMaps(hair?.scene);
     joinAsset(character,wear.scene,rig);joinAsset(character,brow.scene,rig);if(hair)joinAsset(character,hair.scene,rig);
     await maskBody(roles.body,wear.scene.userData.bodyMasks[id]);
@@ -316,7 +334,7 @@ export async function assemble(catalog,state){
     const skin=await prepareSkin(body.scene,state,'raiders');setSkinColor(skin,state.skinColor,state.skinPreset);
     const tints=await prepareTints(character,null,hairMaps);tintCharacter(tints,state);
     character.updateMatrixWorld(true);
-    return {game:'raiders',character,rig,tints,skin,eyeImages,eyeCanvas,eyeMaterial:roles.eye.material,state:{...state}};
+    return {game:'raiders',character,rig,tints,skin,adjustHeadgear,eyeImages,eyeCanvas,eyeMaterial:roles.eye.material,state:{...state}};
   }catch(e){dispose(character);if(!wear.scene.parent)dispose(wear.scene);if(!brow.scene.parent)dispose(brow.scene);if(hair&&!hair.scene.parent)dispose(hair.scene);throw e;}
 }
 export function setEye(model,index){const {canvas,ctx}=model.eyeCanvas;ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(model.eyeImages[index],0,0,canvas.width,canvas.height);model.eyeMaterial.map.needsUpdate=true;model.state.eye=index;}

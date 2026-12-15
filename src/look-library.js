@@ -1,5 +1,5 @@
-import {savedLooks,changeLook} from './account.js?v=1e2a4621f8bd';
-import {decodeSharedLook} from './look-share-data.js?v=89630afd86fc';
+import {savedLooks,changeLook} from './account.js?v=94b36b1379d6';
+import {decodeSharedLook} from './look-share-data.js?v=68987e24012e';
 
 export function sameLook(a,b) {
   if(!a||!b||a.game!==b.game||a.name!==b.name)return false;

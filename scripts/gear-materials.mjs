@@ -121,10 +121,14 @@ export function applyGearMaterials(dist) {
   version('shared-look.html', 'shared-look.js');
   for (const dir of ['', 'studio-preview/']) {
     const script = dir + 'customizer.js';
-    const profile = dir ? dir + 'customizer-profiles.js' : script;
-    version(profile, catalogPath('customizer'));
-    version(profile, 'customizer-spl3-core.js');
-    if (dir) version(script, profile, 'customizer-profiles.js');
+    if (dir) {
+      const profile = dir + 'customizer-profiles.js';
+      version(profile, catalogPath('customizer'));
+      version(profile, 'customizer-spl3-core.js');
+      version(script, profile, 'customizer-profiles.js');
+    } else {
+      version(script, 'look-profiles.js');
+    }
     version(script, 'pose-weapons.js');
     version(script, 'customizer-blend.js');
     version(script, 'saved-looks.js');

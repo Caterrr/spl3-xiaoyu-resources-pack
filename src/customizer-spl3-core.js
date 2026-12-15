@@ -1,11 +1,11 @@
-import {arrangeTwinTails} from './twin-tail-hair.js?v=ce6690abc5b9';
-import {DEFAULT_HAIR_GRADIENT, hairGradientMaps, normalizeHairGradient} from './hair-gradient.js?v=71d96082f86b';
+import {arrangeTwinTails} from './twin-tail-hair.js?v=2483c0992c06';
+import {DEFAULT_HAIR_GRADIENT, hairGradientMaps, normalizeHairGradient} from './hair-gradient.js?v=5f4c9ea7ffc2';
 import * as THREE from './vendor/three/build/three.module.min.js';
 import {GLTFExporter} from './vendor/three/examples/jsm/exporters/GLTFExporter.js';
 import {clone} from './vendor/three/examples/jsm/utils/SkeletonUtils.js';
-import {loadAsset,joinAsset,prepareTints,dispose,tint,tintCharacter,setEye,SKIN_PRESETS,BASE_SKIN,normalizeHairTip,normalizeSkinSelection,restoreSkinSave,prepareSkin,setSkinColor} from './customizer-core.js?v=4b4def273953';
+import {loadAsset,joinAsset,prepareTints,dispose,tint,tintCharacter,setEye,SKIN_PRESETS,BASE_SKIN,normalizeHairTip,normalizeSkinSelection,restoreSkinSave,prepareSkin,setSkinColor} from './customizer-core.js?v=b32f6b3159ae';
 import {loadHeadgearFit,applyHeadgearFit,mountLibraryHeadgear,hasAlternateHeadgear,standardHeadgearPlacement,alternateHeadgearStyle,headgearPlacementMatrix,applyHeadgearPlacement,createHeadgearAdjustment} from './customizer-spl3-headgear.js?v=1ad62f5d6f0b';
-import {defaultAdjustment,hideEarsIndex,readHeadgearAdjustment,saveHeadgearAdjustment} from './customizer-headgear-adjustment.js?v=6d0f40c15ff3';
+import {defaultAdjustment,hairVisibility,hideEarsIndex,hideHairIndex,readHeadgearAdjustment,saveHeadgearAdjustment} from './customizer-headgear-adjustment.js?v=9bfcd2e8c46c';
 import {exportPoseAnimations} from './customizer-spl3-poses.js?v=6289de83490a';
 export {previewPoses,loadPreviewPose,setPreviewPose} from './customizer-spl3-poses.js?v=6289de83490a';
 import libraryHeadgear from './customizer-spl3-extra-headgear.js?v=09aa8609ea99';
@@ -91,7 +91,15 @@ function outfitHeadgear(catalog,state) {
 export function headgearAdjustmentKey(catalog,state) {
   const paired=outfitHeadgear(catalog,state);
   const entry=paired??selectedHeadgear(catalog,state);
-  return entry&&!entry.empty ? entry.id+'|'+(paired ? 0 : state.headgearStyle) : '';
+  return entry ? entry.id+'|'+(paired ? 0 : state.headgearStyle) : '';
+}
+export function headgearRules(catalog,state) {
+  const paired=outfitHeadgear(catalog,state);
+  const entry=paired ?? selectedHeadgear(catalog,state);
+  const gear=variant(entry,state);
+  const hair=variant(catalog.hair.find(e=>e.id===state.hair),state);
+  const style=!paired&&state.headgearStyle ? alternateHeadgearStyle(gear,hair) : null;
+  return {fixedPlacement:!gear,hideHair:!!gear?.coversHair,hideEars:!!(style?.hideEars??headgearRule(entry,state).hideEars)};
 }
 export function wearFlags(catalog,state) {
   const flags=catalog.clothes.find(e=>e.id===state.outfit)?.variants?.[state.gender]?.flags;
@@ -120,7 +128,7 @@ export async function assemble(catalog,input){
   const state=normalize(input,catalog),flags=wearFlags(catalog,state);
   const outfit=catalog.clothes.find(e=>e.id===state.outfit),shoe=catalog.shoes.find(e=>e.id===state.shoes);
   const headgear=outfitHeadgear(catalog,state) ?? selectedHeadgear(catalog,state);
-  const headRule=headgearRule(headgear,state);
+  const rules=headgearRules(catalog,state);
   const bottom=catalog.bottoms.find(e=>e.id===state.bottom);
   const entries={body:catalog.avatars.find(e=>e.id===avatarId(state)),wear:variant(outfit,state),brow:catalog.brows.find(e=>e.id===browId(state))};
   if(!flags.hidePants)entries.bottom=variant(bottom,state);
@@ -159,12 +167,11 @@ export async function assemble(catalog,input){
         positions.needsUpdate=true;geometry.computeBoundingBox();geometry.computeBoundingSphere();
       }
     }
-    const hideEarsByDefault=style?.hideEars??headRule.hideEars;
-    if(entries.headgear?.coversHair)assets.hair.scene.visible=false;
+    const hideHair=hairVisibility(assets.hair.scene);
     function showEars(hidden) {
       roles.face.visible=!hidden;roles.faceNoEars.visible=!!hidden;
     }
-    showEars(hideEarsByDefault);
+
     // Keep the existing web fitting for combinations adjusted for intact hairstyles.
     const nativePlacement=entries.headgear&&!fit.value
       ? (style?.placement ?? standardHeadgearPlacement(entries.headgear,entries.hair))
@@ -210,7 +217,7 @@ export async function assemble(catalog,input){
     const complements=headgearComplementMaterials(assets.headgear?.scene,entries.headgear);
     const tints=await prepareTints(character,inkMasks,hairMaps,complements);tintCharacter(tints,state);character.updateMatrixWorld(true);
     const adjustmentKey=headgearAdjustmentKey(catalog,state);
-    const applyAdjustment=adjustmentKey&&createHeadgearAdjustment(headgearMeshes,mountedHeadgear);
+    const applyAdjustment=entries.headgear&&createHeadgearAdjustment(headgearMeshes,mountedHeadgear);
     let currentAdjustment=defaultAdjustment;
     const adjustHeadgear=saved=>{
       if(!adjustmentKey)return;
@@ -219,7 +226,8 @@ export async function assemble(catalog,input){
       if(applyAdjustment&&offsets.some((value,index)=>value!==currentAdjustment[index])){
         applyAdjustment(offsets.some((value,index)=>value!==defaultAdjustment[index]) ? offsets : null);
       }
-      showEars(hideEarsByDefault||values[hideEarsIndex]===1);
+      showEars(rules.hideEars||values[hideEarsIndex]===1);
+      hideHair(rules.hideHair||values[hideHairIndex]===1);
       currentAdjustment=values;
       character.updateMatrixWorld(true);
     };

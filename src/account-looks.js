@@ -1,11 +1,11 @@
-import {openLookShare} from './look-share-ui.js?v=9d8164cb384f';
-import {savedLooks} from './account.js?v=1e2a4621f8bd';
-import {createLookPreview} from './look-preview.js?v=4b4def273953';
-import {loadProfile} from './look-profiles.js?v=4b4def273953';
+import {openLookShare} from './look-share-ui.js?v=d4b775c105b3';
+import {savedLooks} from './account.js?v=94b36b1379d6';
+import {createLookPreview} from './look-preview.js?v=9a20cd827d1a';
+import {loadProfile} from './look-profiles.js?v=d95058a3d445';
 
-import {editorURL} from './look-library.js?v=ebd05beb2b03';
+import {editorURL} from './look-library.js?v=841b55fc6313';
 
-const gameNames = {spl3:'喷3',raiders:'涂击队'};
+const gameNames = {spl2:'喷2',spl3:'喷3',raiders:'涂击队'};
 
 export function mountAccountLooks(panel) {
   const empty = panel.querySelector('.ink-looks-empty');

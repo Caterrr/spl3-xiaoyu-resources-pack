@@ -79,7 +79,17 @@ function pending(s){
   const prefix=pendingPrefix(s),keys=Object.keys(localStorage).filter(k=>k.startsWith(prefix));
   return keys.map(key=>({key,id:key.slice(prefix.length),op:read(key,null)})).filter(x=>x.op);
 }
+// The account service currently accepts only spl3 and raiders. Keep local
+// Splatoon 2 saves out of its queue so they cannot stall existing cloud writes.
+const localKey=s=>'ink-spl2-looks:'+(s?.profile.id ?? 'guest');
+function localLooks(s) {
+  const rows=read(localKey(s),[]);
+  return Array.isArray(rows)?rows.filter(row=>row?.game==='spl2'):[];
+}
 export function looksForDevice(){
+  return [...localLooks(session()),...syncedLooks()];
+}
+function syncedLooks(){
   const s=session();if(!s)return read(guestLooks,[]);
   const rows=new Map(read(cacheKey(s),[]).map(r=>[r.id,r]));
   for(const {id,op} of pending(s)){if(op.remove)rows.delete(id);else rows.set(id,op.look);}
@@ -88,13 +98,18 @@ export function looksForDevice(){
 export function savedLooks(){
   const data=looksForDevice();
   return Array.isArray(data)?data.filter(row=>row && typeof row.id==='string' &&
-    typeof row.name==='string' && ['spl3','raiders'].includes(row.game) && row.state &&
+    typeof row.name==='string' && ['spl2','spl3','raiders'].includes(row.game) && row.state &&
     typeof row.state==='object' && !Array.isArray(row.state)):[];
 }
 function enqueue(s,id,op){
   localStorage.setItem(pendingPrefix(s)+id,JSON.stringify(op));
 }
 function captureGuestLooks(s){
+  const local=localLooks(null);
+  if(local.length){
+    localStorage.setItem(localKey(s),JSON.stringify([...local,...localLooks(s)]));
+    localStorage.removeItem(localKey(null));
+  }
   const guest=read(guestLooks,[]);
   if(!guest.length)return;
   for(const look of guest){
@@ -104,13 +119,16 @@ function captureGuestLooks(s){
 }
 export function changeLook(look,remove=false,{deduplicate=false}={}){
   const s=session();
-  if(s){
+  if(look.game==='spl2'){
+    const rows=localLooks(s).filter(row=>row.id!==look.id);
+    localStorage.setItem(localKey(s),JSON.stringify(remove?rows:[look,...rows]));
+  }else if(s){
     const op=remove?{remove:true}:{look};
     if(deduplicate)op.imported=true;
     enqueue(s,look.id,op);syncLooks().catch(()=>{});
   }
   else {
-    const rows=looksForDevice().filter(row=>row.id!==look.id);
+    const rows=syncedLooks().filter(row=>row.id!==look.id);
     localStorage.setItem(guestLooks,JSON.stringify(remove?rows:[look,...rows]));
   }
   change('ink-looks');

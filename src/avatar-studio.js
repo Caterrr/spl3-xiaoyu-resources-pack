@@ -1,17 +1,17 @@
-import {bindColorInput, inkChanged, mountHairGradient} from './hair-gradient-control.js?v=f462f391edcc';
-import {loadProfile} from './look-profiles.js?v=4b4def273953';
-import {mountHeadgearControls} from './customizer-headgear-controls.js?v=8f19c61dcbf0';
+import {bindColorInput, inkChanged, mountHairGradient} from './hair-gradient-control.js?v=a5b46d4eeb0f';
+import {loadProfile} from './look-profiles.js?v=d95058a3d445';
+import {mountHeadgearControls} from './customizer-headgear-controls.js?v=59022f24f5e2';
 import {setupAvatarBackground} from './avatar-background.js?v=a97a3ea5a0c3';
-import {interfaceText} from './customizer-language.js?v=925c29305142';
-import {compatibleWeapon, createWeaponMount, setupWeaponPicker} from './pose-weapons.js?v=4b4def273953';
+import {interfaceText} from './customizer-language.js?v=de5ecbdddc3f';
+import {compatibleWeapon, createWeaponMount, setupWeaponPicker} from './pose-weapons.js?v=7566a7205f7c';
 import {loadingFailure} from './loading-failure.js?v=69a02a24ac31';
 import {setupExportDialog} from './customizer-png.js?v=39fec9bfe480';
 import {setupPosePanel} from './customizer-pose-menu.js?v=f747b1bf894e';
-import {savePhoto,session as activeAccount} from './account.js?v=1e2a4621f8bd';
+import {savePhoto,session as activeAccount} from './account.js?v=94b36b1379d6';
 import * as THREE from './vendor/three/build/three.module.min.js';
 import {facialControls, portraitCameras, actionCamera, framedPng} from './customizer-portrait.js?v=8114399722a9';
-import {lookAction} from './look-state.js?v=4b4def273953';
-import {mountSavedLooks, readStored, writeStored} from './saved-looks.js?v=4b4def273953';
+import {lookAction} from './look-state.js?v=d30f5b4b3924';
+import {mountSavedLooks, readStored, writeStored} from './saved-looks.js?v=6cdc821ec4c5';
 
 const $ = id => document.getElementById(id);
 const headgearControls=mountHeadgearControls($('outfits'),$('headgear-style'),value=>change({headgearAdjustment:value}));
@@ -33,7 +33,8 @@ const from=params.get('from');
 const fromCustomizer=from==='customizer'||from==='preview';
 const lastDraft=read(projectKey)||{};
 const recipe=read('ink-board-recipe')||{};
-const originGame=params.get('game')==='raiders'?'raiders':'spl3';
+const studioGame=value=>['spl2','raiders'].includes(value)?value:'spl3';
+const originGame=studioGame(params.get('game'));
 function takeSource(){
   if(!fromCustomizer)return null;
   const item=read('ink-studio-source',true);
@@ -42,7 +43,7 @@ function takeSource(){
 }
 const source=takeSource();
 const gameValue=source?.game||lastDraft.game||(fromCustomizer?originGame:recipe.actor>=4?'raiders':'spl3');
-let game=gameValue==='raiders'?'raiders':'spl3';
+let game=studioGame(gameValue);
 const boardURL='./guestbook.html?compose=1'+(location.hash==='#author'?'#author':'');
 $('back').href=boardURL;
 if(from==='account'){
@@ -265,15 +266,15 @@ function gallery(parent,items,current,changeValue,disabled=false){
   }));
 }
 function syncHeadgearAdjustment(){
-  const key=activePanel==='wear'&&gear==='headgear' ? core.headgearAdjustmentKey?.(catalog,state) : '';
-  headgearControls.sync(key,state.headgearAdjustment);
+  const key=activePanel==='wear'&&(gear==='headgear'||game==='raiders') ? core.headgearAdjustmentKey?.(catalog,state) : '';
+  headgearControls.sync(key,state.headgearAdjustment,key ? core.headgearRules?.(catalog,state) : {});
 }
 function showGallery(){
   if(!catalog||!state)return;
   syncHeadgearAdjustment();
   if(activePanel==='actor'){
     buttons('[data-feature]','feature',feature);
-    const items=feature==='hair'?catalog.hair.filter(x=>x.species===state.species&&(game!=='spl3'||core.supports(x,state.gender))):catalog.brows.filter(x=>x.species===state.species&&x.gender===state.gender);
+    const items=feature==='hair'?catalog.hair.filter(x=>x.species===state.species&&(game==='raiders'||core.supports(x,state.gender))):catalog.brows.filter(x=>x.species===state.species&&x.gender===state.gender);
     gallery($('features'),items.map(x=>({...x,value:feature==='hair'?x.id:x.style})),state[feature],value=>change({[feature]:value}));
   }else if(activePanel==='wear'){
     const items=game==='raiders'?catalog.outfits:catalog[gear].filter(x=>gear==='headgear'?core.headgearAvailable(x,state):core.supports(x,state.gender));
@@ -291,7 +292,7 @@ function showGallery(){
 }
 const syncHairGradient=mountHairGradient($('hair-gradient'),change);
 function showHairGradient(){
-  syncHairGradient(state,game==='spl3'||!catalog.outfits.find(item=>item.id===state.outfit)?.hideHair);
+  syncHairGradient(state,game!=='raiders'||!catalog.outfits.find(item=>item.id===state.outfit)?.hideHair);
 }
 function syncActorColors(){
   for(const [id, color] of [['ink',state.color],['skin',state.skinColor]]) {
@@ -319,7 +320,7 @@ function change(patch,{replace=false}={}){
     if(galleryParent)Array.from(galleryParent.children).find(b=>b.dataset.value===activeValue)?.focus({preventScroll:true});
     return build();
   }
-  if(Object.hasOwn(patch,'headgearAdjustment')&&game==='spl3')syncHeadgearAdjustment();
+  if(Object.hasOwn(patch,'headgearAdjustment'))syncHeadgearAdjustment();
   if(built){
     if(prev.headgearAdjustment!==state.headgearAdjustment)model.adjustHeadgear?.(state.headgearAdjustment);
     if(inkChanged(prev,state))core.tintCharacter(model.tints,state);
@@ -361,6 +362,9 @@ async function loadGame(nextGame,{look,source,frame}={}){
       initial={...initial,species:recipe.actor%4<2?'squid':'octopus',gender:recipe.actor%2?'male':'female',color:hex(recipe.ink)?recipe.ink:initial.color};
     }
     state=core.normalize(initial,catalog);gear=game==='raiders'?'outfits':'clothes';
+    if (game==='spl2') {feature='hair';face='neutral';}
+    document.querySelector('[data-feature="brow"]').closest('.chips').hidden=!catalog.brows.length;
+    $('faces').closest('fieldset').hidden=game==='spl2';
     const types=game==='raiders'?['outfits']:['clothes','headgear','bottoms','shoes'];
     $('gear').replaceChildren(...types.map(id=>new Option(gearLabels[id],id)));$('gear').value=gear;
     pickPoseOptions();showActor();showGallery();$('actor').inert=$('wear').inert=false;
@@ -532,7 +536,7 @@ function init(){
   }catch{status(loadingFailure('无法打开三维预览，可以尝试开启浏览器硬件加速。'),()=>location.reload());}
 }
 mountSavedLooks($('open-looks'),{
-  current:()=>ready&&!saving?{game,state,pose:mode==='free'?pose:'stand',weapon:weaponMount.equipped,name:(game==='spl3'?catalog.clothes:catalog.outfits).find(item=>item.id===state.outfit)?.name}:null,
+  current:()=>ready&&!saving?{game,state,pose:mode==='free'?pose:'stand',weapon:weaponMount.equipped,name:(game==='raiders'?catalog.outfits:catalog.clothes).find(item=>item.id===state.outfit)?.name}:null,
   previewAssets:loadProfile,
   applyLabel:'套用到头像',editInPlace:false,
   apply:look=>{

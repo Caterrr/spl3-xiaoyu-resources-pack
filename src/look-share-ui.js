@@ -1,5 +1,5 @@
-import {sharedLookURL,cardLinkWithQR} from './look-share-data.js?v=89630afd86fc';
-import {lookCode} from './look-code.js?v=08a17fdafa0c';
+import {sharedLookURL,cardLinkWithQR,qrLookURL} from './look-share-data.js?v=68987e24012e';
+import {lookCode} from './look-code.js?v=be0723a616f2';
 
 import {cardStyles} from './look-card-styles.js?v=a247a080cf26';
 
@@ -127,7 +127,8 @@ export async function openLookShare(look,image,{initialQR,initialStyle,onTry,onI
     }
     const copy=new URL(cardLinkWithQR(url,toggle.checked));
     if(style)copy.searchParams.set('skin',style);
-    return {qr:null,copy:copy.href};
+    // The short-code service only accepts its original two editions.
+    return {qr:look.game==='spl2'?qrLookURL(look,copy.href):null,copy:copy.href};
   }
   function updateLink() {
     const next=links();
@@ -135,7 +136,7 @@ export async function openLookShare(look,image,{initialQR,initialStyle,onTry,onI
     model?.setShareURL(next.qr);
   }
   function syncSave() {
-    save.disabled=loading||saving||Boolean(model&&toggle.checked&&!shortURL);
+    save.disabled=loading||saving||Boolean(model&&toggle.checked&&!shortURL&&look.game!=='spl2');
   }
   function syncQR() {
     updateLink();
@@ -149,7 +150,7 @@ export async function openLookShare(look,image,{initialQR,initialStyle,onTry,onI
     syncQR();
   }
   function updateQRCode() {
-    const needsCode=toggle.checked&&!shortURL;
+    const needsCode=toggle.checked&&!shortURL&&look.game!=='spl2';
     qrStatus.textContent=needsCode?'正在生成二维码…':'';
     syncQR();
     if(!needsCode||codeTask)return;
@@ -283,7 +284,7 @@ export async function openLookShare(look,image,{initialQR,initialStyle,onTry,onI
     const cardTask=loadCard();
     toggle.disabled=false;
     updateQRCode();
-    if(!toggle.checked)lookCode(look).then(applyCode).catch(()=>{});
+    if(!toggle.checked&&look.game!=='spl2')lookCode(look).then(applyCode).catch(()=>{});
     await cardTask;
   }catch{if(active())status.textContent='无法分享这套搭配。';}
 }

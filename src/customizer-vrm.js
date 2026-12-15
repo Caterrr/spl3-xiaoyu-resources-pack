@@ -94,7 +94,14 @@ function restGeometry(mesh, rig) {
 
 export async function exportVRM(model, name) {
   const source = clone(model.character);
-  restoreExportPose(model, source);
+  if (model.game === 'spl2') {
+    for (const {bone,position,quaternion,scale} of model.rest) {
+      const target = source.getObjectByName(bone.name);
+      target.position.copy(position);
+      target.quaternion.copy(quaternion);
+      target.scale.copy(scale);
+    }
+  } else restoreExportPose(model, source);
   source.updateMatrixWorld(true);
   const rig = makeRig(source), scene = new Scene(), meshes = [], materials = new Map();
   scene.add(rig.root);
@@ -141,7 +148,7 @@ export async function exportVRM(model, name) {
           specVersion:'1.0',
           meta:{
             name, version:'1.0', authors:['Nintendo (original game assets)'],
-            copyrightInformation:(model.game === 'spl3' ? 'Splatoon 3' : 'Splatoon Raiders') + ' © Nintendo',
+            copyrightInformation:({spl2:'Splatoon 2',spl3:'Splatoon 3',raiders:'Splatoon Raiders'}[model.game]) + ' © Nintendo',
             licenseUrl:'https://vrm.dev/licenses/1.0/'
           },
           humanoid:humanoid(bodyBones, bone => writer.nodeMap.get(rig.bones.get(bone)))

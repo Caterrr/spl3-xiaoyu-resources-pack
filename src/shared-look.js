@@ -1,11 +1,11 @@
-import {syncLooks} from './account.js?v=1e2a4621f8bd';
-import {decodeSharedLook,stageSharedLook} from './look-share-data.js?v=89630afd86fc';
-import {loadProfile} from './look-profiles.js?v=4b4def273953';
-import {createLookPreview} from './look-preview.js?v=4b4def273953';
-import {existingLook,saveNewLook,editorURL} from './look-library.js?v=ebd05beb2b03';
+import {syncLooks} from './account.js?v=94b36b1379d6';
+import {decodeSharedLook,stageSharedLook} from './look-share-data.js?v=68987e24012e';
+import {loadProfile} from './look-profiles.js?v=d95058a3d445';
+import {createLookPreview} from './look-preview.js?v=9a20cd827d1a';
+import {existingLook,saveNewLook,editorURL} from './look-library.js?v=841b55fc6313';
 
-import {tokenForLookCode} from './look-code.js?v=08a17fdafa0c';
-import {openLookShare} from './look-share-ui.js?v=9d8164cb384f';
+import {tokenForLookCode} from './look-code.js?v=be0723a616f2';
+import {openLookShare} from './look-share-ui.js?v=d4b775c105b3';
 
 import {styleFromCode} from './look-card-styles.js?v=a247a080cf26';
 
@@ -31,7 +31,7 @@ async function openSharedLook() {
     title.textContent = '分享搭配';
   }
   const game = document.querySelector('.shared-look-game');
-  game.textContent = look.game==='spl3' ? '喷3' : '涂击队';
+  game.textContent = {spl2:'喷2',spl3:'喷3',raiders:'涂击队'}[look.game];
   const editor = new URL('./customizer.html',location.href);
   editor.searchParams.set('game',look.game);
   document.querySelector('.shared-look-home').href = editor.href;

@@ -1,8 +1,8 @@
 import {findOrAddLanguageSwitcher,attachLanguagePicker} from './language-notice.js?v=37ddf299eb55';
 import weaponNamesZh from './weapon-display-names.js?v=64ab2533d74d';
 import {weaponNames, splatoonGear, raidersGear} from './customizer-names-en.js?v=7ea76c11ccc1';
-import japaneseStrings from './customizer-language-ja.js?v=62659e25031d';
-import koreanStrings from './customizer-language-ko.js?v=e2cc543609a2';
+import japaneseStrings from './customizer-language-ja.js?v=a8c6f9673018';
+import koreanStrings from './customizer-language-ko.js?v=8769709b497e';
 
 const strings = Object.fromEntries(`
 奇迹鱿鱿|Inkling Customizer
@@ -188,6 +188,7 @@ PNG 透明底|Transparent PNG
 更新日志|Changelog
 按品牌筛选|Filter by brand
 隐藏耳朵|Hide ears
+隐藏头发|Hide hair
 全部品牌|All brands
 无品牌|No brand
 战斗鱿鱼|SquidForce
@@ -517,6 +518,20 @@ NSO 背景预设|NSO background presets
 无法保存更改，请检查浏览器的存储设置。|Couldn’t save changes. Check your browser storage settings.
 这套搭配已保存。|This look is already saved.
 搭配保存失败，请检查浏览器的存储设置。|Couldn’t save this look. Check your browser storage settings.
+搭配已保存在此设备。|Look saved on this device.
+不戴发饰|No headgear
+基础姿势|Basic poses
+站立|Standing
+自信站姿|Confident stance
+广场待机|Plaza idle
+坐姿|Sitting
+红色|Red
+金色|Gold
+棕色|Brown
+灰色|Gray
+紫色|Purple
+粉色|Pink
+青色|Teal
 搭配已保存。|Look saved.
 已存本机，等待同步。|Saved on this device. Sync pending.
 全身 T 姿势预览|Full-body T-pose preview

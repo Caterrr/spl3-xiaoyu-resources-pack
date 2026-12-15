@@ -1,4 +1,4 @@
-import {session} from './account.js?v=1e2a4621f8bd';
+import {session} from './account.js?v=94b36b1379d6';
 import {api,avatarURL,guestToken,store} from './guestbook/client.js?v=5c1b74234c81';
 import {boardIcon} from './guestbook/icons.js?v=e235c2fe9312';
 

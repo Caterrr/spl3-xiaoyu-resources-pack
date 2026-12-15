@@ -1,19 +1,19 @@
 import {makeCatalogSearch,matchesCatalog} from '../catalog-search.js?v=361a76f9323f';
-import {bindColorInput, inkChanged, mountHairGradient} from '../hair-gradient-control.js?v=f462f391edcc';
-import {mountHeadgearControls} from '../customizer-headgear-controls.js?v=8f19c61dcbf0';
-import {catalogEnglish, interfaceText} from '../customizer-language.js?v=925c29305142';
-import {createGearBrandFilter} from '../gear-brand-filter.js?v=464715626e68';
-import {compatibleWeapon, createWeaponMount, setupWeaponPicker} from '../pose-weapons.js?v=4b4def273953';
+import {bindColorInput, inkChanged, mountHairGradient} from '../hair-gradient-control.js?v=a5b46d4eeb0f';
+import {mountHeadgearControls} from '../customizer-headgear-controls.js?v=59022f24f5e2';
+import {catalogEnglish, interfaceText} from '../customizer-language.js?v=de5ecbdddc3f';
+import {createGearBrandFilter} from '../gear-brand-filter.js?v=4c004d38e6db';
+import {compatibleWeapon, createWeaponMount, setupWeaponPicker} from '../pose-weapons.js?v=7566a7205f7c';
 import {loadingFailure} from '../loading-failure.js?v=69a02a24ac31';
 import {capturePng, setupExportDialog} from '../customizer-png.js?v=39fec9bfe480';
 import * as THREE from '../vendor/three/build/three.module.min.js';
 import {OrbitControls} from '../vendor/three/examples/jsm/controls/OrbitControls.js';
 import {setupPosePanel} from '../customizer-pose-menu.js?v=f747b1bf894e';
-import {lookAction} from '../look-state.js?v=4b4def273953';
-import {mountSavedLooks} from '../saved-looks.js?v=4b4def273953';
+import {lookAction} from '../look-state.js?v=d30f5b4b3924';
+import {mountSavedLooks} from '../saved-looks.js?v=6cdc821ec4c5';
 const gameKey=new URLSearchParams(location.search).get('game')==='spl3'?'spl3':'raiders';
 const gameName=gameKey==='spl3'?'喷3':'涂击队';
-import {profiles} from './customizer-profiles.js?v=4b4def273953';
+import {profiles} from './customizer-profiles.js?v=dfbfa9f005d8';
 import {handoff,handoffURL} from './studio-store.js';
 const transfer=handoff();
 const studioEdit=typeof transfer?.edit==='string' && typeof transfer.project==='string' ? transfer : null;
@@ -61,7 +61,7 @@ async function refreshWeapon(frame = true) {
 }
 const headgearControls=mountHeadgearControls($('#outfit-choices'),$('#headgear-style'),value=>change({headgearAdjustment:value}),frameHeadgear);
 let previewBeforeHeadgear;
-let readAdjustmentKey;
+let readAdjustmentKey,readHeadgearRules;
 let wearKind='clothes',wardrobeSearch;
 const wearKey=()=>({clothes:'outfit',bottoms:'bottom'})[wearKind]||wearKind;
 const brandFilter=gameKey==='spl3'?createGearBrandFilter(()=>{
@@ -211,7 +211,7 @@ function syncColors(){
 }
 function syncHeadgearAdjustment(){
   const key=wearKind==='headgear' ? readAdjustmentKey?.(catalog,state) : '';
-  headgearControls.sync(key,state.headgearAdjustment);
+  headgearControls.sync(key,state.headgearAdjustment,key ? readHeadgearRules?.(catalog,state) : {});
 }
 function sync(){
   for(const input of document.querySelectorAll('.identity-options input'))input.checked=input.value===state[input.name];
@@ -310,6 +310,7 @@ async function init(){
     document.documentElement.dataset.game=gameKey;document.title='奇迹鱿鱿 · '+gameName;
     const core=await import(profiles[gameKey].core);
     readAdjustmentKey=core.headgearAdjustmentKey;
+    readHeadgearRules=core.headgearRules;
     ({DEFAULTS,setSkinColor,restoreSkinSave,normalize,assemble,dispose,tintCharacter,setEye,exportCharacter,supports,headgearAvailable,wearFlags,setPreviewPose,loadPreviewPose}=core);
     if(setPreviewPose){
       const poses=core.previewPoses;
@@ -405,7 +406,7 @@ async function init(){
         if(format==='png'){
           blob=await capturePng(renderer,scene,camera,transparent);
         }else if(format==='vrm'){
-          const {exportVRM}=await import('../customizer-vrm.js?v=8cd58a4a9b86');
+          const {exportVRM}=await import('../customizer-vrm.js?v=85bbf9637980');
           blob=await exportVRM(selected,title);
         }else{
           const bytes=await exportCharacter(selected,format==='blend'?poseData:null);

@@ -1,5 +1,5 @@
-import {adjustmentModes,defaultAdjustment,hideEarsIndex,readHeadgearAdjustment,saveHeadgearAdjustment} from './customizer-headgear-adjustment.js?v=6d0f40c15ff3';
-import {interfaceText} from './customizer-language.js?v=925c29305142';
+import {adjustmentModes,defaultAdjustment,hideEarsIndex,hideHairIndex,readHeadgearAdjustment,saveHeadgearAdjustment} from './customizer-headgear-adjustment.js?v=9bfcd2e8c46c';
+import {interfaceText} from './customizer-language.js?v=de5ecbdddc3f';
 
 const englishLabels = {
   微调头饰:'Adjust headgear', 调整方式:'Adjustment mode',
@@ -10,7 +10,7 @@ const englishLabels = {
 const t = text => document.documentElement.lang==='en' && Object.hasOwn(englishLabels,text)
   ? englishLabels[text] : interfaceText(text);
 
-export function mountHeadgearControls(list, style, onChange, onEdit) {
+export function mountHeadgearControls(list, style, onChange, onEdit, brandFilter) {
   const toolbar = document.createElement('div');
   toolbar.className = 'headgear-toolbar';
   toolbar.hidden = true;
@@ -27,6 +27,7 @@ export function mountHeadgearControls(list, style, onChange, onEdit) {
   toggle.setAttribute('aria-controls','headgear-adjustment');
   toggle.setAttribute('aria-expanded','false');
   style.before(toolbar);
+  if (brandFilter) toolbar.append(brandFilter);
   toolbar.append(style,toggle);
 
   const panel = document.createElement('section');
@@ -75,22 +76,34 @@ export function mountHeadgearControls(list, style, onChange, onEdit) {
       content.append(row);
     }
   }
-  const earLabel = document.createElement('label');
-  earLabel.className = 'hair-gradient-toggle headgear-ear-toggle';
-  const earText = document.createElement('span');
-  earText.textContent = '隐藏耳朵';
-  const ears = document.createElement('input');
-  ears.type = 'checkbox';
-  ears.setAttribute('role','switch');
-  ears.onchange = () => updateValue(hideEarsIndex, Number(ears.checked));
-  earLabel.append(earText,ears);
+  const visibility = document.createElement('div');
+  visibility.className = 'headgear-visibility';
+  visibility.hidden = true;
+  const categories = style.parentElement.closest('#panel-outfit')?.querySelector('#wear-categories');
+  if (categories) categories.after(visibility);
+  else toolbar.before(visibility);
+  function makeSwitch(text, index, name) {
+    const label = document.createElement('label');
+    label.className = 'hair-gradient-toggle headgear-' + name + '-toggle';
+    const title = document.createElement('span');
+    title.textContent = text;
+    const input = document.createElement('input');
+    input.type = 'checkbox';
+    input.setAttribute('role','switch');
+    input.onchange = () => updateValue(index, Number(input.checked));
+    label.append(title, input);
+    visibility.append(label);
+    return input;
+  }
+  const hair = makeSwitch('隐藏头发', hideHairIndex, 'hair');
+  const ears = makeSwitch('隐藏耳朵', hideEarsIndex, 'ear');
   const reset = button('恢复默认位置');
   reset.className = 'headgear-adjustment-reset';
   reset.onclick = () => {
-    onChange(saveHeadgearAdjustment(key,[...defaultAdjustment.slice(0,hideEarsIndex),values[hideEarsIndex]]));
+    onChange(saveHeadgearAdjustment(key,[...defaultAdjustment.slice(0,hideEarsIndex),...values.slice(hideEarsIndex)]));
     sections[mode].tab.focus({preventScroll:true});
   };
-  panel.append(earLabel,reset);
+  panel.append(reset);
 
   function showMode(index) {
     mode = index;
@@ -123,16 +136,23 @@ export function mountHeadgearControls(list, style, onChange, onEdit) {
   return {
     get editing() { return open; },
     close() { setOpen(false); },
-    sync(nextKey,saved) {
-      if (!nextKey) setOpen(false);
+    sync(nextKey,saved,rules = {}) {
+      const canEdit = !!nextKey && !rules.fixedPlacement;
+      if (!canEdit) setOpen(false);
       if (key!==nextKey) {
         key = nextKey;
         showMode(0);
       }
-      toolbar.hidden = !key;
+      visibility.hidden = !key;
+      toggle.hidden = !canEdit;
+      toolbar.hidden = !canEdit && (!brandFilter || brandFilter.hidden);
       values = readHeadgearAdjustment(saved,key);
       rows.forEach(({slider,number},index) => { slider.value = number.value = values[index]; });
-      ears.checked = values[hideEarsIndex] === 1;
+      // A covered part remains hidden even if the manual preference is off.
+      for (const [input, index, forced] of [[hair,hideHairIndex,rules.hideHair],[ears,hideEarsIndex,rules.hideEars]]) {
+        input.disabled = !!forced;
+        input.checked = input.disabled || values[index] === 1;
+      }
       reset.disabled = rows.every((_,index) => values[index] === defaultAdjustment[index]);
     },
   };

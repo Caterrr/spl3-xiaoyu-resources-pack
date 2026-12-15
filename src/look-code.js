@@ -1,4 +1,4 @@
-import {canonicalLookToken,lookDigest} from './look-share-data.js?v=89630afd86fc';
+import {canonicalLookToken,lookDigest} from './look-share-data.js?v=68987e24012e';
 
 const service='https://ikaqr.pages.dev';
 const known=new Map();

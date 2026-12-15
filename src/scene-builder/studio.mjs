@@ -1,13 +1,13 @@
-import {readSceneHandoff,clearSceneHandoff} from './handoff.mjs';
-import {loadProfile} from '../look-profiles.js';
-import {savedLooks, syncLooks, changeLook as changeSavedLook} from '../account.js';
-import {readLookInput,saveNewLook} from '../look-library.js';
-import {createScenePreviews} from './look-previews.mjs?v=4b4def273953';
+import {readSceneHandoff,clearSceneHandoff} from './handoff.mjs?v=8ee8cd6216a7';
+import {loadProfile} from '../look-profiles.js?v=d95058a3d445';
+import {savedLooks, syncLooks, changeLook as changeSavedLook} from '../account.js?v=94b36b1379d6';
+import {readLookInput,saveNewLook} from '../look-library.js?v=841b55fc6313';
+import {createScenePreviews} from './look-previews.mjs?v=4746ead8ab7a';
 import {poseThumbnail} from '../pose-thumbnails.js';
-import {listWeapons,compatibleWeapon} from './weapons.mjs?v=4b4def273953';
+import {listWeapons,compatibleWeapon} from './weapons.mjs?v=0e333f441b74';
 import {saveModelFile,loadModelFile} from '../model-files.js';
-import {makeStage,listModels,findItem,resource,drawBackground,lockStrings} from './render.mjs?v=1afdae3fdbd7';
-import {actor,project,readProjects,saveProjects,normalizeProject,uuid,copy,transform,outputSize,limits,lights,sizes,games,sections,binary,clamp,initialCamera} from './project.mjs?v=1e98fe57a8b4';
+import {makeStage,listModels,findItem,resource,drawBackground,lockStrings} from './render.mjs?v=13ad02c0e0c3';
+import {actor,project,readProjects,saveProjects,normalizeProject,uuid,copy,transform,outputSize,limits,lights,sizes,games,sections,binary,clamp,initialCamera} from './project.mjs?v=ff3c281e7bee';
 
 const $=id=>document.getElementById(id), panel=$('inspector'), dlg=$('scene-dialog'), body=$('dialog-body');
 const nameOfLook=()=>selected()?.name??'搭配';
@@ -349,7 +349,7 @@ const wardrobeLabels={
  bottom:['裤子','Pants','ボトムス','바지'],shoes:['鞋子','Shoes','クツ','신발']
 };
 const actorWear=(cat,k)=>cat[{outfit:'clothes',bottom:'bottoms'}[k]||k]||(k==='outfit'?cat.outfits:[])||[];
-const eligibleWear=(cat,k,n)=>actorWear(cat,k).filter(i=>(i.empty||!i.variants||i.variants[n.gender])&&(!i.species||i.species===n.species));
+const eligibleWear=(cat,k,n)=>actorWear(cat,k).filter(i=>(i.empty||!i.variants||i.variants[n.gender])&&(!i.species||i.species===n.species)&&(!i.hair||!Array.isArray(i.hair)||i.hair.includes(n.hair)));
 const hairColors=['#ff5d1c','#f5cc26','#a5d83d','#25b89a','#3587ed','#6147d4','#b546da','#ef68ae','#eeeeee','#222222'];
 function wearChoice(it,n,k,action,attrs={},imageOnly=false){
  const b=btn('',action,{'aria-pressed':String(n[k]===it.id),class:'sb-choice','data-scene-wear':String(it.id),title:it.name||String(it.id),...attrs});
@@ -488,7 +488,7 @@ async function inspector(){
     const matched=(cat.brows||[]).filter(x=>x.species===n.species&&x.gender===n.gender);
     const options=matched.length?matched:[0,1,2,3].map(style=>({style,name:t('brows')+' '+(style+1)}));
     brows.append(...options.map(it=>wearChoice({...it,id:it.style},n,'brow',()=>changeLook(a,{brow:it.style}),{},true)));
-    f.append(group(t('brows'),brows));
+    if(a.game!=='spl2')f.append(group(t('brows'),brows));
     const swatches=(arr,state,onPick)=>{const box=make('div','',{class:'sb-ink-palettes'});arr.forEach(([c,name,id])=>{
       if(!/^#[0-9a-f]{6}$/i.test(c||''))return;const b=btn('',()=>onPick(id),{'aria-label':name,'aria-pressed':String(state===id)});b.style.background=c;box.append(b);
     });return box;};
@@ -666,7 +666,7 @@ async function characterExport(format){
  if(a.kind==='prop'){if(format==='vrm')throw Error('资源库模型只支持原版 GLB 和 Blender 下载');const blob=await loadModelFile(e.item,format==='blend'?'blend':'glb');saveModelFile(blob,safeName(a.name)+'.'+format);return;}
  if(a.kind==='import'){if(format!=='glb')throw Error('导入物件只能下载原始 GLB');const b=await binary(a.assetId);if(!b)throw Error('没有找到本地模型');saveModelFile(b,safeName(a.name)+'.glb');return;}
  const model=e.made,core=e.profile.core;let buffer;
- if(format==='vrm'){const {exportVRM}=await import('../customizer-vrm.js');buffer=await exportVRM(model,a.name);}
+ if(format==='vrm'){const {exportVRM}=await import('../customizer-vrm.js?v=85bbf9637980');buffer=await exportVRM(model,a.name);}
  else {
   buffer=await core.exportCharacter(model,e.pose);
   if(format==='blend'){const {blenderCharacter}=await import('../customizer-blend.js');buffer=await blenderCharacter(buffer);}

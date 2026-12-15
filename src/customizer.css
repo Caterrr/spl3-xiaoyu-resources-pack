@@ -183,9 +183,10 @@ html[data-game=spl3] [data-edition=spl3],html[data-game=raiders] [data-edition=r
 /* Unified solo editor: same model stage and actions, compact top toolbar. */
 .customizer-page .solo-heading{margin-bottom:10px;padding-bottom:12px;gap:8px;flex-wrap:nowrap}
 .customizer-page .solo-heading-title{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
-.solo-edition{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;padding:3px;isolation:isolate;position:relative;min-width:0;border-radius:999px;background:#242424;border:1px solid #393939}
-.solo-edition::before{content:"";position:absolute;z-index:-1;inset:3px auto 3px 3px;width:calc(50% - 3px);border-radius:999px;background:#4a4a4a;transform:translateX(0);transition:transform .2s ease}
-.solo-edition[data-game=raiders]::before{transform:translateX(100%)}
+.solo-edition{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;padding:3px;isolation:isolate;position:relative;min-width:0;border-radius:999px;background:#242424;border:1px solid #393939}
+.solo-edition::before{content:"";position:absolute;z-index:-1;inset:3px auto 3px 3px;width:calc((100% - 6px)/3);border-radius:999px;background:#4a4a4a;transform:translateX(0);transition:transform .2s ease}
+.solo-edition[data-game=spl3]::before{transform:translateX(100%)}
+.solo-edition[data-game=raiders]::before{transform:translateX(200%)}
 .solo-edition a{display:grid;place-items:center;min-height:42px;padding:0 12px;white-space:nowrap;color:#b4b2b0;border-radius:999px;font-size:14px;text-decoration:none}
 .solo-edition a:is([aria-current],:hover){color:#fff}
 .customizer-page .solo-heading-actions{flex:none;flex-wrap:nowrap;gap:6px}
@@ -201,6 +202,13 @@ html[data-game=spl3] [data-edition=spl3],html[data-game=raiders] [data-edition=r
  .customizer-page .solo-heading-actions svg{width:14px;height:14px}
  .solo-edition a{padding-inline:6px;font-size:12px}
  html:not([lang|=zh]) .solo-heading-actions [data-scene-handoff-lang]{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+}
+@media(max-width:370px){
+ .customizer-page .solo-heading-actions [data-scene-handoff-lang]{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+}
+@media(max-width:620px){
+ html:not([lang|=zh]) .customizer-page .solo-heading{flex-wrap:wrap}
+ html:not([lang|=zh]) .solo-edition a{padding-inline:6px;font-size:12px}
 }
 @media(prefers-reduced-motion:reduce){.solo-edition::before{transition:none}}
 @media(max-width:350px){

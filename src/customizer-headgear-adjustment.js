@@ -16,7 +16,8 @@ export const adjustmentModes = [
 
 const fields = adjustmentModes.flatMap(mode => mode.fields);
 export const hideEarsIndex = fields.length;
-export const defaultAdjustment = Object.freeze([...fields.map(field => field.neutral), 0]);
+export const hideHairIndex = fields.length + 1;
+export const defaultAdjustment = Object.freeze([...fields.map(field => field.neutral), 0, 0]);
 
 function clampValue(value, field) {
   if (!Number.isFinite(value)) return field.neutral;
@@ -24,18 +25,27 @@ function clampValue(value, field) {
   return Math.round(clamped / field.step) / (1 / field.step);
 }
 
+// Joining a hairstyle can reparent meshes onto the body rig.
+export function hairVisibility(scene) {
+  const parts = [];
+  scene?.traverse(node => { if (node.isMesh && node.visible) parts.push(node); });
+  return hidden => { for (const mesh of parts) mesh.visible = !hidden; };
+}
+
 // Saved looks accept scalar values. Qualify the offsets by the equipped item and wear style.
 export function readHeadgearAdjustment(saved, key) {
   const prefix = key + '|';
   if (!key || typeof saved !== 'string' || !saved.startsWith(prefix) || saved.length > 160) return defaultAdjustment;
   const values = saved.slice(prefix.length).split(',').map(value => value.trim() ? Number(value) : NaN);
-  if (values.length !== fields.length && values.length !== fields.length + 1) return defaultAdjustment;
-  return [...fields.map((field, index) => clampValue(values[index], field)), Number(values[hideEarsIndex] === 1)];
+  if (values.length < fields.length || values.length > defaultAdjustment.length) return defaultAdjustment;
+  return [...fields.map((field, index) => clampValue(values[index], field)), Number(values[hideEarsIndex] === 1), Number(values[hideHairIndex] === 1)];
 }
 
 export function saveHeadgearAdjustment(key, values) {
   if (!key) return '';
   const clean = fields.map((field, index) => clampValue(values[index], field));
-  if (values[hideEarsIndex] === 1) clean.push(1);
+  // Keep the seven-value placement and legacy ear-only saves byte compatible.
+  if (values[hideHairIndex] === 1) clean.push(Number(values[hideEarsIndex] === 1), 1);
+  else if (values[hideEarsIndex] === 1) clean.push(1);
   return clean.every((value, index) => value === defaultAdjustment[index]) ? '' : key + '|' + clean.join(',');
 }

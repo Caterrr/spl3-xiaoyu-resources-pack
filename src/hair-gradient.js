@@ -20,13 +20,13 @@ export function hairGradientWeights(depths, start, length, weights = new Uint8Ar
 
 // Bake the hair's rest-pose height into its existing UVs. The same texture
 // then follows the skinned mesh in the editor, a shared look and a model export.
-export function hairGradientMaps(hair) {
+export function hairGradientMaps(hair, isHair = material => material?.userData.tintBlack && /_M_TeamColor/i.test(material.name)) {
   const parts = new Map();
   let top = -Infinity, bottom = Infinity;
   hair?.updateMatrixWorld(true);
   hair?.traverse(mesh => {
     const material = mesh.material;
-    if (!mesh.isMesh || !material?.userData.tintBlack || !/_M_TeamColor/i.test(material.name)) return;
+    if (!mesh.isMesh || !isHair(material)) return;
     const {geometry} = mesh;
     const position = geometry.attributes.position;
     const {elements:m} = mesh.matrixWorld;

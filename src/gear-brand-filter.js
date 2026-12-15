@@ -6,7 +6,7 @@ export function createGearBrandFilter(onChange) {
     label: '按品牌筛选',
     all: '全部品牌',
     labels: gearBrandLabels,
-    keyFor: gearBrand,
+    keyFor: item => item.id?.startsWith('spl2:') ? item.brand : gearBrand(item),
     iconFor: code => new URL('./assets/gear-brands/' + (code === 'None' ? 'NoBrand' : code) + '.png', import.meta.url)
   }, onChange);
 }

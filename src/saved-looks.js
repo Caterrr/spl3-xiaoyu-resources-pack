@@ -1,13 +1,13 @@
-import {savedLooks,changeLook,syncLooks,syncHint,session} from './account.js?v=1e2a4621f8bd';
-import {saveLookState} from './look-state.js?v=4b4def273953';
-import {openLookShare} from './look-share-ui.js?v=9d8164cb384f';
-import {createLookPreview} from './look-preview.js?v=4b4def273953';
+import {savedLooks,changeLook,syncLooks,syncHint,session} from './account.js?v=94b36b1379d6';
+import {saveLookState} from './look-state.js?v=d30f5b4b3924';
+import {openLookShare} from './look-share-ui.js?v=d4b775c105b3';
+import {createLookPreview} from './look-preview.js?v=9a20cd827d1a';
 
 
-import {existingLook,sameLook,saveNewLook,readLookInput,editorURL} from './look-library.js?v=ebd05beb2b03';
-import {loadProfile} from './look-profiles.js?v=4b4def273953';
+import {existingLook,sameLook,saveNewLook,readLookInput,editorURL} from './look-library.js?v=841b55fc6313';
+import {loadProfile} from './look-profiles.js?v=d95058a3d445';
 
-const games={spl3:'喷3',raiders:'涂击队'};
+const games={spl2:'喷2',spl3:'喷3',raiders:'涂击队'};
 
 export function readStored(key,storage){
   try{return JSON.parse((storage??localStorage).getItem(key));}catch{return null;}
@@ -172,7 +172,7 @@ export function mountSavedLooks(trigger,{current,apply,game,previewAssets,initia
   });
 
   function showSaved(row,message){
-    selectedId=row.id;switchMode('saved');status.textContent=syncHint()||message;
+    selectedId=row.id;switchMode('saved');status.textContent=row.game==='spl2'?'搭配已保存在此设备。':syncHint()||message;
     list.querySelector('[aria-pressed=true]')?.focus({preventScroll:true});
   }
   function storeDraft(asCopy) {

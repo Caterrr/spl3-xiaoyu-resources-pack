@@ -1,10 +1,10 @@
-import {createWeaponMount} from '../pose-weapons.js?v=4b4def273953';
+import {createWeaponMount} from '../pose-weapons.js?v=7566a7205f7c';
 import * as THREE from '../vendor/three/build/three.module.min.js';
 import {OrbitControls} from '../vendor/three/examples/jsm/controls/OrbitControls.js';
 import {GLTFLoader} from '../vendor/three/examples/jsm/loaders/GLTFLoader.js';
 import {loadModelFile} from '../model-files.js';
-import {dispose} from '../customizer-core.js';
-import {profiles} from './customizer-profiles.js';
+import {dispose} from '../customizer-core.js?v=b32f6b3159ae';
+import {profiles} from './customizer-profiles.js?v=dfbfa9f005d8';
 
 const sources = new Map();
 export async function characterSource(game) {

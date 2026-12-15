@@ -1,6 +1,7 @@
 const stringFields = ['species','gender','hair','outfit','bottom','headgear','shoes','color','hairTipColor','skinColor','headgearAdjustment','pose','weapon'];
 const numberFields = ['brow','eye','headgearStyle','skinPreset','hairGradientStart','hairGradientLength'];
-// Wire codes are permanent once a share link is created.
+// Edition numbers and field codes are permanent once a link has been shared.
+const games = ['spl3','raiders','spl2'];
 const fields = Object.entries({
   0:'species',1:'gender',2:'hair',3:'outfit',4:'bottom',5:'headgear',6:'shoes',
   7:'color',8:'skinColor',9:'headgearAdjustment',a:'pose',b:'weapon',
@@ -17,7 +18,7 @@ function compactCardToken(look) {
   const {name,game,state}=snapshot(look);
   const keys=cardFields.filter(key=>Object.hasOwn(state,key));
   const mask=cardFields.reduce((bits,key,i)=>Object.hasOwn(state,key)?bits|1<<i:bits,0);
-  let json=JSON.stringify([game==='spl3'?0:1,name,mask,...keys.map(key=>state[key])]);
+  let json=JSON.stringify([games.indexOf(game),name,mask,...keys.map(key=>state[key])]);
   if(new TextEncoder().encode(json).length>maxBytes)return null;
   for(let i=0;i<cardWords.length;i++)json=json.replaceAll(cardWords[i],String.fromCharCode(i+1));
   const bytes=new TextEncoder().encode(json);
@@ -29,12 +30,14 @@ export function qrLookURL(look,fullURL,origin=new URL(import.meta.url).origin) {
   if(new URL(fullURL).origin!==origin)return fullURL;
   const token=compactCardToken(look);
   const short=new URL('./s.html',fullURL);
+  const style=new URL(fullURL).searchParams.get('skin');
+  if(style)short.searchParams.set('skin',style);
   short.hash=token||'';
   return token&&short.href.length<fullURL.length?short.href:fullURL;
 }
 
 function snapshot(look) {
-  if (!look || !['spl3','raiders'].includes(look.game) || !look.state ||
+  if (!look || !games.includes(look.game) || !look.state ||
       typeof look.state !== 'object' || Array.isArray(look.state) ||
       typeof look.name !== 'string') throw Error('Invalid look');
   const name = Array.from(look.name.replace(/[\u0000-\u001f\u007f]/g,' ').trim()).slice(0,32).join('');
@@ -57,7 +60,7 @@ function lookBytes(look) {
   const packed = Object.fromEntries(fields.flatMap(([key,field])=>
     Object.hasOwn(state,field) ? [[key,state[field]]] : []));
   // Positional field codes keep the same snapshot practical to scan in a QR code.
-  const data = new TextEncoder().encode(JSON.stringify([game==='spl3' ? 0 : 1,name,packed]));
+  const data = new TextEncoder().encode(JSON.stringify([games.indexOf(game),name,packed]));
   if (data.byteLength>maxBytes) throw Error('Look is too large');
   return data;
 }
@@ -94,10 +97,10 @@ export async function decodeSharedLook(token) {
     const json=text.replace(/[\x01-\x1d]/g,c=>cardWords[c.charCodeAt(0)-1]);
     if(new TextEncoder().encode(json).length>maxBytes)throw Error('Look is too large');
     const [game,name,mask,...values]=JSON.parse(json);
-    if((game!==0&&game!==1)||!Number.isInteger(mask)||mask<0||mask>=2**cardFields.length)throw Error('Invalid card');
+    if((!Number.isInteger(game)||!games[game])||!Number.isInteger(mask)||mask<0||mask>=2**cardFields.length)throw Error('Invalid card');
     const keys=cardFields.filter((key,i)=>mask&(1<<i));
     if(keys.length!==values.length)throw Error('Incomplete card');
-    return snapshot({game:game===0?'spl3':'raiders',name,state:Object.fromEntries(keys.map((key,i)=>[key,values[i]]))});
+    return snapshot({game:games[game],name,state:Object.fromEntries(keys.map((key,i)=>[key,values[i]]))});
   }
   let data = bytes;
   if (token.startsWith('z1.')) {
@@ -121,12 +124,12 @@ export async function decodeSharedLook(token) {
   const payload = JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(data));
   if (!Array.isArray(payload) || payload.length!==3) throw Error('Invalid look snapshot');
   const [gameCode,name,packed] = payload;
-  if (![0,1].includes(gameCode) || !packed || typeof packed!=='object' || Array.isArray(packed)) {
+  if (!Number.isInteger(gameCode)||!games[gameCode] || !packed || typeof packed!=='object' || Array.isArray(packed)) {
     throw Error('Invalid look snapshot');
   }
   const state = Object.fromEntries(fields.flatMap(([key,field])=>
     Object.hasOwn(packed,key) ? [[field,packed[key]]] : []));
-  return snapshot({game:gameCode===0 ? 'spl3' : 'raiders',name,state});
+  return snapshot({game:games[gameCode],name,state});
 }
 
 export async function sharedLookURL(look) {
