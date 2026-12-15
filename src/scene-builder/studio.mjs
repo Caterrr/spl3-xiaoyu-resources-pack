@@ -163,7 +163,7 @@ const copyByLang={
  portrait:['9:16 竖屏','9:16 Portrait','9:16 縦長','9:16 세로'],square:['1:1 方形','1:1 Square','1:1 正方形','1:1 정사각형'],wide:['16:9 横屏','16:9 Landscape','16:9 横長','16:9 가로'],
  custom:['自定义','Custom','カスタム','사용자 지정'],
  scale:['分辨率倍率','Resolution scale','解像度倍率','해상도 배율'],precision:['渲染精度','Render quality','レンダリング品質','렌더링 품질'],
- draft:['草稿','Draft','下書き','초안'],standard:['标准','Standard','標準','표준'],high:['高','High','高','높음'],ultra:['极致','Ultra','最高','최고'],
+ standard:['标准','Standard','標準','표준'],high:['高','High','高','높음'],ultra:['极致','Ultra','最高','최고'],
  format:['图片格式','Image format','画像形式','이미지 형식'],
  alpha:['透明背景仅支持 PNG','Transparency requires PNG','透過背景は PNG のみ','투명 배경은 PNG만 지원'],
  limit:['已按画布上限调整尺寸','Size reduced to fit the canvas limit','キャンバスの上限に合わせて縮小しました','캔버스 한도에 맞게 크기가 조정되었어요'],
@@ -201,8 +201,9 @@ function slider(title,value,min,max,step,fn){
  const e=make('input','',{type:'range',min,max,step,'aria-label':title}), l=make('label','',{class:'sb-slider'}), h=make('span',title), n=make('output',String(value));l.append(h,e,n);e.value=value;
  e.addEventListener('input',()=>{n.textContent=e.value;fn(+e.value,false);});e.addEventListener('change',()=>fn(+e.value,true));return l;
 }
-function flag(title,value,fn){const l=make('label','',{class:'sb-toggle'}),e=make('input','',{type:'checkbox'});e.checked=!!value;l.append(e,title);e.addEventListener('change',()=>fn(e.checked));return l;}
-function swatch(title,value,fn){const i=make('input','',{type:'color','aria-label':title});i.value=value;i.addEventListener('change',()=>fn(i.value));return field(title,i);}
+function flag(title,value,fn){const l=make('label','',{class:'sb-toggle'}),e=make('input','',{type:'checkbox','aria-label':title});e.checked=!!value;l.append(e,title);e.addEventListener('change',()=>fn(e.checked));return l;}
+function colorInput(title,value,fn){const i=make('input','',{type:'color','aria-label':title});i.value=value;i.addEventListener('change',()=>fn(i.value));return i;}
+function swatch(title,value,fn){return field(title,colorInput(title,value,fn));}
 function put(target,saved=doc){
  const index=state.projects.findIndex(p=>p.id===saved.id);if(index>=0)state.projects[index]=saved;else state.projects.push(saved);
  state.current=target;try{saveProjects(state);}catch{note(pt('storageError'));}
@@ -882,7 +883,8 @@ function canvasSettings(){
   }
  }
  holder.append(menu(t('scale'),[.5,1,1.5,2,3,4].map(n=>[n,n+'×']),w.scale,v=>set({scale:+v})),
-  menu(t('precision'),['draft','standard','high','ultra'].map(k=>[k,t(k)]),w.quality,v=>set({quality:v})));
+  // Older projects may call the same 1× rendering pass "draft".
+  menu(t('precision'),['standard','high','ultra'].map(k=>[k,t(k)]),w.quality==='draft'?'standard':w.quality,v=>set({quality:v})));
  const caption=make('div','',{class:'sb-format-label'});caption.append(make('span',t('format')));
  const transparent=w.background==='transparent';
  if(transparent)caption.append(make('small',t('alpha')));
@@ -915,8 +917,10 @@ function backgroundSettings(){
  const card=(key,...elements)=>{const el=group(label(key),...elements);el.className='sb-backdrop-card';return el;};
  if(w.background==='solid')bg.append(card('colors',swatch(label('baseColor'),w.solid,v=>set({solid:v}))));
  if(w.background==='gradient'){
-  bg.append(card('colors',row(...w.colors.map((s,i)=>swatch(label('colors')+' '+(i+1),s,v=>set({colors:w.colors.map((x,j)=>j===i?v:x)})))),
-  flag(t('radial'),w.radial,v=>set({radial:v})),slider(t('angle'),w.angle,0,360,1,(v,e)=>liveEdit(()=>w.angle=v,e))));
+  const stops=w.colors.map((s,i)=>colorInput(label('colors')+' '+(i+1),s,v=>set({colors:w.colors.map((x,j)=>j===i?v:x)})));
+  const gradient=card('colors',row(...stops),flag(t('radial'),w.radial,v=>set({radial:v})));
+  if(!w.radial)gradient.append(slider(t('angle'),w.angle,0,360,1,(v,e)=>liveEdit(()=>w.angle=v,e)));
+  bg.append(gradient);
  }
  if(w.background==='pattern'){
   const palettes=[['#ffffff','#25b89a'],['#ff4fa0','#1d1d3b'],['#f5cc26','#6147d4'],['#1c1c1e','#f5cc26'],['#ffffff','#ff5d1c'],['#a5d83d','#2a1a4a'],['#3587ed','#e9f3ff'],['#ffffff','#ef68ae']];

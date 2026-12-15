@@ -388,8 +388,8 @@
   .sb .sb-direction #axis-toggle {padding-inline:3px;}
 }
 .sb .sb-backdrop-settings {border:0;padding:0;gap:10px;margin:0 0 12px;}
-.sb-backdrop-tabs {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(3px,1.2vw,8px);}
-.sb .sb-backdrop-tabs button {background:transparent;border:1px solid #373737;padding:4px 0;font-size:clamp(.68rem,2.9vw,.84rem);white-space:nowrap;min-height:40px;}
+.sb-backdrop-tabs {container-type:inline-size;display:flex;flex-wrap:wrap;gap:4px;}
+.sb .sb-backdrop-tabs button {flex:1 0 auto;background:transparent;border:1px solid #373737;padding:4px;font-size:clamp(.75rem,4.25cqi,.84rem);white-space:nowrap;min-height:44px;}
 .sb .sb-backdrop-tabs button[aria-pressed=true] {background:var(--site-accent-surface);border-color:var(--sb-accent);color:var(--sb-accent-type);font-weight:700;}
 .sb .sb-backdrop-settings .sb-backdrop-card {position:relative;border:0;background:#1c1c1e;border-radius:18px;margin:0;padding:34px 12px 12px;gap:10px;min-width:0;}
 .sb .sb-backdrop-card legend {position:absolute;inset:11px auto auto 12px;font-size:.76rem;font-weight:700;color:var(--sb-muted);}
@@ -410,6 +410,7 @@
   appearance:none;width:31px;height:31px;min-height:31px;padding:3px;
   border:0;border-radius:50%;background:conic-gradient(#eb686a,#e2c066,#b0e96f,#5ee9a8,#52bfed,#8c79f2,#eb686a);
 }
+.sb .sb-backdrop-card .sb-row>input[type=color] {width:44px;height:44px;}
 .sb .sb-backdrop-card input[type=color]::-webkit-color-swatch-wrapper {padding:0;}
 .sb .sb-backdrop-card input[type=color]::-webkit-color-swatch {border:2px solid #191919;border-radius:50%;}
 .sb .sb-backdrop-card input[type=color]::-moz-color-swatch {border:2px solid #191919;border-radius:50%;}
