@@ -308,7 +308,7 @@ function activateTab(tab){
 }
 async function init(){
   try{
-    document.documentElement.dataset.game=gameKey;document.title='奇迹鱿鱿 · '+gameName;
+    document.documentElement.dataset.game=gameKey;
     const profile=await loadProfile(gameKey);
     const {core}=profile;
     readAdjustmentKey=core.headgearAdjustmentKey;

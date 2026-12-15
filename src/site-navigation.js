@@ -3,20 +3,27 @@
   if(!header)return;
   const hover=matchMedia('(hover:hover) and (pointer:fine)');
   const labels={
-    zh:{games:'小游戏',spl2:'喷射战士 2',library:'模型库',create:'奇迹鱿鱿',solo:'单人模式',group:'多人场景（测试版）',back:'返回上一级'},
-    en:{games:'Mini games',spl2:'Splatoon 2',library:'Library',create:'Create',solo:'Solo mode',group:'Group Scenes (Beta)',back:'Back one level'},
-    ja:{games:'ミニゲーム',spl2:'スプラトゥーン2',library:'モデル庫',create:'きせかえ',solo:'ソロモード',group:'グループ撮影（ベータ版）',back:'前のメニューに戻る'},
-    ko:{games:'미니게임',spl2:'스플래툰 2',library:'모델',create:'꾸미기',solo:'싱글 모드',group:'단체 장면 (베타)',back:'이전 메뉴로 돌아가기'},
+    zh:{games:'小游戏',spl2:'喷射战士 2',library:'模型库',create:'奇迹鱿鱿',solo:'简单模式',group:'专业模式',back:'返回上一级'},
+    en:{games:'Mini games',spl2:'Splatoon 2',library:'Library',create:'Create',solo:'Simple Mode',group:'Pro Mode',back:'Back one level'},
+    ja:{games:'ミニゲーム',spl2:'スプラトゥーン2',library:'モデル庫',create:'きせかえ',solo:'かんたんモード',group:'プロモード',back:'前のメニューに戻る'},
+    ko:{games:'미니게임',spl2:'스플래툰 2',library:'모델',create:'꾸미기',solo:'간단 모드',group:'전문가 모드',back:'이전 메뉴로 돌아가기'},
   };
   function updateCopy(){
-    const copy=labels[document.documentElement.lang.split('-')[0]]||labels.zh;
+    const lang=document.documentElement.lang.split('-')[0];
+    const copy=labels[lang]||labels.zh;
+    if(location.pathname.split('/').at(-1)==='customizer.html'&&header.querySelector('[data-nav-solo][aria-current="page"]')){
+      const game=document.documentElement.dataset.game;
+      const gameLabel=[...document.querySelectorAll('[data-solo-edition]')].find(element=>element.dataset.soloEdition===game);
+      const gameText=gameLabel?.querySelector('[data-scene-handoff-lang="'+(labels[lang]?lang:'zh')+'"]')?.textContent;
+      document.title=['奇迹鱿鱿',copy.solo,gameText].filter(Boolean).join(' · ');
+    }
     for(const element of header.querySelectorAll('[data-nav-label]'))element.textContent=copy[element.dataset.navLabel];
     for(const element of header.querySelectorAll('[data-nav-back]')){
       element.setAttribute('aria-label',copy.back);element.title=copy.back;
     }
   }
   updateCopy();
-  new MutationObserver(updateCopy).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+  new MutationObserver(updateCopy).observe(document.documentElement,{attributes:true,attributeFilter:['lang','data-game']});
   const controls=[...document.querySelectorAll('.game-menu')].map(menu=>({
     menu,
     trigger:menu.querySelector(':scope > .game-menu-trigger'),
