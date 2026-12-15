@@ -7,7 +7,7 @@ import {createScenePreviews} from './look-previews.mjs?v=4746ead8ab7a';
 import {poseThumbnail} from '../pose-thumbnails.js';
 import {listWeapons,compatibleWeapon} from './weapons.mjs?v=b18abb1087aa';
 import {saveModelFile,loadModelFile} from '../model-files.js';
-import {makeStage,listModels,findItem,resource,drawBackground,lockStrings} from './render.mjs?v=0eee9d65adf7';
+import {makeStage,listModels,findItem,resource,drawBackground,lockStrings} from './render.mjs?v=eaa074ac38ef';
 import {actor,project,readProjects,saveProjects,normalizeProject,uuid,copy,transform,outputSize,limits,lights,sizes,games,sections,binary,clamp,initialCamera} from './project.mjs?v=047d88136878';
 
 const $=id=>document.getElementById(id), panel=$('inspector'), dlg=$('scene-dialog'), body=$('dialog-body');

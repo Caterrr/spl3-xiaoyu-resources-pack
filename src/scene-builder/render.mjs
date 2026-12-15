@@ -41,7 +41,8 @@ function applyHands(rig,hands){
   const ranks=handRanks[hands?.[side]];if(!ranks)continue;
   for(const [digit,rank] of ranks.entries())for(let joint=1;joint<=(digit?3:2);joint++){
    const bone=rig?.getObjectByName('Finger_'+String.fromCharCode(65+digit)+'_'+joint+'_'+suffix);
-   bone?.rotateZ(rank*(suffix==='L'?-1:1)*(joint===1?.92:1.08));
+   // Finger chains already mirror their rest transforms; both sides use the same curl sign.
+   bone?.rotateZ(rank*(joint===1?.92:1.08));
   }
  }
 }
