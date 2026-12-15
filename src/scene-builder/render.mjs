@@ -508,6 +508,11 @@ export function makeStage(surface,onCamera,onSelect,onTransform,onJoint){
    root.traverse(o=>{if(!o.isMesh)return;edges.push([o,new T.LineSegments(new T.EdgesGeometry(o.geometry,24),new T.LineBasicMaterial({color:0x282631}))]);});
    for(const [o,e] of edges){e.material.depthFunc=T.LessEqualDepth;o.add(e);}
   }
+  // The renderer draws the export in tiles. Keep the preview still until it is restored.
+  const still=document.createElement('canvas');
+  still.width=canvas.width;still.height=canvas.height;
+  still.getContext('2d')?.drawImage(canvas,0,0);
+  canvas.after(still);canvas.hidden=true;
   try{
    renderer.setPixelRatio(1);
    const ss=w.quality==='ultra'?2:w.quality==='high'?1.5:1,step=Math.min(1280,Math.floor(renderer.capabilities.maxTextureSize/ss));
@@ -520,7 +525,7 @@ export function makeStage(surface,onCamera,onSelect,onTransform,onJoint){
    return dst;
   }finally{
    for(const [o,e] of edges){o.remove(e);e.geometry.dispose();e.material.dispose();}
-   if(scene.overrideMaterial!==old)scene.overrideMaterial?.dispose();scene.overrideMaterial=old;floor.visible=shadow;renderer.setPixelRatio(ratio);renderer.setSize(s.x,s.y,false);selectedBox.visible=former;exporting=false;photo?.close();draw();
+   if(scene.overrideMaterial!==old)scene.overrideMaterial?.dispose();scene.overrideMaterial=old;floor.visible=shadow;renderer.setPixelRatio(ratio);renderer.setSize(s.x,s.y,false);selectedBox.visible=former;exporting=false;photo?.close();canvas.hidden=false;still.remove();draw();
   }
  }
  // Use the saved lens at the card's aspect ratio without moving the editor
