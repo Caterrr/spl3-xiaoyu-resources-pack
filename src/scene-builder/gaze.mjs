@@ -1,4 +1,4 @@
-import {Vector3} from '../vendor/three/build/three.module.min.js';
+import {Vector3,Source} from '../vendor/three/build/three.module.min.js';
 
 // The two irises share a skinned mesh, but not vertices. Pose values are
 // normalized displacements in each eye's UV frame (right, down, unused).
@@ -12,16 +12,17 @@ export function createGaze(character){
  let eyes,mask;
  character.traverse(o=>{
   if(!o.isMesh||!o.geometry.attributes.uv)return;
-  if(o.userData.role==='eye')eyes=o;
+  if(o.userData.role==='eye'||o.name==='Eye_Model__M_Eye')eyes=o;
   if(o.material?.name==='0732_M_AMB010other')mask=o;
  });
  const mesh=mask||eyes;
  if(!mesh)return null;
  const {position,uv}=mesh.geometry.attributes,index=mesh.geometry.index;
  const groups=[[],[]],triangles=[[],[]],sides=[];
- const scale=mask?[14/384,16/384]:[.13,.10];
+ const spl2=!mask&&eyes.userData.role!=='eye';
+ const scale=mask?[14/384,16/384]:spl2?[.15,.105]:[.13,.10];
  // Fresh Fish has two separate eye islands on the same atlas as its fins.
- const centers=mask?[[238/384,51/384],[328/384,53/384]]:[[.5,.5],[.5,.5]];
+ const centers=mask?[[238/384,51/384],[328/384,53/384]]:spl2?[[.4375,.43],[.4375,.43]]:[[.5,.5],[.5,.5]];
  for(let i=0;i<uv.count;i++){
   const u=uv.getX(i),v=uv.getY(i);
   if(mask&&(u<.49||v>.32))continue;
@@ -36,14 +37,19 @@ export function createGaze(character){
   if(side!==undefined&&side===sides[b]&&side===sides[c])triangles[side].push([a,b,c]);
  }
  if(triangles.some(t=>!t.length))return null;
+ const blink=!mask&&mesh.material.map?makeLids(mesh.material):null;
+ let packed=false;
  const controls=groups.map((entries,side)=>{
   const name=side?'Gaze_L':'Gaze_R';
   let value=center;
-  function set(p){
+  function set(p,force=false){
    const next=gazeVector(p[0],p[1]);
-   if(next[0]===value[0]&&next[1]===value[1])return;
+   if(!force&&next[0]===value[0]&&next[1]===value[1])return;
    value=next;
-   for(const {i,u,v,falloff} of entries)uv.setXY(i,u-next[0]*scale[0]*falloff,v-next[1]*scale[1]*falloff);
+   for(const {i,u,v,falloff} of entries){
+    const x=u-next[0]*scale[0]*falloff;
+    uv.setXY(i,packed?x*.25+.125+.5*side:x,v-next[1]*scale[1]*falloff);
+   }
    uv.needsUpdate=true;
   }
   // Locate the pupil on the deformed surface, including head and gear transforms.
@@ -61,7 +67,7 @@ export function createGaze(character){
    }
   }
   function project(cam,w,h){
-   const [u,v]=centers[side],p=point(u,v),q=point(u+.006,v);
+   const [x,v]=centers[side],u=packed?x*.25+.125+.5*side:x,p=point(u,v),q=point(u+(packed?.0015:.006),v);
    if(!p||!q)return null;
    p.project(cam);q.project(cam);
    if(p.z>1||p.z< -1)return null;
@@ -75,7 +81,69 @@ export function createGaze(character){
   return {name,set,project};
  });
  function apply(joints={}){
-  for(const c of controls)c.set(joints[c.name]||center);
+  const was=packed;
+  packed=!!blink?.paint(['R','L'].map((side,i)=>{
+   const value=gazeVector(...(joints['Gaze_'+side]||center));
+   return [Math.min(1,Math.max(0,(joints['Blink_'+side]?.[0]||0)/100)),value[0]*scale[0],value[1]*scale[1],...centers[i]];
+  }));
+  for(const c of controls)c.set(joints[c.name]||center,was!==packed);
  }
- return {controls,apply};
+ return {controls,apply,blink};
+}
+
+// The Blender rig closes the eye surface with curved upper and lower masks.
+// Use a padded UV island per eye only while winking. This also carries the
+// eyelids through the ordinary material exporter without a custom shader.
+function makeLids(material){
+ const maps=['map','normalMap','emissiveMap'].filter(k=>material[k]).map(k=>({k,source:material[k]}));
+ let stamp='';
+ function restore(){
+  for(const {k,source} of maps)material[k]=source;
+  stamp='';
+ }
+ function paint(pair){
+  if(!pair.some(([blink])=>blink)){
+   if(stamp)restore();
+   return false;
+  }
+  const key=pair.join('|');
+  if(stamp===key)return true;
+  stamp=key;
+  for(const entry of maps){
+   const {k,source}=entry;
+   if(!entry.map){
+    const canvas=document.createElement('canvas');
+    canvas.width=4*Math.max(256,source.image.width);canvas.height=Math.max(256,source.image.height);
+    entry.map=source.clone();entry.map.source=new Source(canvas);
+   }
+   const map=material[k]=entry.map,ctx=map.image.getContext('2d'),{width,height}=map.image;
+   ctx.clearRect(0,0,width,height);
+   for(const [i,[blink,dx,dy,cx,cy]] of pair.entries()){
+    ctx.save();ctx.translate((i+.25)*width/2,0);ctx.scale(width/4,height);
+    ctx.beginPath();ctx.rect(-.5,0,2,1);ctx.clip();
+    ctx.drawImage(source.image,0,0,1,1);
+    for(const x of [0,1])ctx.drawImage(source.image,x*(source.image.width-1),0,1,source.image.height,x?1:-.5,0,.5,1);
+    if(blink>0){
+     ctx.translate(cx-dx,cy-dy);
+     ctx.fillStyle=k==='map'?'#101017':k==='normalMap'?'#8080ff':'#000';
+     const curve=(open,outer)=>{
+      const y=open*(1-blink)+.095*blink;
+      ctx.beginPath();ctx.moveTo(-1.5,outer);ctx.lineTo(-1.5,y-.9675*blink);
+      ctx.quadraticCurveTo(0,y+.9675*blink,1.5,y-.9675*blink);ctx.lineTo(1.5,outer);
+      ctx.closePath();ctx.fill();
+     };
+     curve(-.26,-1);curve(.39,1);
+     if(blink>.92&&k==='map'){
+      ctx.globalAlpha=Math.min(1,(blink-.92)/.07);ctx.strokeStyle='#f7f6fa';ctx.lineWidth=.014;
+      ctx.beginPath();ctx.moveTo(-1,.095-.43);ctx.quadraticCurveTo(0,.095+.43,1,.095-.43);ctx.stroke();
+     }
+    }
+    ctx.restore();
+   }
+   map.needsUpdate=true;
+  }
+  return true;
+ }
+ function dispose(){for(const {map,source} of maps){map?.dispose();source.dispose();}}
+ return {paint,restore,dispose};
 }

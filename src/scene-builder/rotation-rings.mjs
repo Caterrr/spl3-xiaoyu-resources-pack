@@ -10,7 +10,7 @@ const distance = (a,b) => Math.hypot(a[0]-b[0],a[1]-b[1]);
 
 // Orthographic overlay in CSS pixels. Each ring's first half faces the viewer.
 // Keep a slight rim even when the camera looks straight along the ring plane.
-export function rotationRings(center,orientation,radius,obstacles,width,height) {
+export function rotationRings(center,orientation,radius,obstacles,width,height,touch=false) {
   const rings = axes.map(([axis,unit,color])=>{
     const normal=unit.clone().applyQuaternion(orientation);
     const horizontal=Math.hypot(normal.x,normal.y);
@@ -24,24 +24,45 @@ export function rotationRings(center,orientation,radius,obstacles,width,height) 
     const points=Array.from({length:65},(_,i)=>point(i*tau/64));
     return {axis,unit,color,center,radius,u,v,points};
   });
-  // Place the draggable axis letters away from joints and ring crossings.
-  const avoid=[center,...obstacles];
-  for(const r of rings) {
-    let best=-Infinity;
-    for(let i=0;i<64;i+=2) {
-      const p=r.points[i], [x,y]=p;
-      let score=Math.min(28,x,y,width-x,height-y,...avoid.map(q=>distance(p,q)));
-      for(const other of rings)if(other!==r)for(const q of other.points)score=Math.min(score,distance(p,q)+6);
-      if(i>32)score-=3;
-      if(score>best){best=score;r.label=p;}
+  // Choose all three labels together. Otherwise an early choice on the
+  // X ring can leave no room for the other two on a phone.
+  const gap=touch?45:26,edge=touch?20:13;
+  const clearance=(p,q)=>Math.min(0,distance(p,q)-gap);
+  const score=rings.map(r=>r.points.slice(0,64).flatMap((p,i)=>{
+    if(i%2)return [];
+    const [x,y]=p;
+    const border=Math.min(0,x-edge,y-edge,width-x-edge,height-y-edge);
+    const room=Math.min(clearance(p,center),...obstacles.map(o=>clearance(p,o)));
+    let crossing=18;
+    for(const other of rings)if(other!==r)for(const q of other.points)crossing=Math.min(crossing,distance(p,q));
+    return [{p,value:12*border+6*room+crossing-(i>32?3:0)}];
+  }).sort((a,b)=>b.value-a.value));
+  const [xs,ys,zs]=score;
+  let best=-Infinity;
+  for(const x of xs){
+    if(x.value+ys[0].value+zs[0].value<=best)break;
+    for(const y of ys){
+      const sum=x.value+y.value+8*clearance(x.p,y.p);
+      if(sum+zs[0].value<=best)continue;
+      for(const z of zs){
+        if(sum+z.value<=best)break;
+        const value=sum+z.value+8*(clearance(z.p,x.p)+clearance(z.p,y.p));
+        if(value<=best)continue;
+        best=value;
+        rings[0].label=x.p;rings[1].label=y.p;rings[2].label=z.p;
+      }
     }
-    avoid.push(r.label);
   }
   return rings;
 }
 
 export function pickRing(rings,p,touch) {
-  for(const ring of rings)if(distance(p,ring.label)<(touch?14:9))return ring;
+  let label,threshold=touch?22:11;
+  for(const ring of rings){
+    const d=distance(p,ring.label);
+    if(d<threshold){label=ring;threshold=d;}
+  }
+  if(label)return label;
   let min=touch?11:6,hit=null;
   for(const r of rings)for(let i=0;i<64;i++) {
     const a=r.points[i],b=r.points[i+1],dx=b[0]-a[0],dy=b[1]-a[1];

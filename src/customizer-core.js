@@ -351,7 +351,7 @@ export async function exportCharacter(model,pose=null,game='Splatoon Raiders'){
     return materials.get(material);
   }
   try{
-    const animations=exportPoseAnimations(model,scene,pose);
+    const animations=pose?.tracksFor?.(scene)??exportPoseAnimations(model,scene,pose);
     scene.traverse(node=>{
       node.userData={};
       if(node.material)node.material=Array.isArray(node.material)?node.material.map(copy):copy(node.material);

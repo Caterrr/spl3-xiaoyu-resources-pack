@@ -74,7 +74,7 @@ export function normalizeProject(input){
   if(kind==='prop'&&(!Object.hasOwn(sections,a.section)||!text(a.itemId,220)))continue;
   if(kind==='import'&&!text(a.assetId,100))continue;
   const st=Object.fromEntries(Object.entries(a.state||{}).filter(([k,v])=>/^[\w-]{1,50}$/.test(k)&&!['constructor','__proto__','prototype'].includes(k)&&['number','string','boolean'].includes(typeof v)).slice(0,60));
-  const joints=Object.fromEntries(Object.entries(a.joints||{}).slice(0,100).map(([k,v])=>[text(k,90),tuple(v,[0,0,0])]));
+  const joints=Object.fromEntries(Object.entries(a.joints||{}).slice(0,320).map(([k,v])=>[text(k,90),tuple(v,[0,0,0])]));
   p.actors.push({id,kind,game,name:text(a.name,72)||'物件',...transform(a),state:st,pose:text(a.pose,110)||'rest',weapon:text(a.weapon,180),hidden:!!a.hidden,anchored:!!a.anchored,itemId:text(a.itemId,220),section:text(a.section,30),assetId:text(a.assetId,100),joints,hands:{left:text(a.hands?.left,14),right:text(a.hands?.right,14)},attach:a.attach&&typeof a.attach==='object'?{to:text(a.attach.to,90),bone:text(a.attach.bone,90)}:null,ownLight:a.ownLight?light(a.ownLight):null});
  }
  p.selected=p.actors.find(a=>a.id===input.selected)?.id||p.actors[0]?.id||null;

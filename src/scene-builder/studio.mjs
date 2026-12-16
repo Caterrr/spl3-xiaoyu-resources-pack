@@ -1,3 +1,4 @@
+import {createRigPanel} from './rig-panel.mjs';
 import {mountHairGradient,bindColorInput} from '../hair-gradient-control.js';
 import {mountHeadgearControls} from '../customizer-headgear-controls.js';
 import {interfaceText} from '../customizer-language.js';
@@ -51,7 +52,7 @@ if(carryToken){
   intakeUrl.searchParams.delete('carry');history.replaceState(history.state,'',intakeUrl);
  }
 }
-let workspace='create', view='character', tool='view', axis='free', joint='', busy=false, openLibVersion=0, uiVersion=0, started=hadSaved, stage, cachedImage=null, imageKey=null;
+let workspace='create', view='character', tool='view', axis='free', busy=false, openLibVersion=0, uiVersion=0, started=hadSaved, stage, cachedImage=null, imageKey=null;
 let past=[],future=[],dragBase=null,lastCamera,saveTimer,backdropStamp,backdropImage;
 const selected=()=>doc.actors.find(a=>a.id===doc.selected)||null;
 let statusTimer,missingPhoto=null;
@@ -81,7 +82,7 @@ const copyByLang={
  fit:['适配全景','Fit all models','全体を表示','전체 모델 맞춤'],fullscreen:['全屏预览','Full screen','全画面','전체 화면'],exitFull:['退出全屏','Exit full screen','全画面を終了','전체 화면 종료'],
  undo:['撤销','Undo','元に戻す','실행 취소'],redo:['重做','Redo','やり直す','다시 실행'],
  gestures:['拖动画面时','Drag to','ドラッグで操作','드래그 동작'],view:['视角','View','視点','시점'],move:['移动','Move','移動','이동'],axes:['方向','Axis','方向','방향'],
- poseTool:['姿势','Pose','ポーズ','포즈'],poseHint:['拖动圆点摆姿势，选中后拖动彩环旋转，拖动眼圈调视线','Drag dots to pose, colored rings to rotate, and eye circles to aim','点をドラッグしてポーズを調整。色付きのリングで回転、目の輪で視線を調整','점을 드래그해 자세를, 색상 고리로 회전을, 눈의 원으로 시선을 조절하세요'],
+ poseTool:['姿势','Pose','ポーズ','포즈'],
  duplicate:['复制','Duplicate','複製','복제'],rename:['重命名','Rename','名前を変更','이름 바꾸기'],remove:['移除','Remove','取り除く','제거'],
  settings:['场景设置','Scene settings','シーン設定','장면 설정'],place:['摆放','Place','配置','배치'],style:['穿搭','Style','衣装','꾸미기'],
  character:['角色','Character','キャラ','캐릭터'],appearanceTab:['外观','Appearance','外見','외형'],favorites:['收藏','Favorites','お気に入り','즐겨찾기'],
@@ -92,7 +93,7 @@ const copyByLang={
  hide:['隐藏模型','Hide model','モデルを隠す','모델 숨기기'],show:['显示模型','Show model','モデルを表示','모델 표시'],pin:['锁定位置','Lock position','位置を固定','위치 잠금'],unpin:['解锁位置','Unlock position','位置の固定を解除','위치 잠금 해제'],
  searchModel:['查找模型','Search models','モデルを検索','모델 검색'],
  wearCategory:['服装分类','Clothing category','服の種類','의상 분류'],wearSearch:['搜索服装','Search clothes','服を検索','의상 검색'],wearTools:['搭配工具','Look tools','コーデの操作','코디 도구'],appearance:['角色外观','Character details','キャラの外見','캐릭터 외형'],
- poseCategory:['姿势分类','Pose category','ポーズの種類','포즈 분류'],poseSearch:['搜索姿势','Search poses','ポーズを検索','포즈 검색'],commonPoses:['常用姿势','Common poses','よく使うポーズ','자주 쓰는 포즈'],allPoses:['全部','All','すべて','모두'],bodyPose:['整体姿势','Body','全身ポーズ','전체 포즈'],hands:['手势','Hands','手の形','손 모양'],joints:['关节细调','Joints','関節の調整','관절 조정'],
+ poseCategory:['姿势分类','Pose category','ポーズの種類','포즈 분류'],poseSearch:['搜索姿势','Search poses','ポーズを検索','포즈 검색'],commonPoses:['常用姿势','Common poses','よく使うポーズ','자주 쓰는 포즈'],allPoses:['全部','All','すべて','모두'],bodyPose:['整体姿势','Body','全身ポーズ','전체 포즈'],hands:['手势','Hands','手の形','손 모양'],joints:['骨骼','Rig','ボーン','본'],
  randomPose:['随机姿势','Random pose','ランダム','무작위 포즈'],resetPose:['还原姿势','Reset pose','ポーズを戻す','포즈 초기화'],
  leftHand:['左手','Left hand','左手','왼손'],rightHand:['右手','Right hand','右手','오른손'],
  joint:['关节','Joint','関節','관절'],clearJoints:['清除关节细调','Reset joints','関節の調整をリセット','관절 초기화'],
@@ -225,7 +226,11 @@ function liveEdit(fn,final,rebuild=false){
  if(rebuild){if(final)void buildScene();}else updateVisual();if(final)buttons();
 }
 function replace(from,to){
- if(!from.length||busy)return;to.push(copy(doc));doc=normalizeProject(from.pop());save();resume();
+ if(busy)return;
+ rigPanel.cancel();if(!from.length)return;
+ const previous=doc;
+ to.push(copy(doc));doc=normalizeProject(from.pop());save();
+ resume(stage?.focused()&&previous.selected===doc.selected&&JSON.stringify(previous.camera)===JSON.stringify(doc.camera));
 }
 function buttons(){
  $('undo').disabled=busy||!past.length;$('redo').disabled=busy||!future.length;
@@ -242,7 +247,7 @@ function buttons(){
 }
 function select(id){
  if(id===doc.selected)return;
- if(!doc.actors.some(a=>a.id===id)||busy)return;doc.selected=id;save();joint='';refresh();stage?.mark(id);
+ if(!doc.actors.some(a=>a.id===id)||busy)return;rigPanel.beginActor();doc.selected=id;save();refresh();stage?.mark(id);
 }
 function updateVisual(){
  if(!stage)return;
@@ -269,7 +274,8 @@ function showAxis(open,{focus=false}={}){
  if(open&&focus)axisPicker.querySelector('[aria-pressed=true]')?.focus();
 }
 function applyTool(next,nextAxis){
- if(tool!==next)showAxis(false);
+ if(tool!==next){rigPanel.cancel();showAxis(false);}
+ if(next!=='pose')rigPanel.hide();
  axis=nextAxis??(tool===next?axis:'free');
  tool=next;
  stage?.mode(tool,axis);
@@ -310,7 +316,7 @@ function refresh(){
  $('toggle-visible').textContent=t(active?.hidden?'show':'hide');
  $('toggle-locked').textContent=t(active?.anchored?'unpin':'pin');
  $('scene-empty').hidden=!!doc.actors.length||workspace==='export';
- if((!active&&tool==='move')||(tool==='pose'&&(active?.kind!=='character'||active.hidden)))applyTool('view');
+ if((!active&&tool==='move')||(tool==='pose'&&(active?.kind!=='character'||active.hidden||view!=='pose'||poseArea!=='joints')))applyTool('view');
  tabs();updateProjectBadge();modelDownloads();const ready=inspector();buttons();return ready;
 }
 let buildVersion=0,projectChange=0;
@@ -331,7 +337,11 @@ async function buildScene({fit=false}={}){
  if(view==='character')previewEyes($('eye-swatches'),selected());
  if(view==='pose'||(view==='actor'&&selected()?.attach))void inspector();
 }
-function resume(){projectChange++;dragBase=null;lastCamera=null;stage?.setCamera(doc.camera);refresh();updateWallpaper();void buildScene();}
+function resume(keepView=false){
+ rigPanel.cancel();projectChange++;dragBase=null;lastCamera=null;
+ if(!keepView)stage?.setCamera(doc.camera);
+ refresh();updateWallpaper();void buildScene();
+}
 
 function resize(){
  if(busy)return;
@@ -571,6 +581,8 @@ const handNames=[
  ['peace','剪刀手','Peace','ピース','브이'],['thumb','点赞','Thumbs up','サムズアップ','엄지 척'],['rock','摇滚','Rock','ロック','록'],['ok','OK','OK','OK','OK']
 ];
 let poseArea='bodyPose';
+const rigPanel=createRigPanel({make,btn,menu,disclosure,lang:()=>langIndex,text:t,stage:()=>stage,selected,
+ refresh:()=>void inspector(),patch:actorPatch,activate:()=>{if(tool!=='pose')applyTool('pose');}});
 let outfitRows=20,poseRows=20,poseGroup='common',poseQuery='',outfitQuery='',wearSelect='outfit';
 const wearBrands=createGearBrandFilter(()=>{outfitRows=20;void inspector();});
 let adjustingHeadgear=null;
@@ -784,26 +796,17 @@ function poseControls(f,a,core){
  const tabs=make('div','',{class:'sb-segment sb-pose-tabs',role:'group','aria-label':t('pose')});
  for(const key of ['bodyPose','hands','joints']){
   tabs.append(btn(t(key),()=>{
-   if(poseArea===key)return;
-   poseArea=key;void inspector();
+   if(poseArea===key&&key!=='joints')return;
+   rigPanel.cancel();poseArea=key;
+   if(key==='joints'&&!a.hidden)applyTool('pose');
+   else if(tool==='pose')applyTool('view');
+   void inspector();
   },{'aria-pressed':String(poseArea===key),'data-pose-area':key}));
  }
  f.append(tabs);
- if(poseArea==='hands'){
-  const options=handNames.map(([id,...names])=>[id,names[langIndex]]);
-  f.append(row(...['left','right'].map(side=>menu(t(side+'Hand'),options,a.hands[side],value=>actorPatch(a,{hands:{...a.hands,[side]:value}})))));
-  return;
- }
- if(tool==='pose')f.append(help(t('poseHint')));
- if(poseArea==='bodyPose'){poses(f,a,core);return;}
- const entry=stage?.entry(a.id),bones=[];entry?.made?.rig?.traverse(b=>{if(b.isBone&&b.name&&!bones.includes(b.name))bones.push(b.name);});
- if(bones.length){
-  joint=bones.includes(joint)?joint:bones[0];const g=group(null,menu(t('joint'),bones.map(b=>[b,b]),joint,v=>{joint=v;stage.selectJoint(v);void inspector();}));
-  const b=entry.made.rig.getObjectByName(joint);
-  const rot=a.joints?.[joint]||[b.rotation.x,b.rotation.y,b.rotation.z].map(x=>Math.round(x*180/Math.PI));
-  for(const [i,k] of ['X','Y','Z'].entries())g.append(slider(k,Math.round(rot[i]),-180,180,1,(v,end)=>liveEdit(()=>{const q=[...(a.joints?.[joint]||rot)];q[i]=v;a.joints={...a.joints,[joint]:q};b.rotation[k.toLowerCase()]=v*Math.PI/180;stage.draw();},end,true)));
-  g.append(btn(t('clearJoints'),()=>actorPatch(a,{joints:{}}),{'data-pose-action':'clear'}));f.append(g);
- }
+ if(poseArea==='bodyPose')poses(f,a,core);
+ else if(poseArea==='hands')rigPanel.hands(f,a,handNames.map(([id,...names])=>[id,names[langIndex]]));
+ else rigPanel.joints(f,a,tool==='pose');
 }
 async function inspector(){
  if(view!=='style')adjustingHeadgear=null;
@@ -1058,7 +1061,9 @@ async function modelExport(a,format){
  const model=e.made,core=e.profile.core;let buffer;
  if(format==='vrm'){const {exportVRM}=await import('../customizer-vrm.js');buffer=await exportVRM(model,a.name);}
  else {
-  buffer=await core.exportCharacter(model,e.pose);
+  const edited=Object.keys(a.joints).length||a.hands.left||a.hands.right;
+  const pose=edited?{tracksFor:clone=>e.puppet.tracksFor(clone,format==='blend')}:e.pose;
+  buffer=await core.exportCharacter(model,pose);
   if(format==='blend'){const {blenderCharacter}=await import('../customizer-blend.js');buffer=await blenderCharacter(buffer);}
  }
  const b=buffer instanceof Blob?buffer:new Blob([buffer],{type:'application/octet-stream'});saveModelFile(b,safeName(a.name)+'.'+format);
@@ -1145,8 +1150,15 @@ for(const b of $('reference-exports').querySelectorAll('button')){
 
 try{
  stage=makeStage($('surface'),(c,end)=>{if(busy)return;if(!end){lastCamera??=copy(doc);doc.camera=c;postpone();}else{if(lastCamera)push(lastCamera);lastCamera=null;doc.camera=c;save();}},
-  select,(id,patch,end)=>{const a=doc.actors.find(x=>x.id===id);if(a&&(!a.anchored||patch.joints)){liveEdit(()=>Object.assign(a,patch),end);if(end&&(view==='actor'||patch.joints&&view==='pose'))void inspector();}},
-  name=>{if(joint!==name){joint=name;if(view==='pose')void inspector();}});
+  select,(id,patch,end)=>{
+   const a=doc.actors.find(x=>x.id===id);
+   if(!a||a.anchored&&!patch.joints)return;
+   liveEdit(()=>Object.assign(a,patch),end);
+   // Keep the next field and the mobile keyboard alive when an angle loses focus.
+   if(end&&patch.joints&&view==='pose')rigPanel.sample(a.joints,true);
+   else if(end&&view==='actor')void inspector();
+  },
+  id=>rigPanel.select(id,true),values=>rigPanel.sample(values));
  stage.setCamera(doc.camera);
  const resizeObserver=new ResizeObserver(resize);resizeObserver.observe($('stage-box'));
 }catch(e){note('当前浏览器无法开启 WebGL。请在支持硬件加速的浏览器中重试，项目和设置仍可打开。');}
@@ -1179,7 +1191,8 @@ function showPanelStart(){
 }
 for(const b of document.querySelectorAll('button[data-tool]'))b.addEventListener('click',()=>{
  applyTool(b.dataset.tool);
- if(tool==='pose'&&workspace==='create'){view='pose';showPanelStart();refresh();updateWallpaper();}
+ if(tool==='pose'&&workspace==='create'){view='pose';poseArea='joints';showPanelStart();refresh();updateWallpaper();}
+ else if(view==='pose'&&poseArea==='joints')void inspector();
 });
 const previewButton=document.querySelector('[data-workspace=export]');
 const backButton=document.querySelector('[data-workspace=create]');
@@ -1222,6 +1235,7 @@ for(const b of document.querySelectorAll('[data-tab]'))b.addEventListener('click
  showPanelStart();
  if(view===b.dataset.tab)return;
  view=b.dataset.tab;
+ if(workspace==='create'&&view==='pose'&&poseArea==='joints'&&!selected()?.hidden)applyTool('pose');
  if(workspace==='export')applyTool('view');
  else{outfitQuery='';outfitRows=20;}
  refresh();updateWallpaper();
@@ -1261,6 +1275,7 @@ measureChrome();
 
 function fullscreenLabel(){
  const active=document.fullscreenElement===stagePanel||stagePanel.classList.contains('sb-immersive');
+ rigPanel.fullscreen(active);
  fullscreen.setAttribute('aria-pressed',String(active));
  const label=t(active?'exitFull':'fullscreen');fullscreen.setAttribute('aria-label',label);fullscreen.title=label;
 }

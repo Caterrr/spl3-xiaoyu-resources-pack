@@ -468,7 +468,8 @@ export async function exportCharacter(model, pose) {
   const copy = clone(model.character);
   const animations = [];
   try {
-    if (pose && pose !== 'rest') {
+    if (pose?.tracksFor) animations.push(...pose.tracksFor(copy));
+    else if (pose && pose !== 'rest') {
       const tracks = [];
       for (const {bone,position,quaternion,scale} of model.rest) {
         const target = copy.getObjectByName(bone.name);
