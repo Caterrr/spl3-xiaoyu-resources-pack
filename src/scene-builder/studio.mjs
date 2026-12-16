@@ -1,5 +1,7 @@
 import {mountHairGradient,bindColorInput} from '../hair-gradient-control.js';
+import {mountHeadgearControls} from '../customizer-headgear-controls.js';
 import {interfaceText} from '../customizer-language.js';
+import {createGearBrandFilter} from '../gear-brand-filter.js';
 import {makeCatalogSearch} from '../catalog-search.js';
 import {showList,watchEnd} from '../list-pages.js';
 import {projectText as pt} from './project-text.mjs';
@@ -570,6 +572,8 @@ const handNames=[
 ];
 let poseArea='bodyPose';
 let outfitRows=20,poseRows=20,poseGroup='common',poseQuery='',outfitQuery='',wearSelect='outfit';
+const wearBrands=createGearBrandFilter(()=>{outfitRows=20;void inspector();});
+let adjustingHeadgear=null;
 const commonPoses=['rest','stand','crouch','Emote_WaveHands_EdWait','Emote_BlowKiss_EdWait',
  'Emote_SittingCrossedLegs_EdWait','Wait_Plaza_LeanWall00','win15'];
 const wardrobeLabels={
@@ -601,6 +605,33 @@ function previewEyes(box,actor){
   canvas.getContext('2d').drawImage(image,w*.3,h*.3,w*.4,h*.4,0,0,64,64);
   b.append(canvas);
  }
+}
+// Save one undo step per gesture while updating the selected character in place.
+function appearanceEdits(a,{core,catalog},state,anchor,inputs,sync){
+ let editing=false;
+ function update(patch){
+  if(busy||a!==selected()||!anchor.isConnected)return;
+  const next=core.normalize({...state,...patch},catalog);
+  if(!Object.keys(patch).some(k=>state[k]!==next[k])){sync();return;}
+  if(!editing){push();editing=true;}
+  Object.assign(state,next);
+  for(const key of Object.keys(patch))a.state[key]=next[key];
+  if('hairGradientStart' in patch)a.state.hairGradientLength=next.hairGradientLength;
+  sync();stage?.updateAppearance(a,state);postpone();
+ }
+ function commit(){
+  if(!editing)return;
+  editing=false;
+  if(a!==selected())return;
+  save();buttons();
+  if(stage?.entry(a.id)?.pending)void buildScene();
+ }
+ for(const input of inputs){
+  input.addEventListener('change',commit);
+  input.addEventListener('blur',commit);
+  input.addEventListener('pointercancel',commit);
+ }
+ return {update,commit};
 }
 function colorPanel(a,{core,catalog},state){
  const fields=$('scene-colors').content.cloneNode(true),el=id=>fields.querySelector('#'+id);
@@ -636,30 +667,7 @@ function colorPanel(a,{core,catalog},state){
   skinPreset=>({skinPreset,skinColor:core.SKIN_PRESETS[skinPreset]}));
  bindColorInput(picker,hex,color=>update({color}));
  bindColorInput(skinColor,skinHex,skinColor=>update({skinColor,skinPreset:null}));
- // Save an entire slider or native picker gesture as one undo step.
- let editing=false;
- function update(patch){
-  if(busy||a!==selected()||!gradient.isConnected)return;
-  const next=core.normalize({...state,...patch},catalog);
-  if(!Object.keys(patch).some(k=>state[k]!==next[k]))return;
-  if(!editing){push();editing=true;}
-  state=next;
-  for(const key of Object.keys(patch))a.state[key]=next[key];
-  if('hairGradientStart' in patch)a.state.hairGradientLength=next.hairGradientLength;
-  sync();stage?.recolor(a,state);postpone();
- }
- function commit(){
-  if(!editing)return;
-  editing=false;
-  if(a!==selected())return;
-  save();buttons();
-  if(stage?.entry(a.id)?.pending)void buildScene();
- }
- for(const input of inputs){
-  input.addEventListener('change',commit);
-  input.addEventListener('blur',commit);
-  input.addEventListener('pointercancel',commit);
- }
+ const {update,commit}=appearanceEdits(a,{core,catalog},state,gradient,inputs,sync);
  function sync(){
   syncGradient(state);
   picker.value=hex.value=state.color;
@@ -677,23 +685,56 @@ function wardrobe(parent,a,profile,n){
  const category=make('div','',{class:'sb-segment sb-wear-tabs',role:'group','aria-label':t('wearCategory')});
  const controls=make('div','',{class:'sb-wear-controls'});
  const warning=help('');warning.setAttribute('role','status');
+ const {core,catalog}=profile,flags=core.wearFlags?.(catalog,n)||{};
+ const filters=make('div','',{class:'sb-wear-filters'});
+ filters.append(wearBrands.select,search.wrapper);
+ const style=make('select','',{id:'headgear-style','aria-label':interfaceText('戴法'),hidden:''});
+ style.append(option(interfaceText('戴法 1'),0),option(interfaceText('戴法 2'),1));
+ style.value=String(n.headgearStyle||0);
+ style.onchange=()=>equip({headgearStyle:Number(style.value)});
+ controls.append(category,style,warning);f.append(controls,grid);
+ const key=core.headgearAdjustmentKey(catalog,n),rules=core.headgearRules(catalog,n);
+ const previous=adjustingHeadgear;
+ adjustingHeadgear=null;
+ function showFilters(editing){
+  filters.hidden=editing||(wearBrands.select.hidden&&search.wrapper.hidden);
+ }
+ const gear=mountHeadgearControls(grid,style,value=>update({headgearAdjustment:value}),editing=>{
+  adjustingHeadgear=editing?{actor:a.id,gear}:null;
+  showFilters(editing);
+ },filters);
+ function syncGear(){
+  const active=wearSelect==='headgear'||a.game==='raiders';
+  style.hidden=!active||!flags.alternateHeadgear;
+  gear.sync(active?key:'',n.headgearAdjustment,rules);
+ }
+ const inputs=f.querySelectorAll('.headgear-visibility input,.headgear-adjustment input');
+ const {update,commit}=appearanceEdits(a,profile,n,controls,inputs,syncGear);
+ f.querySelector('.headgear-adjustment-reset').addEventListener('click',commit);
+ function equip(patch){
+  if('headgear' in patch&&patch.headgear!==n.headgear)patch.headgearStyle=0;
+  const next=core.normalize({...n,...patch},catalog);
+  changeLook(a,{...patch,headgearAdjustment:next.headgearAdjustment});
+ }
  function choices(){
   const query=outfitQuery.trim().toLowerCase(), all=eligibleWear(profile.catalog,wearSelect,n);
-  const records=all.filter(i=>!query||(i.name+' '+i.id).toLowerCase().includes(query));
-  const flags=profile.core.wearFlags?.(profile.catalog,n)||{};
+  const filtered=wearBrands.filter(all,a.game+'-'+wearSelect);
+  const records=filtered.filter(i=>!query||(i.name+' '+i.id).toLowerCase().includes(query));
   const blocked={headgear:flags.integratedHeadgear,bottom:flags.hidePants,shoes:flags.integratedShoes}[wearSelect];
   warning.hidden=!blocked;
   warning.textContent=['这套服装已自带此部位。换下后可继续选择。','This outfit already includes this item. Change outfits to select one.','この衣装に含まれている部位です。衣装を変えると選べます。','이 의상에 포함된 부위입니다. 의상을 바꾸면 선택할 수 있습니다.'][langIndex];
   search.wrapper.hidden=a.game!=='raiders'&&all.length<=12&&!outfitQuery;
+  showFilters(gear.editing);
+  syncGear();
   for(const b of category.children)b.setAttribute('aria-pressed',String(b.dataset.wearKind===wearSelect));
-  showList(grid,records,20,it=>wearChoice(it,n,wearSelect,()=>changeLook(a,{[wearSelect]:it.id}),{disabled:blocked?'':null}),outfitRows,count=>outfitRows=count);
+  showList(grid,records,20,it=>wearChoice(it,n,wearSelect,()=>equip({[wearSelect]:it.id}),{disabled:blocked?'':null}),outfitRows,count=>outfitRows=count);
   if(!records.length)grid.append(help(['没有匹配项','No matches','見つかりません','검색 결과 없음'][langIndex]));
  }
  category.append(...categories.map(k=>btn(categoryLocale(k),()=>{wearSelect=k;outfitRows=20;outfitQuery='';search.reset();choices();},{'data-wear-kind':k})));
  category.hidden=categories.length<2;
- controls.append(category,search.wrapper,warning);
- choices();f.append(controls,grid);
-  parent.replaceChildren(f);
+ choices();
+ if(previous?.actor===a.id)gear.edit(previous.gear.mode);
+ parent.replaceChildren(f);
 }
 function poses(parent,a,core){
  const all=[{id:'rest',label:'初始姿势'},...core.previewPoses.filter(p=>p.id!=='rest')];
@@ -765,6 +806,7 @@ function poseControls(f,a,core){
  }
 }
 async function inspector(){
+ if(view!=='style')adjustingHeadgear=null;
  const version=++uiVersion,active=selected(), f=document.createDocumentFragment();
  const focused=document.activeElement;
  const focusAttr=panel.contains(focused)?['data-scene-pose','data-pose-area','data-pose-action','data-scene-wear','data-output','data-bg-option','data-ink-preset','data-ink-shuffle','aria-label'].find(k=>focused.hasAttribute(k)):null;

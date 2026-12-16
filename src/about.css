@@ -1,4 +1,4 @@
-.about-page{padding-top:38px!important;padding-bottom:80px!important}
+.about-page{padding-bottom:80px!important}
 .about-page h1{margin:0 0 42px;font-size:clamp(30px,4.1vw,56px);line-height:1.2;font-weight:400;letter-spacing:-.035em;text-wrap:balance;animation:about-enter 800ms var(--ease) both}
 .about-sections{max-width:1120px}
 .about-section{position:relative;display:flex;align-items:center;gap:44px;min-height:84px;padding-block:12px;isolation:isolate;animation:about-enter 700ms var(--ease) both;animation-delay:calc(100ms + var(--order)*80ms)}
@@ -30,7 +30,7 @@
 .about-section--long[data-open=true] .about-answer{grid-template-rows:1fr;transition-delay:0s}
 @keyframes about-enter{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
 @media(max-width:800px){
- .about-page{padding-top:24px!important;padding-bottom:50px!important}
+ .about-page{padding-bottom:50px!important}
  .about-page h1{margin-bottom:30px;letter-spacing:-.02em}
  .about-section::before{inset:0 -10px}
 }
@@ -46,6 +46,7 @@
  .about-answer p:last-child{padding-bottom:12px}
  .about-section[data-open=true] .about-answer{grid-template-rows:1fr;transition-delay:0s}
 }
+.about-section:first-child{min-height:0;padding-top:0}
 @media(prefers-reduced-motion:reduce){
  .about-page h1,.about-section{animation:none}
  .about-section::before,.about-section::after,.about-number,.about-label,.about-answer,.about-answer p{transition:none}

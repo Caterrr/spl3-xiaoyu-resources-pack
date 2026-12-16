@@ -197,13 +197,14 @@ export function makeStage(surface,onCamera,onSelect,onTransform,onJoint){
   finally{loading--;}
  }
  const modelCode=a=>JSON.stringify([a.kind,a.game,a.itemId,a.assetId,a.state,a.pose,a.weapon,a.joints,a.hands]);
- function recolor(a,state){
+ function updateAppearance(a,state){
   const e=current.get(a.id);
   if(!e?.made||e.pending||e.error)return;
   const {made,profile:{core}}=e,previous=made.state;
   if(inkChanged(previous,state))core.tintCharacter(made.tints,state);
   if(previous.eye!==state.eye)core.setEye(made,state.eye);
   if(previous.skinColor!==state.skinColor||previous.skinPreset!==state.skinPreset)core.setSkinColor(made.skin,state.skinColor,state.skinPreset);
+  if(previous.headgearAdjustment!==state.headgearAdjustment)made.adjustHeadgear(state.headgearAdjustment);
   made.state={...state};e.code=modelCode(a);draw();
  }
  async function sync(actors){
@@ -551,7 +552,7 @@ export function makeStage(surface,onCamera,onSelect,onTransform,onJoint){
   dispose(scene);renderer.dispose();renderer.forceContextLoss();
   handles.remove();canvas.remove();
  }
- setCamera({});return {canvas,sync,recolor,paintPreview,destroy,resize,mode,mark,selectJoint(name){if(tool==='pose'){posePoint=name;draw();}},frame,bounds,setCamera,setupLight,capture,draw,entry:id=>current.get(id),applyPlacement:a=>{const e=current.get(a.id);if(e){e.spec=a;apply(e,a);extraLight(e,a.ownLight);draw();}},retry:()=>{for(const e of current.values())if(e.error)e.code=null;},hasMissing:()=>[...current.values()].some(e=>!e.spec.hidden&&(!!e.error||!e.ready)),loading:()=>loading};
+ setCamera({});return {canvas,sync,updateAppearance,paintPreview,destroy,resize,mode,mark,selectJoint(name){if(tool==='pose'){posePoint=name;draw();}},frame,bounds,setCamera,setupLight,capture,draw,entry:id=>current.get(id),applyPlacement:a=>{const e=current.get(a.id);if(e){e.spec=a;apply(e,a);extraLight(e,a.ownLight);draw();}},retry:()=>{for(const e of current.values())if(e.error)e.code=null;},hasMissing:()=>[...current.values()].some(e=>!e.spec.hidden&&(!!e.error||!e.ready)),loading:()=>loading};
 }
 function inkRandom(seed){
  let state=BigInt.asUintN(64,BigInt(Math.trunc(seed))*0x9E3779B97F4A7C15n)|1n;

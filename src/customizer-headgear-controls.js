@@ -10,7 +10,7 @@ const englishLabels = {
 const t = text => document.documentElement.lang==='en' && Object.hasOwn(englishLabels,text)
   ? englishLabels[text] : interfaceText(text);
 
-export function mountHeadgearControls(list, style, onChange, onEdit, brandFilter) {
+export function mountHeadgearControls(list, style, onChange, onEdit, filter) {
   const toolbar = document.createElement('div');
   toolbar.className = 'headgear-toolbar';
   toolbar.hidden = true;
@@ -27,7 +27,7 @@ export function mountHeadgearControls(list, style, onChange, onEdit, brandFilter
   toggle.setAttribute('aria-controls','headgear-adjustment');
   toggle.setAttribute('aria-expanded','false');
   style.before(toolbar);
-  if (brandFilter) toolbar.append(brandFilter);
+  if (filter) toolbar.append(filter);
   toolbar.append(style,toggle);
 
   const panel = document.createElement('section');
@@ -86,7 +86,7 @@ export function mountHeadgearControls(list, style, onChange, onEdit, brandFilter
     const label = document.createElement('label');
     label.className = 'hair-gradient-toggle headgear-' + name + '-toggle';
     const title = document.createElement('span');
-    title.textContent = text;
+    title.textContent = t(text);
     const input = document.createElement('input');
     input.type = 'checkbox';
     input.setAttribute('role','switch');
@@ -135,6 +135,12 @@ export function mountHeadgearControls(list, style, onChange, onEdit, brandFilter
 
   return {
     get editing() { return open; },
+    get mode() { return mode; },
+    edit(index = 0) {
+      if (toggle.hidden) return;
+      showMode(index);
+      setOpen(true);
+    },
     close() { setOpen(false); },
     sync(nextKey,saved,rules = {}) {
       const canEdit = !!nextKey && !rules.fixedPlacement;
@@ -145,7 +151,7 @@ export function mountHeadgearControls(list, style, onChange, onEdit, brandFilter
       }
       visibility.hidden = !key;
       toggle.hidden = !canEdit;
-      toolbar.hidden = !canEdit && (!brandFilter || brandFilter.hidden);
+      toolbar.hidden = !canEdit && (!filter || filter.hidden);
       values = readHeadgearAdjustment(saved,key);
       rows.forEach(({slider,number},index) => { slider.value = number.value = values[index]; });
       // A covered part remains hidden even if the manual preference is off.

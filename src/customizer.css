@@ -6,7 +6,7 @@
   --editor-active: var(--site-accent);
   width: 100%;
   max-width: 1280px;
-  padding-block: 12px max(40px, env(safe-area-inset-bottom));
+  padding-bottom: max(40px, env(safe-area-inset-bottom));
   color: #f5f4f2;
 }
 .customizer-page {background:#0c0c0c}
@@ -118,7 +118,6 @@ html[data-game=spl3] [data-edition=spl3],html[data-game=raiders] [data-edition=r
   #reset-character:active span {transform:var(--pressed-transform)}
 }
 @media(max-width:760px) {
-  .customizer-page #content {padding-top:8px}
   .customizer-heading {margin-bottom:12px;padding-bottom:12px;flex-wrap:wrap}
   .heading-actions {gap:6px}
   .heading-actions :is(button,a) {padding-inline:11px}

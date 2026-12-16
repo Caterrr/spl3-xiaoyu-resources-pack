@@ -6,6 +6,20 @@ import {join} from 'node:path';
 import {project,actor,normalizeProject,outputSize} from '../src/scene-builder/project.mjs';
 import {installSceneNavigation} from '../scripts/scene-navigation.mjs';
 
+test('each character keeps its own headgear placement and visibility when reopening a scene',()=>{
+ const scene=project();
+ scene.actors.push(actor('spl2','角色 2'),actor('raiders','角色 3'),actor('spl3','角色 4'));
+ const looks=[
+  {headgear:'spl3:Hed_CAP000',headgearStyle:1,headgearAdjustment:'spl3:Hed_CAP000|1|0,2.5,0,0,15,0,106,1,1'},
+  {headgear:'spl2:Hed_FST000',headgearAdjustment:'spl2:Hed_FST000|0|0,0,0,0,0,0,100,1'},
+  {outfit:'Clt_AGL001',headgearAdjustment:'raiders:Clt_AGL001|0|0,0,0,0,0,0,100,0,1'},
+  {headgear:'spl3:Hed_CAP000'}
+ ];
+ scene.actors.forEach((a,i)=>a.state=looks[i]);
+ const reopened=normalizeProject(JSON.parse(JSON.stringify(scene)));
+ assert.deepEqual(reopened.actors.map(a=>a.state),looks);
+});
+
 test('a mixed scene preserves distinct outfits, pose, props, camera and background',()=>{
  const p=project();p.actors.push(actor('raiders','角色 2',1));
  const a=p.actors[0];a.pose='Emote_WaveHands_EdWait';a.state={bottom:'spl3:Btm_001_InkSolid',color:'#f0429d'};a.joints.Head=[10,20,30];a.pitch=30;a.roll=-10;a.anchored=true;

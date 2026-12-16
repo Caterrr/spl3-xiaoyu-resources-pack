@@ -1,5 +1,5 @@
 .contest-page {background:#111;color:#f5f3ee}
-.contest {width:min(1060px,calc(100% - 40px));margin:clamp(26px,5vw,72px) auto 90px}
+.contest {width:min(1060px,calc(100% - 40px));margin:var(--site-content-inset) auto 90px}
 .contest h1 {font-size:clamp(2rem,5vw,3.8rem);letter-spacing:-.035em;line-height:1.1;margin:0 0 32px}
 .contest h2 {font-size:1.35rem;margin:0 0 20px}.contest h3 {margin:0;font-size:1.12rem}
 .contest-layout {display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:clamp(24px,6vw,80px);border-top:1px solid #424242;padding-top:30px}
@@ -19,4 +19,4 @@
 .contest .review-head {display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:28px 0 10px}.contest .review-head h3{margin-right:auto}
 .contest .entry {padding:16px 0;border-top:1px solid #373737;overflow-wrap:anywhere}.contest .entry p{white-space:pre-wrap;margin:6px 0}.contest .entry time{font-size:.85rem;color:#bfb9b3}.contest .entry button {margin:6px 8px 0 0}
 .contest [hidden] {display:none!important}
-@media(max-width:700px){.contest{width:calc(100% - 32px);margin-top:24px}.contest h1{margin-bottom:20px}.contest-layout{grid-template-columns:1fr;gap:32px;padding-top:22px}.contest h2{margin-bottom:12px}.contest #character-stage{height:305px}}
+@media(max-width:700px){.contest{width:calc(100% - 32px)}.contest h1{margin-bottom:20px}.contest-layout{grid-template-columns:1fr;gap:32px;padding-top:22px}.contest h2{margin-bottom:12px}.contest #character-stage{height:305px}}

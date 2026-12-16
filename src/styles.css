@@ -1,11 +1,11 @@
 @font-face{font-family:"Source Sans 3";src:url("./vendor/SourceSans3-Regular.ttf") format("truetype");font-weight:400;font-display:swap}
-:root{--ease:cubic-bezier(.22,1,.36,1);color-scheme:dark;font-family:"Source Sans 3","PingFang SC","Microsoft YaHei",sans-serif;font-size:16.2px;color:#fff;background:#000}
+:root{--site-content-inset:6px;--ease:cubic-bezier(.22,1,.36,1);color-scheme:dark;font-family:"Source Sans 3","PingFang SC","Microsoft YaHei",sans-serif;font-size:16.2px;color:#fff;background:#000}
 *{box-sizing:border-box}
 body{display:flex;flex-direction:column;min-height:100svh;margin:0}
 a,button{-webkit-tap-highlight-color:transparent}
 a{color:inherit;text-decoration:none}
 .container{width:100%;max-width:1440px;margin-inline:auto;padding-inline:20px}
-.site-header{padding-block:8px 10px}
+.site-header{padding-block:8px 12px}
 .social-links button{padding:0;appearance:none;border:0;background:none;font:inherit;cursor:pointer}
 .navigation a,.social-links>a,.social-links>button{position:relative;display:block;padding-block:10px;line-height:1.4;white-space:nowrap;color:#bbb;transition:color 250ms var(--ease)}
 .social-links>a,.social-links>button{display:flex;align-items:center;justify-content:center;width:44px;height:44px;padding:10px}
@@ -16,9 +16,10 @@ a{color:inherit;text-decoration:none}
 .navigation a[aria-current="page"]::after,.navigation a:focus-visible::after,.social-links>a:focus-visible::after,.social-links>button:focus-visible::after{transform:scaleX(1)}
 a:focus-visible,button:focus-visible{outline:2px solid #fff;outline-offset:5px}
 @media(hover:hover) and (pointer:fine){.navigation a:hover,.social-links>a:hover,.social-links>button:hover{color:#fff}.navigation a:hover::after,.social-links>a:hover::after,.social-links>button:hover::after{transform:scaleX(1)}}
-#content{flex:1;padding-top:26px;padding-bottom:60px}
+#content{flex:1;padding-top:var(--site-content-inset);padding-bottom:60px}
 @media(min-width:599px){.container{padding-inline:60px}}
-@media(min-width:701px) and (min-height:561px){.site-header{padding-block:18px 20px}}
+@media(min-width:761px) and (min-height:561px){.site-header{padding-block:18px 20px}}
+@media(max-height:560px) and (orientation:landscape){.site-header{padding-block:4px 8px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;scroll-behavior:auto!important}}
 
 [hidden]{display:none!important}
