@@ -437,7 +437,8 @@
 .sb-wear-filters {display:flex;align-items:center;gap:10px;flex:1 1 176px;min-width:0;}
 .sb-wear-filters:lang(ja) {flex-basis:228px;}
 .sb-wear-filters .catalog-search {flex:1;}
-.sb .sb-wear-filters .catalog-filter {field-sizing:content;width:auto;max-width:calc(100% - 80px);min-height:44px;padding:0;border:0;margin:0;background:transparent;color:var(--sb-muted);text-overflow:ellipsis;}
+.sb .sb-wear-controls select {height:44px;}
+.sb .sb-wear-filters .catalog-filter {field-sizing:content;width:auto;max-width:min(10em,calc(100% - 80px));padding:0;border:0;margin:0;background:transparent;color:var(--sb-muted);text-overflow:ellipsis;}
 .sb .sb-wear-filters .catalog-filter.is-filtered {color:var(--sb-accent-type);}
 .sb-wear-controls .headgear-toolbar:has(#headgear-style:not([hidden])) .sb-wear-filters {flex-basis:100%;}
 .sb .headgear-toolbar .headgear-edit:hover {background:var(--site-accent-hover,var(--sb-accent));}
@@ -445,7 +446,7 @@
 .sb .headgear-adjustment-row label {color:var(--sb-ink);}
 .sb .headgear-adjustment-modes button[aria-pressed=true]:hover {background:#f3f2ef;}
 .sb-wear-tabs {display:flex;justify-content:stretch;gap:3px;}
-.sb .sb-wear-tabs button {flex:1 1 0;min-width:0;padding-inline:2px;}
+.sb .sb-wear-tabs button {flex:1 1 0;min-width:max-content;padding-inline:6px;}
 .sb-body-row,.sb-fields .sb-body-choices {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
 .sb-body-row {gap:16px;}
 
