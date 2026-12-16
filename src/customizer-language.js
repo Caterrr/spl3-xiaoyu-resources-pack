@@ -1073,7 +1073,15 @@ export function bindCatalogLabel(element, item, game) {
   element.dataset.englishModel = catalogEnglish(item, game);
 }
 
+const headgearEnglish = {
+  微调头饰:'Adjust headgear', 调整方式:'Adjustment mode',
+  移动:'Move', 缩放:'Scale', 左右:'Left / right', 上下:'Up / down', 前后:'Back / forward',
+  前后倾:'Tilt forward / back', 左右转:'Turn left / right', 左右倾:'Tilt side to side',
+  大小:'Size', 数值:'Value', 恢复默认位置:'Reset placement',
+};
+
 function englishLine(text, element) {
+  if (Object.hasOwn(headgearEnglish, text) && element?.closest('.headgear-adjustment, .headgear-toolbar')) return headgearEnglish[text];
   if (element?.closest('[data-weapon]')) return weaponNames[text] ?? strings[text] ?? text;
   const gear = (element?.dataset.id || element?.dataset.value || '').match(/^spl3:((Hed|Clt|Shs)_\w+)(?::V(\d+))?$/);
   if (gear) {
@@ -1223,6 +1231,11 @@ export function interfaceText(text) { return language==='zh' ? text : translate(
 
 function translate(source, element) {
   const localize = lineTranslators[language];
+  // Keep units and the distinction between a slider and its number field on language changes.
+  if (element?.id?.startsWith('headgear-')) {
+    const field = /^(.+)( \((?:cm|°|%)\))( 数值)?$/.exec(source);
+    if (field) return localize(field[1], element) + field[2] + (field[3] ? ' ' + localize('数值', element) : '');
+  }
   return source.split('\n').map(line => {
     const text = line.trim();
     return text ? line.replace(text, () => localize(text, element)) : line;

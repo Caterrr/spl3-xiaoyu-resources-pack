@@ -1,14 +1,4 @@
 import {adjustmentModes,defaultAdjustment,hideEarsIndex,hideHairIndex,readHeadgearAdjustment,saveHeadgearAdjustment} from './customizer-headgear-adjustment.js';
-import {interfaceText} from './customizer-language.js';
-
-const englishLabels = {
-  微调头饰:'Adjust headgear', 调整方式:'Adjustment mode',
-  移动:'Move', 缩放:'Scale', 左右:'Left / right', 上下:'Up / down', 前后:'Back / forward',
-  前后倾:'Tilt forward / back', 左右转:'Turn left / right', 左右倾:'Tilt side to side',
-  大小:'Size', 数值:'Value', 恢复默认位置:'Reset placement',
-};
-const t = text => document.documentElement.lang==='en' && Object.hasOwn(englishLabels,text)
-  ? englishLabels[text] : interfaceText(text);
 
 export function mountHeadgearControls(list, style, onChange, onEdit, filter) {
   const toolbar = document.createElement('div');
@@ -20,7 +10,7 @@ export function mountHeadgearControls(list, style, onChange, onEdit, filter) {
   const toggleIcon = toggle.querySelector('path');
   const toggleLabel = toggle.querySelector('span');
   function drawToggle(open) {
-    toggleLabel.textContent = t(open ? '完成' : '微调头饰');
+    toggleLabel.textContent = open ? '完成' : '微调头饰';
     toggleIcon.setAttribute('d',open ? 'm5 12 4 4L19 6' : 'M4 6h6m4 0h6M4 12h11m4 0h1M4 18h2m4 0h10M10 3v6m5 0v6m-9 0v6');
   }
   drawToggle(false);
@@ -34,12 +24,12 @@ export function mountHeadgearControls(list, style, onChange, onEdit, filter) {
   panel.className = 'headgear-adjustment';
   panel.id = 'headgear-adjustment';
   panel.hidden = true;
-  panel.setAttribute('aria-label',t('微调头饰'));
+  panel.setAttribute('aria-label','微调头饰');
   list.before(panel);
   const modes = document.createElement('div');
   modes.className = 'headgear-adjustment-modes';
   modes.setAttribute('role','group');
-  modes.setAttribute('aria-label',t('调整方式'));
+  modes.setAttribute('aria-label','调整方式');
   panel.append(modes);
 
   let key = '', values = defaultAdjustment, open = false, mode = 0, previousScroll = 0;
@@ -61,7 +51,7 @@ export function mountHeadgearControls(list, style, onChange, onEdit, filter) {
       const slider = control('range',field,rows.length);
       const number = control('number',field,rows.length);
       label.htmlFor = slider.id;
-      label.textContent = t(field.label);
+      label.textContent = field.label;
       const value = document.createElement('div');
       value.className = 'headgear-adjustment-value';
       const unit = document.createElement('span');
@@ -86,7 +76,7 @@ export function mountHeadgearControls(list, style, onChange, onEdit, filter) {
     const label = document.createElement('label');
     label.className = 'hair-gradient-toggle headgear-' + name + '-toggle';
     const title = document.createElement('span');
-    title.textContent = t(text);
+    title.textContent = text;
     const input = document.createElement('input');
     input.type = 'checkbox';
     input.setAttribute('role','switch');
@@ -167,7 +157,7 @@ export function mountHeadgearControls(list, style, onChange, onEdit, filter) {
 function button(label) {
   const element = document.createElement('button');
   element.type = 'button';
-  element.textContent = t(label);
+  element.textContent = label;
   return element;
 }
 
@@ -177,8 +167,8 @@ function control(type,field,index) {
   input.min = field.min;
   input.max = field.max;
   input.step = field.step;
-  const label = t(field.label) + ' (' + field.unit + ')';
-  input.setAttribute('aria-label',type==='number' ? label + ' ' + t('数值') : label);
+  const label = field.label + ' (' + field.unit + ')';
+  input.setAttribute('aria-label',type==='number' ? label + ' 数值' : label);
   input.id = 'headgear-' + type + '-' + index;
   return input;
 }
