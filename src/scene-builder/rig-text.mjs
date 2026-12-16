@@ -13,6 +13,12 @@ const labels={
  HairRoot:['整体','All hair','髪全体','전체 머리'],front:['刘海','Bangs','前髪','앞머리'],nape:['后颈','Nape','襟足','뒷목'],
  back:['后发','Back','後ろ髪','뒷머리'],strand:['发束','Lock','毛束','머리 다발'],side:['侧发','Side','横髪','옆머리'],
  center:['中束','Center','中央','가운데'],tip:['发梢','Tip','毛先','머리끝'],scaler:['发量','Volume','ボリューム','볼륨'],
+ top:['头顶','Crown','頭頂','정수리'],under:['下层','Lower hair','内側','안쪽 머리'],bottom:['底部','Base','下部','아래쪽'],
+ tail:['发辫','Tail','結び髪','묶은 머리'],knot:['发结','Knot','結び目','매듭'],neckline:['发际','Hairline','生え際','헤어라인'],
+ hairall:['全部发束','All locks','髪束全体','전체 머리 다발'],phisicsroot:['发根','Hair roots','根元','모근'],
+ naperoot:['后发根部','Nape roots','襟足の根元','뒷머리 뿌리'],fronttop:['前额上方','Upper bangs','前髪上部','윗 앞머리'],
+ scalertop:['头顶发量','Crown volume','頭頂のボリューム','정수리 볼륨'],scalerrear:['后发量','Back volume','後ろ髪の量','뒷머리 볼륨'],
+ scalerf:['前发量','Front volume','前髪の量','앞머리 볼륨'],
  L:['左','Left ','左','왼쪽 '],R:['右','Right ','右','오른쪽 '],
  digit0:['拇指','Thumb','親指','엄지'],digit1:['食指','Index','人差し指','검지'],digit2:['中指','Middle','中指','중지'],
  digit3:['无名指','Ring','薬指','약지'],digit4:['小指','Pinky','小指','소지'],combined:['其余三指','Last three','残りの3本','나머지 세 손가락'],
@@ -45,10 +51,14 @@ export function jointName(c,lang){
  if(c.group==='hair'&&id!=='HairRoot'){
   const key=id.replace(/_\d{4}$/,'');
   const clean=side?key.replace(/_?[LR]$/i,''):key;
-  const match=/^(Z_)?(front|hair|back|side|center|nape|scaler)_?(\d*|T)$/i.exec(clean);
+  const keyName=clean.replaceAll('_','').toLowerCase();
+  if(/^z_/i.test(clean))return prefix+t('tip');
+  if(keyName==='scalerr')return prefix+t('scalerrear');
+  if(labels[keyName]&&keyName!=='hair')return prefix+t(keyName);
+  const match=/^(front|hair|back|side|center|nape|scaler|tail|knot|neckline|bottom)([a-e]?\d*[cftr]?)$/.exec(keyName);
   if(!match)return id;
-  const name=match[1]?'tip':match[2].toLowerCase()==='hair'?'strand':match[2].toLowerCase();
-  return prefix+t(name)+(match[3]?' '+match[3]:'');
+  const name=match[1]==='hair'?'strand':match[1];
+  return prefix+t(name)+(match[2]?' '+match[2].toUpperCase():'');
  }
  const k=side?id.slice(0,-2):id;
  return prefix+t(k==='Gaze'&&side?'eye':k==='ear'?'Ear':/^eyebrow/i.test(k)?'Head_Eyeblow':k);

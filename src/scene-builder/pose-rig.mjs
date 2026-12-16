@@ -9,7 +9,7 @@ const positionKey=id=>'@'+id;
 const ranks={open:[0,0,0,0,0],relaxed:[.12,.25,.38,.48,.53],fist:[1,1,1,1,1],grip:[.36,.52,.65,.73,.81],point:[.42,0,.9,.95,1],peace:[.35,0,0,.95,1],thumb:[0,.9,.95,1,1],rock:[.3,0,.95,.95,0],ok:[.68,.67,0,.04,.06]};
 const limbs={arm:['Arm_1','Arm_2','Wrist'],leg:['Leg_1','Leg_2','Ankle']};
 const rotations=b=>xyz.map(k=>deg(b.rotation[k]));
-const sideOf=name=>name.match(/(?:_|^Front)([LR])(?:_\d+)?$/i)?.[1].toUpperCase();
+const sideOf=name=>name.match(/(?:_|^Front|^Scaler_[FR])([LR])(?:_\d+)?$/i)?.[1].toUpperCase();
 const sibling=(id,side)=>id.replace(new RegExp(side+'(?=(_\\d+)?$)','i'),other(side));
 const finger=id=>/^Finger_([A-E])_([123])_([LR])$/.exec(id);
 const finger2=id=>/^finger([AB])([12])_([LR])$/.exec(id);
@@ -34,19 +34,27 @@ export function curlFingers(joints,side,index,value,count){
 const curlAngles=(digit,s2)=>s2?(digit.index?[-63,-71]:[-34]):(digit.index?[60,72,47]:[26,38,24]);
 
 function hairBones(character){
- const result=new Set(),used=new Set();
+ const result=new Set(),used=new Set(),mounted=new Set();
+ // The second game's meshes are reparented onto the player. In particular
+ // Hair03_01's mesh is just called "base", but its bones still use this mount.
+ character.getObjectByName('Hair_Mount')?.traverse(b=>mounted.add(b));
  character.traverse(o=>{
   if(!o.isSkinnedMesh)return;
   let parent=o;
   while(parent&&!/^(Har_|Hair_Mount$|Hair\d)/i.test(parent.name))parent=parent.parent;
-  if(!parent)return;
+  if(!mounted.size&&!parent)return;
   const {skinWeight,skinIndex}=o.geometry.attributes;
   for(let i=0;i<skinIndex.count;i++)for(let j=0;j<4;j++){
-   if(skinWeight.getComponent(i,j)>1e-5)used.add(o.skeleton.bones[skinIndex.getComponent(i,j)]);
+   if(skinWeight.getComponent(i,j)<=1e-5)continue;
+   const b=o.skeleton.bones[skinIndex.getComponent(i,j)];
+   if(!mounted.size||mounted.has(b))used.add(b);
   }
  });
  for(const bone of used){
-  for(let b=bone;b?.isBone&&!['Head','Hair_Mount'].includes(b.name);b=b.parent)result.add(b);
+  for(let b=bone;b?.isBone;b=b.parent){
+   if(/^(?:Head|Hair_Mount|base|nw4f_root(?:_\d+)?)$/i.test(b.name))break;
+   result.add(b);
+  }
  }
  return result;
 }

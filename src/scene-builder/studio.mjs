@@ -851,9 +851,11 @@ async function inspector(){
   if(profile){
    const n=profile.core.normalize(a.state,profile.catalog),cat=profile.catalog;
    if(view==='character'){
-    const species=[['squid','鱿鱼'],['octopus','章鱼']].filter(([k])=>!cat.avatars?.length||cat.avatars.some(x=>x.species===k));
+    // Raiders stores the body type in its player ID, without species metadata.
+    const avatar=(species,gender)=>cat.avatars?.find(x=>x.species===species&&x.gender===gender||x.id===profile.core.avatarId({species,gender}));
+    const species=[['squid','鱿鱼'],['octopus','章鱼']].filter(([k])=>!cat.avatars?.length||avatar(k,n.gender));
     const picks=(key,list)=>{const grid=make('div','',{class:'sb-library-list sb-body-choices'});grid.append(...list.map(([id,name])=>{
-      const img=cat.avatars?.find(x=>x.species===(key==='species'?id:n.species)&&x.gender===(key==='gender'?id:n.gender));
+      const img=avatar(key==='species'?id:n.species,key==='gender'?id:n.gender);
       return wearChoice({id,name,poster:img?.poster},n,key,()=>changeLook(a,{[key]:id}));
     }));return grid;};
     const bodyChoices=make('div','',{class:'sb-body-row'});

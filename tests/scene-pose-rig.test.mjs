@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Bone,Euler,Group,Quaternion,Vector3,MathUtils} from '../src/vendor/three/build/three.module.min.js';
+import {Bone,BufferGeometry,Float32BufferAttribute,Uint16BufferAttribute,Skeleton,SkinnedMesh,Euler,Group,Quaternion,Vector3,MathUtils} from '../src/vendor/three/build/three.module.min.js';
 import {limb,point,angle,mirrorRotation} from '../src/scene-builder/limbs.mjs';
 import {createPoseRig,beginPoseEdit,resetJoint,poseFields,digitOf,clearFingers} from '../src/scene-builder/pose-rig.mjs';
 import {rotationRings,pickRing} from '../src/scene-builder/rotation-rings.mjs';
@@ -11,7 +11,7 @@ import {normalizeProject,project} from '../src/scene-builder/project.mjs';
 const near=(a,b,tol=1e-6)=>assert.ok(Math.abs(a-b)<tol,a+' != '+b);
 const close=(a,b)=>near(a.distanceTo(b),0);
 const equalRotation=(a,b)=>near(a.angleTo(b),0);
-function setup(game='spl3'){
+function setup(game='spl3',customize=()=>{}){
  const character=new Group(),bones={};
  function bone(parent,id,x=0,y=0,z=0){
   const b=bones[id]=new Bone();parent.add(b);b.name=id;b.position.set(x,y,z);return b;
@@ -25,6 +25,7 @@ function setup(game='spl3'){
   const ankle=bone(knee,'Ankle_'+s,0,-.4);bone(ankle,'Toe_'+s,0,0,.1);
   bone(head,'Head_Eyeblow_'+s,d*.1,.2);bone(head,'Head_Eyeblow_'+s+'_1',d*.1,.2);
  }
+ customize(character,bones,bone);
  const rig=createPoseRig({character,game},()=>{head.rotation.z=.09;});
  return {rig,character,bones};
 }
@@ -225,4 +226,31 @@ test('Hair labels keep the final letter in Center and Scaler',()=>{
  assert.equal(name('Center'),'中束');
  assert.equal(name('Scaler'),'发量');
  assert.equal(name('Hair_2_R','R'),'右发束 2');
+});
+
+test('Reparented hair uses only weighted descendants of its mount on a unified skeleton',()=>{
+ const {rig,bones}=setup('spl2',(character,b,bone)=>{
+  const mount=bone(b.Head,'Hair_Mount');
+  const root=bone(mount,'nw4f_root'),hair=bone(root,'hair'),front=bone(hair,'front_L',.04,.07);
+  bone(root,'unused');
+  const geometry=new BufferGeometry();
+  geometry.setAttribute('skinIndex',new Uint16BufferAttribute([0,0,0,0,1,0,0,0],4));
+  geometry.setAttribute('skinWeight',new Float32BufferAttribute([1,0,0,0,1,0,0,0],4));
+  const mesh=new SkinnedMesh(geometry);mesh.name='base__M_TeamColor';
+  mesh.skeleton=new Skeleton([b.Wrist_L,front]);character.add(mesh);
+ });
+ assert.deepEqual([...rig.controls.values()].filter(c=>c.group==='hair').map(c=>c.id),['hair','front_L']);
+ assert.equal(rig.controls.get('Wrist_L').group,'body');
+ const j=beginPoseEdit(rig,rig.controls.get('front_L'),{},{}).field('vertical',2);
+ rig.visibility(true,false);assert(!rig.controls.has('front_L'));
+ rig.apply(j);rig.visibility(false,false);
+ assert(rig.controls.has('front_L'));near(bones.front_L.position.y,.09);
+});
+test('Alternate hair maps have readable labels without their internal asset suffixes',()=>{
+ const name=(id,side)=>jointName({id,side,group:'hair'},0);
+ assert.equal(name('backB2_0103'),'后发 B2');
+ assert.equal(name('Scaler_FR','R'),'右前发量');
+ assert.equal(name('Tail_2_L','L'),'左发辫 2');
+ assert.equal(name('front_top_0103'),'前额上方');
+ assert.equal(name('Hair_all_0002'),'全部发束');
 });
