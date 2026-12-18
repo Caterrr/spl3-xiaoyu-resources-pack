@@ -6,9 +6,9 @@ import {cpSync,mkdirSync,readFileSync,writeFileSync} from 'node:fs';
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 const root=fileURLToPath(new URL('../',import.meta.url));
-// Verify the palette and its cache keys before copying any large assets.
-const themeTests=spawnSync(process.execPath,['--test',root+'tests/site-theme.test.mjs'],{stdio:'inherit'});
-if(themeTests.status!==0)throw themeTests.error||Error('Site theme checks failed');
+// Check the theme and character rig before copying any large assets.
+const checks=spawnSync(process.execPath,['--test',root+'tests/site-theme.test.mjs',root+'tests/scene-pose-rig.test.mjs'],{stdio:'inherit'});
+if(checks.status!==0)throw checks.error||Error('Theme or pose rig checks failed');
 
 // Stop deployment if a primary browser entry cannot even be parsed.
 for(const path of ['src/site-theme.js','src/credit-scatter.js','src/account-ui.js','src/scene-builder/render.mjs','src/app.js','src/customizer.js','src/character-editor.js','src/studio-preview/customizer.js','src/customizer-language.js','src/language-notice.js','src/scene-builder/studio.mjs']){

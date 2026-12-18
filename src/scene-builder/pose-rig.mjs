@@ -234,7 +234,10 @@ export function createPoseRig(made,setPreset){
   return tracks.length?[new AnimationClip('YY Current Pose',-1,tracks)]:[];
  }
  function refreshBounds(){
-  character.updateWorldMatrix(true,true);
+  // Mounting can move the rig before its first render. Only updateMatrixWorld
+  // runs SkinnedMesh's bindMatrixInverse update, keeping bounds mesh-local.
+  character.parent?.updateWorldMatrix(true,false);
+  character.updateMatrixWorld(true);
   character.traverse(o=>{if(o.isSkinnedMesh){o.computeBoundingBox();o.computeBoundingSphere();}});
  }
  return {controls,visibility,gaze,fingerCount:s2?3:5,resolveLook,setLook,faceCamera,headOrientation:()=>angle(character).multiply(faceFrame()),apply,tracksFor,refreshBounds,curlLevels,get,character,s2};

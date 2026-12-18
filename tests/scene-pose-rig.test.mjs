@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Bone,BufferGeometry,Float32BufferAttribute,Uint16BufferAttribute,Skeleton,SkinnedMesh,Euler,Group,Quaternion,Vector3,MathUtils} from '../src/vendor/three/build/three.module.min.js';
+import {Frustum,PerspectiveCamera,Bone,BufferGeometry,Float32BufferAttribute,Uint16BufferAttribute,Skeleton,SkinnedMesh,Euler,Group,Quaternion,Vector3,MathUtils} from '../src/vendor/three/build/three.module.min.js';
 import {limb,point,angle,mirrorRotation} from '../src/scene-builder/limbs.mjs';
 import {createPoseRig,beginPoseEdit,resetJoint,poseFields,digitOf,clearFingers} from '../src/scene-builder/pose-rig.mjs';
 import {rotationRings,pickRing} from '../src/scene-builder/rotation-rings.mjs';
@@ -29,6 +29,45 @@ function setup(game='spl3',customize=()=>{}){
  const rig=createPoseRig({character,game},()=>{head.rotation.z=.09;});
  return {rig,character,bones};
 }
+test('Zoom culls a posed part at its actual position after mounting a character off center',()=>{
+ const {rig,character,bones}=setup();
+ const geometry=new BufferGeometry();
+ geometry.setAttribute('position',new Float32BufferAttribute([-.03,1.5,0,.03,1.5,0],3));
+ geometry.setAttribute('skinIndex',new Uint16BufferAttribute(new Array(8).fill(0),4));
+ geometry.setAttribute('skinWeight',new Float32BufferAttribute([1,0,0,0,1,0,0,0],4));
+ const eye=new SkinnedMesh(geometry);
+ character.add(eye);
+ character.updateMatrixWorld(true);
+ eye.bind(new Skeleton([bones.Head]));
+
+ // Asynchronous assembly finishes after the stage has placed the actor.
+ const actor=new Group(),camera=new PerspectiveCamera(40,1,.01,100);
+ actor.position.x=1.2;
+ actor.updateMatrixWorld(true);
+ actor.add(character);
+ function inView(z){
+  camera.position.set(0,1.5,z);
+  camera.updateMatrixWorld(true);
+  return new Frustum().setFromProjectionMatrix(camera.projectionMatrix.clone().multiply(camera.matrixWorldInverse)).intersectsObject(eye);
+ }
+ for(const side of [1,-1]){
+  actor.position.x=side*1.2;
+  actor.rotation.y=side*.25;
+  actor.scale.setScalar(side===1?1:.9);
+  rig.apply({Head:[0,0,side*15]});
+  rig.refreshBounds();
+  actor.updateMatrixWorld(true); // first render uses the cached bounds
+  assert.ok(inView(4));
+  assert.ok(!inView(3));
+  assert.ok(inView(4));
+  for(const i of [0,1]){
+   const v=eye.getVertexPosition(i,new Vector3());
+   assert.ok(eye.boundingBox.distanceToPoint(v)<1e-6);
+   assert.ok(eye.boundingSphere.distanceToPoint(v)<1e-6);
+  }
+ }
+});
+
 test('Reach follows the drag plane, preserves hand orientation and clamps to the limb length',()=>{
  const {rig,bones:b}=setup();
  const chain=[b.Arm_1_L,b.Arm_2_L,b.Wrist_L];
