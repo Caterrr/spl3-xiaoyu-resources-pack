@@ -882,6 +882,9 @@ Octa 版|Octa
 机械臂可调|Articulated arms
 固定版|Fixed
 混沌祭典旗组|Chaos festival banners
+鸽子|Pigeon
+灰鸽|Grey pigeon
+白鸽|White pigeon
 日间|Daytime
 样式 1|Style 1
 样式 2|Style 2
