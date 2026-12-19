@@ -93,7 +93,31 @@ function textile(shader, surface, textures) {
 }
 
 
+function salt(shader, surface, textures) {
+  const definitions = ['uniform sampler2D saltGrain, saltCrystal;', 'uniform vec2 saltParams;'];
+  const after = [];
+  shader.uniforms.saltGrain = {value: textures.grain};
+  shader.uniforms.saltCrystal = {value: textures.crystal};
+  shader.uniforms.saltParams = {value: new Float32Array([surface.repeat, surface.depth])};
+  backlight(shader, surface.transmission, definitions, after);
+  shader.fragmentShader = definitions.join('\n') + '\n' + shader.fragmentShader
+    .replace('#include <normal_fragment_maps>', [
+      '#include <normal_fragment_maps>',
+      'vec3 saltGrainSample = texture2D(saltGrain, vMapUv * saltParams.x).rgb;',
+      'vec3 saltView = isOrthographic ? vec3(0., 0., 1.) : normalize(vViewPosition);',
+      'vec3 saltT = normalize(tbn[0]);',
+      'vec2 saltShift = vec2(-dot(saltT, saltView), dot(cross(normal, saltT), saltView));',
+      'saltShift *= dot(normal, saltView) * saltGrainSample.b * saltParams.y;',
+      'vec3 saltColor = texture2D(saltCrystal, vMapUv).rgb * texture2D(saltCrystal, vMapUv + saltShift).rgb;',
+      'vec4 gearSample = vec4(saltColor, 1.0);',
+      'normal = normalize(normal + mat3(viewMatrix) * vec3(saltGrainSample.rg * 2.0 - 1.0, 0.0));',
+      'float gearFacing = saturate(dot(normal, saltView));'
+    ].join('\n'))
+    .replace('#include <lights_fragment_end>', ['#include <lights_fragment_end>', ...after].join('\n'));
+}
+
 function project(shader, surface, textures, mask) {
+  if (surface.kind === 'salt') return salt(shader, surface, textures);
   if (surface.kind === 'textile') return textile(shader, surface, textures);
   const uniforms = shader.uniforms;
   if (surface.kind === 'edge') {
@@ -253,11 +277,11 @@ export async function applyShowcase(target, data, signal) {
     try {
       for (const [name, index] of Object.entries(surface.views || {})) {
         const jelly = surface.kind === 'jelly' || surface.kind === 'jelly-light';
-        const color = gear || (jelly ? name !== 'dots' : name === 'print');
+        const color = gear || name === 'crystal' || (jelly ? name !== 'dots' : name === 'print');
         const texture = await readEmbeddedTexture(data, 28 + size, bufferViews, index, color ? SRGBColorSpace : NoColorSpace);
         if (released) { texture.dispose(); return; }
         textures[name] = texture;
-        if (jelly ? !surface.wrap : !color) texture.wrapS = texture.wrapT = ClampToEdgeWrapping;
+        if (!surface.wrap && (jelly || !color)) texture.wrapS = texture.wrapT = ClampToEdgeWrapping;
         texture.minFilter = LinearMipmapNearestFilter;
       }
       if (surface.kind === 'case') {

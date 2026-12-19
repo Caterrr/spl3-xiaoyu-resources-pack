@@ -845,6 +845,12 @@ Big Run 预告|Big Run Teaser
 布局 04|Layout 04
 常规|Standard
 开场|Opening
+五倍标线器|Hi-Fiver
+弹丸形态|Projectile
+木箱|Wooden crate
+滑轨环|Grind rail ring
+破损的漂流船|Damaged boat
+夜间|Nighttime
 日间|Daytime
 样式 1|Style 1
 样式 2|Style 2
