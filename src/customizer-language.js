@@ -923,6 +923,7 @@ Octa 版|Octa
 拉伸组合|Drawn and relaxed
 双色黏黏手玩具|Sticky hands duo
 练习靶|Practice target
+三重龙卷风导弹|Triple Inkstrike missile
 日间|Daytime
 样式 1|Style 1
 样式 2|Style 2
