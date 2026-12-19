@@ -77,7 +77,9 @@ function textile(shader, surface, textures) {
     definitions.push('uniform vec3 filmTint;', 'uniform vec2 filmParams;');
     shader.uniforms.filmTint = {value: new Vector3(...film.tint)};
     shader.uniforms.filmParams = {value: new Float32Array([film.rate, film.power])};
-    before.push('diffuseColor.rgb = mix(diffuseColor.rgb, filmTint, gearSample.a * saturate(filmParams.x * pow(gearFacing, filmParams.y)));');
+    before.push('float filmWeight = gearSample.a * saturate(filmParams.x * pow(gearFacing, filmParams.y));',
+      film.multiply ? 'diffuseColor.rgb *= mix(vec3(1.0), filmTint, filmWeight);' :
+        'diffuseColor.rgb = mix(diffuseColor.rgb, filmTint, filmWeight);');
   }
   if (edge) {
     definitions.push('uniform vec3 gearEdge;', 'uniform float gearPower;');
@@ -86,6 +88,12 @@ function textile(shader, surface, textures) {
     after.push('totalEmissiveRadiance += gearSample.a * pow(1.0 - gearFacing, gearPower) * gearEdge * (irradiance + iblIrradiance) * RECIPROCAL_PI;');
   }
   if (transmission) {
+    if (textures.back) {
+      definitions.push('uniform sampler2D gearBack;');
+      shader.uniforms.gearBack = {value: textures.back};
+      after.push('gearSample.rgb = texture2D(gearBack, vMapUv).rgb;',
+        'gearSample.a = gearSample.r * (1.0 - filmWeight);');
+    }
     after.push(
       '#if defined(USE_COLOR) || defined(USE_COLOR_ALPHA)',
       '  gearSample.rgb *= vColor.rgb;',
@@ -144,6 +152,15 @@ function glass(shader, surface, textures) {
 }
 
 function project(shader, surface, textures, mask) {
+  if (surface.kind === 'lamp') {
+    shader.uniforms.lampDepth = {value: surface.depth};
+    shader.fragmentShader = 'uniform float lampDepth;\n' + shader.fragmentShader.replace('#include <emissivemap_fragment>', [
+      'vec3 lampView = isOrthographic ? vec3(0., 0., 1.) : normalize(vViewPosition);',
+      'vec2 lampOffset = vec2(-dot(normalize(tbn[0]), lampView), dot(normalize(tbn[1]), lampView));',
+      'totalEmissiveRadiance *= texture2D(emissiveMap, vEmissiveMapUv + lampDepth * lampOffset).rgb;'
+    ].join('\n'));
+    return;
+  }
   if (surface.kind === 'glass') return glass(shader, surface, textures);
   if (surface.kind === 'salt') return salt(shader, surface, textures);
   if (surface.kind === 'textile') return textile(shader, surface, textures);
@@ -316,7 +333,9 @@ export async function applyShowcase(target, data, signal) {
         const texture = await readEmbeddedTexture(data, 28 + size, bufferViews, index, color ? SRGBColorSpace : NoColorSpace);
         if (released) { texture.dispose(); return; }
         textures[name] = texture;
-        if (!surface.wrap && (jelly || !color)) texture.wrapS = texture.wrapT = ClampToEdgeWrapping;
+        if ((!surface.wrap && (jelly || !color)) || (name === 'original' && surface.film?.multiply)) {
+          texture.wrapS = texture.wrapT = ClampToEdgeWrapping;
+        }
         texture.minFilter = LinearMipmapNearestFilter;
       }
       if (pane) {
@@ -337,7 +356,7 @@ export async function applyShowcase(target, data, signal) {
       const variant = gear ? ['transmission', 'edge', 'film', 'fabric'].filter(k => surface[k]).join('-') :
         surface.transmission ? 'backlight' : textures.glow ? 'glow' : mask ? 'mask' : '';
       const key = cacheKey.call(material) + '|showcase-' + surface.kind + (variant ? '-' + variant : '') +
-        (textures.direct ? '-direct' : '');
+        (textures.direct ? '-direct' : '') + (surface.film?.multiply ? '-multiply' : '') + (textures.back ? '-back' : '');
       material.onBeforeCompile = function(shader, renderer) {
         original.call(this, shader, renderer);
         project(shader, surface, textures, mask);

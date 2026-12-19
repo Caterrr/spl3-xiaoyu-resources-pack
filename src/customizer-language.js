@@ -856,6 +856,9 @@ Big Run 预告|Big Run Teaser
 破损的调查机甲|Damaged Exploration Bot
 营地待机|At camp
 挖掘|Digging
+飞驰之主的炸弹车|Paincourse bomb cart
+待机开盖|Idle · Open
+行驶合盖|Moving · Closed
 日间|Daytime
 样式 1|Style 1
 样式 2|Style 2
