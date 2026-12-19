@@ -20,7 +20,7 @@ import {listWeapons,compatibleWeapon} from './weapons.mjs';
 import {saveModelFile,loadModelFile} from '../model-files.js';
 import {imageSettings,modelFormats} from './output.mjs';
 import {makeStage,listModels,resource,drawBackground} from './render.mjs';
-import {actor,project,readProjects,saveProjects,normalizeProject,uuid,copy,outputSize,sizes,swapFrame,limits,lights,games,sections,binary,clamp,initialCamera} from './project.mjs';
+import {actor,project,readProjects,saveProjects,normalizeProject,uuid,copy,outputSize,sizes,swapFrame,limits,lights,games,modelSections,binary,clamp,initialCamera} from './project.mjs';
 
 const $=id=>document.getElementById(id), panel=$('inspector'), dlg=$('scene-dialog'), body=$('dialog-body');
 const nameOfLook=()=>selected()?.name??'搭配';
@@ -413,10 +413,10 @@ function library(){
  let game='spl3',section='props';
  const search=makeCatalogSearch({label:t('searchModel'),immediate:true,changed:draw});
  const grid=make('div','',{class:'sb-library-list'}),stateText=make('p','',{role:'status'});
- const sectionMenu=menu('分类',Object.entries(sections),section,v=>{section=v;void draw();});
+ const sectionMenu=menu('分类',modelSections(game),section,v=>{section=v;void draw();});
  const header=row(menu('游戏',Object.entries(games),game,v=>{
   game=v;const select=sectionMenu.querySelector('select');
-  const available=Object.entries(sections).filter(([key])=>game!=='spl2'||key!=='decor');
+  const available=modelSections(game);
   select.replaceChildren(...available.map(([value,label])=>option(label,value)));
   if(!available.some(([value])=>value===section))section=available[0][0];
   select.value=section;void draw();

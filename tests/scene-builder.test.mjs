@@ -3,8 +3,19 @@ import assert from 'node:assert/strict';
 import {mkdtempSync,writeFileSync,mkdirSync,readFileSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {project,actor,normalizeProject,outputSize} from '../src/scene-builder/project.mjs';
+import {project,actor,normalizeProject,outputSize,modelSections} from '../src/scene-builder/project.mjs';
 import {installSceneNavigation} from '../scripts/scene-navigation.mjs';
+
+test('the library and saved projects use the same game-specific model sections',()=>{
+ const prop={...actor('spl2','滚筒首领'),kind:'prop',section:'enemies',itemId:'spl2-enm-rollerking'};
+ for(const game of ['spl2','spl3','raiders','phantom']){
+  const keys=modelSections(game).map(([key])=>key);
+  assert.equal(keys.includes('decor'),game!=='spl2');
+  assert.equal(keys.includes('enemies'),game==='spl2');
+  const saved=normalizeProject({...project(),actors:[{...prop,game}]});
+  assert.deepEqual(saved.actors.map(a=>a.itemId),game==='spl2'?[prop.itemId]:[]);
+ }
+});
 
 test('each character keeps its own headgear placement and visibility when reopening a scene',()=>{
  const scene=project();

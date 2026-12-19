@@ -1,6 +1,7 @@
 import {
   ClampToEdgeWrapping, LinearMipmapNearestFilter, NoColorSpace, SRGBColorSpace, Vector3
 } from './vendor/three/build/three.module.min.js';
+import {applyLayoutBlend} from './layout-materials.mjs';
 import {readEmbeddedTexture, sceneEyeMaterials, viewerEyeMaterials} from './npc-eyes.mjs';
 
 function backlight(shader, transmission, definitions, after) {
@@ -34,18 +35,26 @@ function backlight(shader, transmission, definitions, after) {
 // Original gear masks use RGB for grain or backlight tint and linear alpha for coverage.
 function textile(shader, surface, textures) {
   const {edge, fabric, film, transmission} = surface;
-  const definitions = ['uniform sampler2D gearLight;'];
+  const definitions = [];
   const before = [
-    'vec4 gearSample = texture2D(gearLight, vMapUv);',
     'float gearFacing = saturate(dot(normal, isOrthographic ? vec3(0., 0., 1.) : normalize(vViewPosition)));'
   ];
   const indirect = [];
   const after = [];
-  shader.uniforms.gearLight = {value: textures.light};
+  if (textures.light) {
+    definitions.push('uniform sampler2D gearLight;');
+    shader.uniforms.gearLight = {value: textures.light};
+    before.push('vec4 gearSample = texture2D(gearLight, vMapUv);');
+  }
   if (textures.viewRamp) {
     definitions.push('uniform sampler2D viewRamp;');
     shader.uniforms.viewRamp = {value: textures.viewRamp};
-    before.push('diffuseColor.rgb += texture2D(viewRamp, vec2(gearFacing)).rgb;');
+    if (textures.rampMask) {
+      definitions.push('uniform sampler2D rampMask;');
+      shader.uniforms.rampMask = {value: textures.rampMask};
+    }
+    const weight = textures.rampMask ? ' * texture2D(rampMask, vMapUv).r' : '';
+    before.push('diffuseColor.rgb += texture2D(viewRamp, vec2(gearFacing)).rgb' + weight + ';');
   }
   if (textures.direct) {
     definitions.push('uniform sampler2D directLightMask;');
@@ -139,9 +148,10 @@ function salt(shader, surface, textures) {
 
 function glass(shader, surface, textures) {
   // Thin glass uses the underlying scene color. Only the thick rim offsets that sample.
+  shader.uniforms.paneRefraction = {value: surface.refraction || 0};
   shader.uniforms.paneOpacity = {value: textures.density};
   shader.uniforms.glassProfile = {value: new Vector3(surface.limit, surface.boost, surface.shift)};
-  shader.fragmentShader = 'uniform sampler2D paneOpacity; uniform vec3 glassProfile;\n' + shader.fragmentShader.replace('#include <transmission_fragment>', [
+  shader.fragmentShader = 'uniform sampler2D paneOpacity; uniform vec3 glassProfile; uniform float paneRefraction;\n' + shader.fragmentShader.replace('#include <transmission_fragment>', [
     '#ifdef USE_TRANSMISSION',
     '  float facing = saturate(dot(normal, geometryViewDir));',
     '  float rim = 1.0 - step(glassProfile.x, facing);',
@@ -150,6 +160,9 @@ function glass(shader, surface, textures) {
     '  vec4 pane = projectionMatrix * viewMatrix * vec4(vWorldPosition, 1.0);',
     '  vec2 screenUV = pane.xy / pane.w * 0.5 + 0.5;',
     '  vec2 offset = vec2(1.0, transmissionSamplerSize.x / transmissionSamplerSize.y) * (rim * glassProfile.z);',
+    '  #ifdef USE_NORMALMAP',
+    '    offset += (normal.xy - nonPerturbedNormal.xy) * paneRefraction;',
+    '  #endif',
     '  vec4 behind = texture2D(transmissionSamplerMap, clamp(screenUV + offset, 0.0, 1.0));',
     '  material.transmissionAlpha = mix(1.0, behind.a, material.transmission);',
     '  totalDiffuse = mix(totalDiffuse, behind.rgb * sqrt(diffuseColor.rgb), material.transmission);',
@@ -297,8 +310,10 @@ export async function applyShowcase(target, data, signal) {
   const size = new DataView(data).getUint32(12, true);
   const {bufferViews} = JSON.parse(new TextDecoder().decode(new Uint8Array(data, 20, size)));
   for (const material of materials) {
+    if (signal?.aborted) break;
+    if (material.userData?.spl2SourceRaster) applyLayoutBlend(material);
     const surface = material.userData?.spl3Surface;
-    if (!surface || signal?.aborted) continue;
+    if (!surface) continue;
     const textures = {};
     const original = material.onBeforeCompile;
     const depthWrite = material.depthWrite;
@@ -335,11 +350,11 @@ export async function applyShowcase(target, data, signal) {
     try {
       for (const [name, index] of Object.entries(surface.views || {})) {
         const jelly = surface.kind === 'jelly' || surface.kind === 'jelly-light';
-        const color = (gear && name !== 'direct') || name === 'crystal' || (jelly ? name !== 'dots' : name === 'print');
+        const color = (gear && name !== 'direct' && name !== 'rampMask') || name === 'crystal' || (jelly ? name !== 'dots' : name === 'print');
         const texture = await readEmbeddedTexture(data, 28 + size, bufferViews, index, color ? SRGBColorSpace : NoColorSpace);
         if (released) { texture.dispose(); return; }
         textures[name] = texture;
-        if (name === 'viewRamp' || (!surface.wrap && (jelly || !color)) || (name === 'original' && surface.film?.multiply)) {
+        if (name === 'viewRamp' || (name === 'light' && surface.clampLight) || (!surface.wrap && (jelly || !color)) || (name === 'original' && surface.film?.multiply)) {
           texture.wrapS = texture.wrapT = ClampToEdgeWrapping;
         }
         texture.minFilter = LinearMipmapNearestFilter;
@@ -363,7 +378,7 @@ export async function applyShowcase(target, data, signal) {
         surface.transmission ? 'backlight' : textures.glow ? 'glow' : mask ? 'mask' : '';
       const key = cacheKey.call(material) + '|showcase-' + surface.kind + (variant ? '-' + variant : '') +
         (textures.direct ? '-direct' : '') + (surface.film?.multiply ? '-multiply' : '') + (textures.back ? '-back' : '') +
-        (textures.viewRamp ? '-ramp' : '') + (surface.edge?.backTint ? '-tinted' : '');
+        (textures.viewRamp ? '-ramp' : '') + (textures.rampMask ? '-masked' : '') + (surface.edge?.backTint ? '-tinted' : '');
       material.onBeforeCompile = function(shader, renderer) {
         original.call(this, shader, renderer);
         project(shader, surface, textures, mask);

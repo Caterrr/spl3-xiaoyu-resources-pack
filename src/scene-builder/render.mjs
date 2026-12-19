@@ -1,3 +1,4 @@
+import {frameDistance} from './framing.mjs';
 import {disposeModel as dispose} from '../model-disposal.mjs';
 import {studioShadows} from '../studio-shadows.mjs';
 import {weaponModel,weaponFill,selection} from '../weapon-forms.js';
@@ -105,7 +106,8 @@ export function makeStage(surface,onCamera,onSelect,onTransform,onJoint,onSample
   if(focus)unfocus();
   const b=bounds(id),center=b.getCenter(new T.Vector3()),v=b.getSize(new T.Vector3()),keep=kind==='half'?.54:kind==='close'?.31:1;
   if(keep<1){center.y=b.max.y-v.y*keep*.47;v.y*=keep;v.x*=keep+.17;}
-  const distance=Math.max(v.y,v.x/Math.max(.25,cam.aspect),.35)*.57/Math.tan(rads(cam.fov)/2)+v.z*.3;
+  const distance=keep===1?frameDistance(v,cam):
+   Math.max(v.y,v.x/Math.max(.25,cam.aspect),.35)*.57/Math.tan(rads(cam.fov)/2)+v.z*.3;
   const direction=cam.position.clone().sub(orbit.target).normalize();
   setCamera({...snapCamera(),position:center.clone().addScaledVector(direction.lengthSq()>.5?direction:new T.Vector3(.1,0,1).normalize(),distance).toArray(),target:center.toArray()});
   onCamera?.(snapCamera(),true);

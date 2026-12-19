@@ -2,6 +2,12 @@ import { AddEquation, CustomBlending, OneFactor, SrcAlphaFactor, ZeroFactor, One
 
 export function applyLayoutBlend(material) {
   const raster = material?.userData?.spl2SourceRaster;
+  // The portable material uses clear glass. The source pass adds a tinted highlight.
+  if (raster?.additiveTint && material.isMeshPhysicalMaterial) {
+    material.transmission = 0;
+    material.color.fromArray(raster.additiveTint);
+    material.transparent = true;
+  }
   if (raster?.mode === 'custom' && raster.src === 'src_alpha' &&
       raster.dst === 'one_minus_src_alpha' && raster.depthWrite === true &&
       material.transparent) {

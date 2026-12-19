@@ -129,3 +129,34 @@ test('view-dependent colour uses clamped sRGB and keeps the thickness mask separ
   assert.equal(released.length, 2);
   assert.equal(material.sheen, .6);
 });
+
+test('masked reflection keeps its linear mask independent of the sRGB ramp', async t => {
+  const {material, scene, released} = gear(t, {views: {viewRamp: 0, rampMask: 0}});
+  await applyShowcase(scene, data);
+  const shader = {fragmentShader: ShaderLib.physical.fragmentShader, uniforms: {}};
+  material.onBeforeCompile(shader);
+  assert.match(material.customProgramCacheKey(), /-ramp-masked$/);
+  assert.equal(shader.uniforms.viewRamp.value.colorSpace, SRGBColorSpace);
+  assert.notEqual(shader.uniforms.rampMask.value.colorSpace, SRGBColorSpace);
+  assert.equal(shader.uniforms.rampMask.value.wrapS, ClampToEdgeWrapping);
+  assert.ok(shader.fragmentShader.includes('texture2D(rampMask, vMapUv).r'));
+  assert.ok(!shader.fragmentShader.includes('gearSample'));
+  material.dispose();
+  assert.equal(released.length, 2);
+});
+
+test('a transparent shell and a reflective surface can share a model', async t => {
+  const {scene, material} = gear(t, {views: {viewRamp: 0}});
+  const shell = new MeshPhysicalMaterial({transmission: 1});
+  shell.userData.spl2SourceRaster = {mode: 'custom', src: 'src_alpha', dst: 'one',
+    opacity: 1, depthWrite: true, additiveTint: [.03, .02, .01]};
+  scene.add(new Mesh(undefined, shell));
+  await applyShowcase(scene, data);
+  assert.equal(shell.transmission, 0);
+  assert.deepEqual(shell.color.toArray(), [.03, .02, .01]);
+  assert.equal(shell.transparent, true);
+  assert.equal(shell.depthWrite, true);
+  assert.match(material.customProgramCacheKey(), /-ramp$/);
+  material.dispose();
+  shell.dispose();
+});

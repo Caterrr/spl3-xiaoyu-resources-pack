@@ -1,5 +1,8 @@
 export const games={spl2:'喷2',spl3:'喷3',raiders:'涂击队',phantom:'秩序'};
-export const sections={characters:'角色',props:'杂物',decor:'装饰',weapons:'武器',skills:'技能',scenes:'场景',maps:'地图'};
+export const sections={characters:'角色',enemies:'敌人',props:'杂物',decor:'装饰',weapons:'武器',skills:'技能',scenes:'场景',maps:'地图'};
+export function modelSections(game){
+ return Object.entries(sections).filter(([key])=>game==='spl2' ? key!=='decor' : key!=='enemies');
+}
 // Ratios are ordered from tall to wide. Old device canvases keep their exact pixel dimensions.
 export const sizes={
  '9:21':[1080,2520],'9:16':[1080,1920],'2:3':[1080,1620],'3:4':[1080,1440],'4:5':[1080,1350],
@@ -71,7 +74,7 @@ export function normalizeProject(input){
   const game=Object.hasOwn(games,a.game)?a.game:'spl3';
   if(kind==='character'&&game==='phantom')continue;
   const id=text(a.id,90);if(!id||used.has(id))continue;used.add(id);
-  if(kind==='prop'&&(!Object.hasOwn(sections,a.section)||!text(a.itemId,220)))continue;
+  if(kind==='prop'&&(!modelSections(game).some(([key])=>key===a.section)||!text(a.itemId,220)))continue;
   if(kind==='import'&&!text(a.assetId,100))continue;
   const st=Object.fromEntries(Object.entries(a.state||{}).filter(([k,v])=>/^[\w-]{1,50}$/.test(k)&&!['constructor','__proto__','prototype'].includes(k)&&['number','string','boolean'].includes(typeof v)).slice(0,60));
   const joints=Object.fromEntries(Object.entries(a.joints||{}).slice(0,320).map(([k,v])=>[text(k,90),tuple(v,[0,0,0])]));

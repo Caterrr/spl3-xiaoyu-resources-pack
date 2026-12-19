@@ -885,6 +885,10 @@ Octa 版|Octa
 鸽子|Pigeon
 灰鸽|Grey pigeon
 白鸽|White pigeon
+滚筒首领|Octo Samurai
+持剑|Sword
+骑乘|Motorbike
+敌人|Enemies
 日间|Daytime
 样式 1|Style 1
 样式 2|Style 2
