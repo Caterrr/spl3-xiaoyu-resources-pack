@@ -881,6 +881,7 @@ Octa 版|Octa
 深海 6500 潜水艇|Shinkai 6500 submersible
 机械臂可调|Articulated arms
 固定版|Fixed
+混沌祭典旗组|Chaos festival banners
 日间|Daytime
 样式 1|Style 1
 样式 2|Style 2
