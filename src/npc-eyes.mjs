@@ -17,12 +17,12 @@ export function viewerEyeMaterials(viewer) {
   return materials;
 }
 
-async function readEyeTexture(data, binaryStart, views, index, colorSpace) {
+export async function readEmbeddedTexture(data, binaryStart, views, index, colorSpace) {
   const view = views[index];
   const offset = view?.byteOffset ?? 0;
   if (!view || view.buffer !== 0 || !Number.isSafeInteger(offset) || offset < 0 ||
       !Number.isSafeInteger(view.byteLength) || view.byteLength <= 0 || binaryStart + offset + view.byteLength > data.byteLength) {
-    throw new Error('Invalid NPC eye texture');
+    throw new Error('Invalid embedded texture');
   }
   const bytes = new Uint8Array(data, binaryStart + offset, view.byteLength);
   const url = URL.createObjectURL(new Blob([bytes], { type: 'image/png' }));
@@ -44,7 +44,7 @@ export async function applyNpcEyes(materials, data, signal) {
   const {bufferViews} = JSON.parse(new TextDecoder().decode(new Uint8Array(data, 20, size)));
   for (const material of eyes) {
     const settings = material.userData.spl2EyeHighlight;
-    const lookup = await readEyeTexture(data, 28 + size, bufferViews, settings.normalViewLookup, NoColorSpace);
+    const lookup = await readEmbeddedTexture(data, 28 + size, bufferViews, settings.normalViewLookup, NoColorSpace);
     let mask;
     const release = () => {
       lookup.dispose();
@@ -53,7 +53,7 @@ export async function applyNpcEyes(materials, data, signal) {
       signal?.removeEventListener('abort', release);
     };
     try {
-      mask = await readEyeTexture(data, 28 + size, bufferViews, settings.surfaceColorMask, SRGBColorSpace);
+      mask = await readEmbeddedTexture(data, 28 + size, bufferViews, settings.surfaceColorMask, SRGBColorSpace);
       if (signal?.aborted) { release(); return; }
       const original = material.onBeforeCompile;
       const cacheKey = material.customProgramCacheKey();

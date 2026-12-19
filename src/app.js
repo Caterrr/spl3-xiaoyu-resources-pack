@@ -191,7 +191,8 @@ async function loadModel(item){
   // Load the matching shader code alongside the GLB, before revealing its first frame.
   const eyes=item.eyeProfile==='spl2-eye-highlight-v1';
   const raster=item.rasterProfile==='spl2-additive-lens'||item.rasterProfile==='spl2-depth';
-  const materials=eyes?import('./npc-eyes.mjs'):raster?import('./layout-materials.mjs'):null;
+  const showcase=item.surfaceProfile==='spl3-showcase';
+  const materials=showcase?import('./showcase.mjs'):eyes?import('./npc-eyes.mjs'):raster?import('./layout-materials.mjs'):null;
   const asset=formAsset(item,viewForm);
   const [effects,,source]=await Promise.all([materials,runtime(),fileRuntime.then(({loadModelFile})=>loadModelFile(asset,'glb',{signal,onProgress:fraction=>{
    if(version!==modelVersion)return;
@@ -245,7 +246,8 @@ async function loadModel(item){
    if(item.nativeBombMotions)import('./bomb-motion.mjs').then(m=>m.mountMotion(viewer,signal,item.nativeBombMotions));
    if(effects){
     try{
-     if(eyes)await effects.applyNpcEyes(effects.viewerEyeMaterials(viewer),await blob.arrayBuffer(),signal);
+     if(showcase)await effects.applyShowcase(viewer,await blob.arrayBuffer(),signal);
+     else if(eyes)await effects.applyNpcEyes(effects.viewerEyeMaterials(viewer),await blob.arrayBuffer(),signal);
      else effects.applyViewerLayoutBlend(viewer);
      if(signal.aborted||version!==modelVersion||!modelDialog.open)return;
      const first=viewer.model.materials[0];

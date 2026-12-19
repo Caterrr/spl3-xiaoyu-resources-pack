@@ -218,6 +218,10 @@ export class StudioStage {
         if(actor.item?.nativeBombMotions)(await import('../bomb-motion.mjs')).restPose(THREE,asset);
         object=asset.scene;
         weaponFill(object,selection(actor.weapon).light);
+        if(actor.item.surfaceProfile==='spl3-showcase'){
+         const {applyShowcase}=await import('../showcase.mjs');
+         await applyShowcase(object,data,slot.controller.signal);
+        }
         if(actor.item.eyeProfile==='spl2-eye-highlight-v1'){
           const {applyNpcEyes,sceneEyeMaterials}=await import('../npc-eyes.mjs');
           await applyNpcEyes(sceneEyeMaterials(object),data,slot.controller.signal);

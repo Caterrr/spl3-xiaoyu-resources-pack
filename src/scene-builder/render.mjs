@@ -167,6 +167,10 @@ export function makeStage(surface,onCamera,onSelect,onTransform,onJoint,onSample
     if(item?.nativeBombMotions)(await import('../bomb-motion.mjs')).restPose(T,asset);
     actual=asset.scene;
     if(a.section==='weapons')weaponFill(actual,selection(a.weapon).light);
+    if(item?.surfaceProfile==='spl3-showcase'){
+     const {applyShowcase}=await import('../showcase.mjs');
+     await applyShowcase(actual,data,signal);
+    }
     if(item?.eyeProfile==='spl2-eye-highlight-v1'){
      const {applyNpcEyes,sceneEyeMaterials}=await import('../npc-eyes.mjs');
      await applyNpcEyes(sceneEyeMaterials(actual),data,signal);
