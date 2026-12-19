@@ -903,6 +903,10 @@ Octa 版|Octa
 待机|Idle
 余额不足|Not enough cash
 致谢|Thank you
+掌机无线适配器|Handheld wireless adapter
+掌机放大镜|Handheld screen magnifier
+绿色款|Green
+灰色款|Grey
 日间|Daytime
 样式 1|Style 1
 样式 2|Style 2
