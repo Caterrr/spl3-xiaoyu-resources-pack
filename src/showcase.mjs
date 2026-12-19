@@ -3,6 +3,32 @@ import {
 } from './vendor/three/build/three.module.min.js';
 import {readEmbeddedTexture, sceneEyeMaterials, viewerEyeMaterials} from './npc-eyes.mjs';
 
+function backlight(shader, transmission, definitions, after) {
+  const {tint, rate, scatter, edge: falloff} = transmission;
+  definitions.push('uniform vec3 backTint, backParams;');
+  shader.uniforms.backTint = {value: new Vector3(...tint)};
+  shader.uniforms.backParams = {value: new Vector3(rate, scatter, falloff)};
+  after.push(
+    'float backWeight = gearSample.a * backParams.x * (1.0 - metalnessFactor);',
+    'vec3 backLight = irradiance;',
+    '#ifdef USE_ENVMAP',
+    '  backLight += getIBLIrradiance(-normal);',
+    '#endif',
+    'if (backParams.z > 0.0) backLight *= pow(1.0 - gearFacing, backParams.z);',
+    '#if NUM_DIR_LIGHTS > 0',
+    '  for (int i = 0; i < NUM_DIR_LIGHTS; ++i) {',
+    '    vec3 L = directionalLights[i].direction;',
+    '    float back = saturate(dot(-normal, L));',
+    '    float lobe = exp2((saturate(dot(-L, geometryViewDir)) - 1.0) / backParams.y);',
+    '    float rim = backParams.z > 0.0 ? pow(1.0 - back * gearFacing, backParams.z) : 1.0;',
+    '    backLight += directionalLights[i].color * back * rim * (0.2 + lobe);',
+    '  }',
+    '#endif',
+    'reflectedLight.directDiffuse *= 1.0 - backWeight;',
+    'reflectedLight.indirectDiffuse = mix(reflectedLight.indirectDiffuse, gearSample.rgb * backTint * backLight * RECIPROCAL_PI, backWeight);'
+  );
+}
+
 // The standard GLB keeps a fixed view of the material. Re-project just the masks
 // that use the camera in the original materials, preserving ordinary UV maps.
 // Original gear masks use RGB for grain or backlight tint and linear alpha for coverage.
@@ -54,32 +80,12 @@ function textile(shader, surface, textures) {
     after.push('totalEmissiveRadiance += gearSample.a * pow(1.0 - gearFacing, gearPower) * gearEdge * (irradiance + iblIrradiance) * RECIPROCAL_PI;');
   }
   if (transmission) {
-    const {tint, rate, scatter, edge: falloff} = transmission;
-    definitions.push('uniform vec3 backTint, backParams;');
-    shader.uniforms.backTint = {value: new Vector3(...tint)};
-    shader.uniforms.backParams = {value: new Vector3(rate, scatter, falloff)};
     after.push(
-      'float backWeight = gearSample.a * backParams.x * (1.0 - metalnessFactor);',
       '#if defined(USE_COLOR) || defined(USE_COLOR_ALPHA)',
       '  gearSample.rgb *= vColor.rgb;',
       '#endif',
-      'vec3 backLight = irradiance;',
-      '#ifdef USE_ENVMAP',
-      '  backLight += getIBLIrradiance(-normal);',
-      '#endif',
-      'if (backParams.z > 0.0) backLight *= pow(1.0 - gearFacing, backParams.z);',
-      '#if NUM_DIR_LIGHTS > 0',
-      '  for (int i = 0; i < NUM_DIR_LIGHTS; ++i) {',
-      '    vec3 L = directionalLights[i].direction;',
-      '    float back = saturate(dot(-normal, L));',
-      '    float lobe = exp2((saturate(dot(-L, geometryViewDir)) - 1.0) / backParams.y);',
-      '    float rim = backParams.z > 0.0 ? pow(1.0 - back * gearFacing, backParams.z) : 1.0;',
-      '    backLight += directionalLights[i].color * back * rim * (0.2 + lobe);',
-      '  }',
-      '#endif',
-      'reflectedLight.directDiffuse *= 1.0 - backWeight;',
-      'reflectedLight.indirectDiffuse = mix(reflectedLight.indirectDiffuse, gearSample.rgb * backTint * backLight * RECIPROCAL_PI, backWeight);'
     );
+    backlight(shader, transmission, definitions, after);
   }
   shader.fragmentShader = definitions.join('\n') + '\n' + shader.fragmentShader
     .replace('#include <lights_physical_fragment>', before.concat('#include <lights_physical_fragment>').join('\n'))
@@ -131,6 +137,16 @@ function project(shader, surface, textures, mask) {
     uniforms.jellyBase = {value: textures.base};
     uniforms.jellyTint = {value: new Vector3(...surface.tint)};
     uniforms.jellySurface = {value: new Vector3(surface.power, surface.strength, surface.opacity)};
+    if (surface.transmission) {
+      const definitions = [];
+      const after = [
+        'float gearFacing = facing;',
+        'vec4 gearSample = vec4(jellyLayer, 1.0 - film);'
+      ];
+      backlight(shader, surface.transmission, definitions, after);
+      shader.fragmentShader = definitions.join('\n') + '\n' + shader.fragmentShader.replace(
+        '#include <lights_fragment_end>', ['#include <lights_fragment_end>', ...after].join('\n'));
+    }
     if (textures.glow) {
       uniforms.jellyGlow = {value: textures.glow};
       uniforms.jellyEmission = {value: new Vector3(...surface.emit)};
@@ -141,10 +157,12 @@ function project(shader, surface, textures, mask) {
       'uniform sampler2D jellyBase, jellyCoat; uniform vec3 jellyTint, jellySurface;\n' +
       (textures.glow ? 'uniform sampler2D jellyGlow; uniform vec3 jellyEmission;\n' : '') +
       shader.fragmentShader.replace('#include <emissivemap_fragment>', [
-        'vec3 jellyColor = texture2D(jellyBase, jellyUV).rgb;',
+        'vec4 jellyTexel = texture2D(jellyBase, jellyUV);',
+        'vec3 jellyColor = jellyTexel.rgb;',
         'vec3 jellyLayer = texture2D(jellyCoat, jellyProjection).rgb;',
         'float facing = clamp(dot(normalize(normal), normalize(vViewPosition)), 0.001, 1.0);',
         'float film = clamp(pow(facing, jellySurface.x) * jellySurface.y, 0.0, 1.0);',
+        surface.transmission ? 'film *= jellyTexel.a;' : '',
         'float filterLight = dot(sqrt(jellyColor), vec3(0.298912, 0.586611, 0.114477));',
         'diffuseColor.a = 1.0 - (1.0 - jellySurface.z) * filterLight;',
         'diffuseColor.rgb = mix(jellyColor, jellyLayer * jellyTint, film) * jellySurface.z / max(1e-5, diffuseColor.a);',
@@ -253,7 +271,7 @@ export async function applyShowcase(target, data, signal) {
       }
       if (edge) material.sheen = 0;
       const variant = gear ? ['transmission', 'edge', 'film', 'fabric'].filter(k => surface[k]).join('-') :
-        textures.glow ? 'glow' : mask ? 'mask' : '';
+        surface.transmission ? 'backlight' : textures.glow ? 'glow' : mask ? 'mask' : '';
       const key = cacheKey.call(material) + '|showcase-' + surface.kind + (variant ? '-' + variant : '');
       material.onBeforeCompile = function(shader, renderer) {
         original.call(this, shader, renderer);

@@ -86,3 +86,24 @@ test('fabric keeps the printed base and coverage separate from the directional t
   material.dispose();
   assert.equal(released.length, 2);
 });
+
+test('passenger film uses the thickness mask and preserves residual light', async t => {
+  const {material, released, scene} = gear(t, {});
+  material.userData.spl3Surface = {
+    kind: 'jelly', views: {base: 0, coat: 0}, tint: [1,1,1],
+    power: .5, strength: .64, opacity: 1,
+    transmission: {tint: [1,1,1], rate: .6, scatter: .85, edge: .1}
+  };
+  await applyShowcase(scene, data);
+  const {fragmentShader, vertexShader} = ShaderLib.physical;
+  const shader = {fragmentShader, vertexShader, uniforms: {}};
+  material.onBeforeCompile(shader);
+  assert.match(material.customProgramCacheKey(), /jelly-backlight$/);
+  assert.match(shader.fragmentShader, /film \*= jellyTexel.a/);
+  assert.match(shader.fragmentShader, /vec4\(jellyLayer, 1.0 - film\)/);
+  assert.equal(shader.fragmentShader.split('float backWeight =').length, 2);
+  assert.deepEqual(shader.uniforms.backParams.value.toArray(), [.6,.85,.1]);
+  material.dispose();
+  assert.equal(released.length, 2);
+});
+
