@@ -859,6 +859,9 @@ Big Run 预告|Big Run Teaser
 飞驰之主的炸弹车|Paincourse bomb cart
 待机开盖|Idle · Open
 行驶合盖|Moving · Closed
+大型关卡平台|Large stage platform
+常规版|Standard
+Octa 版|Octa
 日间|Daytime
 样式 1|Style 1
 样式 2|Style 2
