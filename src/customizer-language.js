@@ -878,6 +878,9 @@ Octa 版|Octa
 指路牌|Direction sign
 警示牌与电线杆|Warning sign & pole
 独立警示牌|Standalone warning sign
+深海 6500 潜水艇|Shinkai 6500 submersible
+机械臂可调|Articulated arms
+固定版|Fixed
 日间|Daytime
 样式 1|Style 1
 样式 2|Style 2
