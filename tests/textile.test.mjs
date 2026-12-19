@@ -160,3 +160,24 @@ test('a transparent shell and a reflective surface can share a model', async t =
   material.dispose();
   shell.dispose();
 });
+
+test('metal flakes keep the source normals separate from the GLB material', async t => {
+  const {material, scene, released} = gear(t, {
+    kind: 'flakes', views: {baseNormal: 0}, tint: [.6, .5, 0], specular: .65, gain: 6, epsilon: .1
+  });
+  const controller = new AbortController();
+  const compile = material.onBeforeCompile;
+  await applyShowcase(scene, data, controller.signal);
+  assert.match(material.customProgramCacheKey(), /-flakes$/);
+  const shader = {fragmentShader: ShaderLib.physical.fragmentShader, uniforms: {}};
+  material.onBeforeCompile(shader);
+  assert.deepEqual(shader.uniforms.flakeParams.value.toArray(), [.65, .1, 6]);
+  assert.deepEqual(shader.uniforms.flakeTint.value.toArray(), [.6, .5, 0]);
+  assert.notEqual(shader.uniforms.baseNormal.value.colorSpace, SRGBColorSpace);
+  assert.equal(shader.uniforms.baseNormal.value.wrapS, ClampToEdgeWrapping);
+  assert.match(shader.fragmentShader, /material.clearcoatF0 = flakeTint/);
+  controller.abort();
+  material.dispose();
+  assert.equal(material.onBeforeCompile, compile);
+  assert.equal(released.length, 1);
+});

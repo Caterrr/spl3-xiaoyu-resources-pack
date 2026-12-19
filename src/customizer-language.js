@@ -889,6 +889,8 @@ Octa 版|Octa
 持剑|Sword
 骑乘|Motorbike
 敌人|Enemies
+深海地铁 · 持剑|Octo Expansion · Sword
+深海地铁 · 骑乘|Octo Expansion · Motorbike
 日间|Daytime
 样式 1|Style 1
 样式 2|Style 2

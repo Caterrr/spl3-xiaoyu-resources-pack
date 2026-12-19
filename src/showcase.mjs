@@ -171,6 +171,38 @@ function glass(shader, surface, textures) {
 }
 
 function project(shader, surface, textures, mask) {
+  if (surface.kind === 'flakes') {
+    // Reuse the portable coat mask and the independent, tiled flake normals.
+    shader.uniforms.baseNormal = {value: textures.baseNormal};
+    shader.uniforms.flakeTint = {value: new Vector3(...surface.tint)};
+    shader.uniforms.flakeParams = {value: new Vector3(surface.specular, surface.epsilon, surface.gain)};
+    shader.fragmentShader = 'uniform sampler2D baseNormal;\nuniform vec3 flakeTint, flakeParams;\n' + shader.fragmentShader
+      .replace('#include <normal_fragment_maps>', [
+        '#define normalMap baseNormal',
+        '#include <normal_fragment_maps>',
+        '#undef normalMap'
+      ].join('\n'))
+      .replace('#include <roughnessmap_fragment>',
+        'float roughnessFactor = roughness * texture2D(roughnessMap, vRoughnessMapUv).r;')
+      .replace('#include <clearcoat_normal_fragment_maps>', [
+        '#include <clearcoat_normal_fragment_maps>',
+        '#ifdef USE_CLEARCOAT_NORMALMAP',
+        'normal = normalize(mix(normal, clearcoatNormal, flakeParams.x));',
+        '#endif'
+      ].join('\n'))
+      .replace('#include <lights_physical_fragment>', [
+        '#include <lights_physical_fragment>',
+        '#ifdef USE_CLEARCOAT_NORMALMAP',
+        'float facingFlake = saturate(dot(clearcoatNormal, normalize(vViewPosition)));',
+        'float flake = step(flakeParams.y, max(abs(clearcoatMapN.x), abs(clearcoatMapN.y)));',
+        'material.clearcoat *= flake * pow(facingFlake, flakeParams.z);',
+        'material.clearcoatF0 = flakeTint;',
+        'material.ior = 1.5;',
+        'material.specularColor = mix(vec3(0.04), diffuseColor.rgb, metalnessFactor);',
+        '#endif'
+      ].join('\n'));
+    return;
+  }
   if (surface.kind === 'lamp') {
     shader.uniforms.lampDepth = {value: surface.depth};
     shader.fragmentShader = 'uniform float lampDepth;\n' + shader.fragmentShader.replace('#include <emissivemap_fragment>', [
