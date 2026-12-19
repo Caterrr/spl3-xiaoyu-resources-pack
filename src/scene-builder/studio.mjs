@@ -1,10 +1,11 @@
+import {groupModels} from '../catalog-visibility.mjs';
 import {selection,weaponKey,weaponControls,weaponLabel} from '../weapon-forms.js';
 import {createRigPanel} from './rig-panel.mjs';
 import {mountHairGradient,bindColorInput} from '../hair-gradient-control.js';
 import {mountHeadgearControls} from '../customizer-headgear-controls.js';
 import {interfaceText} from '../customizer-language.js';
 import {createGearBrandFilter} from '../gear-brand-filter.js';
-import {makeCatalogSearch} from '../catalog-search.js';
+import {makeCatalogSearch,matchesCatalog} from '../catalog-search.js';
 import {showList,watchEnd} from '../list-pages.js';
 import {projectText as pt} from './project-text.mjs';
 import {assets,checkGLB,checkPhoto,commitProject,configuration,localProject,openProjectFile,packageProject} from './project-files.mjs';
@@ -92,6 +93,7 @@ const copyByLang={
  position:['位置','Position','位置','위치'],leftRight:['左右 X','X · Left/right','X · 左右','X · 좌우'],upDown:['高度 Y','Y · Height','Y · 高さ','Y · 높이'],backFront:['前后 Z','Z · Depth','Z · 前後','Z · 앞뒤'],
  ground:['贴地','Snap to floor','床に合わせる','바닥에 맞춤'],reset:['复位','Reset','リセット','초기화'],orientation:['旋转与比例','Rotation and scale','回転と大きさ','회전 및 크기'],
  hide:['隐藏模型','Hide model','モデルを隠す','모델 숨기기'],show:['显示模型','Show model','モデルを表示','모델 표시'],pin:['锁定位置','Lock position','位置を固定','위치 잠금'],unpin:['解锁位置','Unlock position','位置の固定を解除','위치 잠금 해제'],
+ modelForm:['模型形态','Model form','モデルの形態','모델 형태'],
  searchModel:['查找模型','Search models','モデルを検索','모델 검색'],
  wearCategory:['服装分类','Clothing category','服の種類','의상 분류'],wearSearch:['搜索服装','Search clothes','服を検索','의상 검색'],wearTools:['搭配工具','Look tools','コーデの操作','코디 도구'],appearance:['角色外观','Character details','キャラの外見','캐릭터 외형'],
  poseCategory:['姿势分类','Pose category','ポーズの種類','포즈 분류'],poseSearch:['搜索姿势','Search poses','ポーズを検索','포즈 검색'],commonPoses:['常用姿势','Common poses','よく使うポーズ','자주 쓰는 포즈'],allPoses:['全部','All','すべて','모두'],bodyPose:['整体姿势','Body','全身ポーズ','전체 포즈'],hands:['手势','Hands','手の形','손 모양'],joints:['骨骼','Rig','ボーン','본'],
@@ -414,7 +416,7 @@ function library(){
  const sectionMenu=menu('分类',Object.entries(sections),section,v=>{section=v;void draw();});
  const header=row(menu('游戏',Object.entries(games),game,v=>{
   game=v;const select=sectionMenu.querySelector('select');
-  const available=game==='spl2'?[['weapons',sections.weapons],['characters',sections.characters],['maps',sections.maps],['skills',sections.skills]]:Object.entries(sections);
+  const available=Object.entries(sections).filter(([key])=>game!=='spl2'||key!=='decor');
   select.replaceChildren(...available.map(([value,label])=>option(label,value)));
   if(!available.some(([value])=>value===section))section=available[0][0];
   select.value=section;void draw();
@@ -425,13 +427,40 @@ function library(){
   stateText.textContent='正在读取目录…';watchEnd(grid);grid.replaceChildren();
   try{
    const list=await listModels(game,section);if(version!==openLibVersion||!dlg.open||!grid.isConnected)return;
-   const rows=list.filter(it=>!query||(it.name+' '+it.id).toLowerCase().includes(query));stateText.textContent='共 '+rows.length+' 件模型';
-   showList(grid,rows,30,it=>{
-    const card=make('article','',{class:'sb-model-card'}), title=make('h3',it.name||it.id);
-    if(it.poster){const img=make('img','',{alt:'',loading:'lazy'});img.src=resource(it.poster);card.append(img);}
-    const addBtn=btn('加入场景',()=>{const a={...actor(game,it.name||it.id,doc.actors.length ? .65 : 0),kind:'prop',pose:'rest',section,itemId:it.id};dlg.close();add(a);});
-    card.append(title,addBtn);
-    for(const [format,label] of [['glb','GLB'],['blend','Blender']])if(it[format])card.append(btn(label,async()=>{note('正在准备 '+label+' 下载…');saveModelFile(await loadModelFile(it,format),safeName(it.name||it.id)+'.'+format);note('模型下载已发起');}));
+   const matches=(it,form)=>matchesCatalog(query,it.name,it.id,it.source,it.englishName,form?.label,form?.item.name,form?.item.id,form?.item.source);
+   const rows=groupModels(list).filter(it=>!query||matches(it)||it.mapVariants?.some(v=>matches(it,v)));
+   stateText.textContent='共 '+rows.length+' 件模型';
+   showList(grid,rows,30,group=>{
+    const card=make('article','',{class:'sb-model-card'}),title=group.name||group.id;
+    const img=make('img','',{alt:'',loading:'lazy'});
+    card.append(img,make('h3',title));
+    const forms=group.mapVariants||[];
+    let current;
+    function choose(id){
+     const form=forms.find(v=>v.item.id===id);
+     current=form?{...form.item,name:title+' · '+form.label}:group;
+     img.hidden=!current.poster;
+     if(current.poster)img.src=resource(current.poster);
+    }
+    const hit=query&&!matches(group)?forms.find(v=>matches(group,v)):null;
+    choose(hit?.item.id||group.mapDefaultVariantId||forms[0]?.item.id);
+    if(forms.length>1){
+     const select=make('select','',{'aria-label':title+' · '+t('modelForm')});
+     select.replaceChildren(...forms.map(v=>option(v.label,v.item.id)));
+     select.value=current.id;
+     select.addEventListener('change',()=>choose(select.value));
+     card.append(select);
+    }
+    card.append(btn('加入场景',()=>{
+     const a={...actor(game,current.name||title,doc.actors.length ? .65 : 0),kind:'prop',pose:'rest',section,itemId:current.id};
+     dlg.close();add(a);
+    },{class:'sb-add-prop'}));
+    for(const [format,label] of [['glb','GLB'],['blend','Blender']])if(current[format])card.append(btn(label,async()=>{
+     const item=current;
+     note('正在准备 '+label+' 下载…');
+     saveModelFile(await loadModelFile(item,format),safeName(item.name||title)+'.'+format);
+     note('模型下载已发起');
+    }));
     return card;
    });
   }catch(e){if(version===openLibVersion)stateText.textContent=e.message;}

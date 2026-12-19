@@ -279,6 +279,7 @@
 .sb-model-card,.sb-project-card {background:#222;border:1px solid #ffffff15;border-radius:10px;padding:7px;min-width:0;}
 .sb-model-card img {width:100%;aspect-ratio:1;object-fit:contain;background:#171717;border-radius:7px;}
 .sb-model-card h3 {font-size:.8rem;margin:4px 0;overflow-wrap:anywhere;}
+.sb-model-card .sb-add-prop {width:100%;font-weight:700;}
 .sb-model-card button {margin:3px 2px 0 0;padding-inline:8px;}
 .sb-project-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(138px,100%),1fr));gap:8px;}
 @media (min-width:316px) and (max-width:375px) {

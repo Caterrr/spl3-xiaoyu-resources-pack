@@ -15,7 +15,24 @@ export function sceneModelIndex(rows) {
       if (item !== row && row.assemblyPartOf) item.assemblyPartOf = row.assemblyPartOf;
       if (item !== row && row.catalogHold) item.catalogHold = row.catalogHold;
       if (!byId.has(item.id)) byId.set(item.id, item);
-      if (listedModel(item)) choices.push(item);
+      if (!item.mapVariants?.length) {
+        if (listedModel(item)) choices.push(item);
+        continue;
+      }
+      const forms=[];
+      for (const form of item.mapVariants) {
+        const part=form.item;
+        if (!part?.id || !part.glb) continue;
+        const model=listedModel(item) ? part : {...part,
+          catalogHold:item.catalogHold || part.catalogHold,
+          assemblyPartOf:item.assemblyPartOf || part.assemblyPartOf};
+        byId.set(model.id,model);
+        if (listedModel(model)) forms.push(form);
+      }
+      if (forms.length) {
+        const active=forms.find(v=>v.item.id===item.mapDefaultVariantId)||forms[0];
+        choices.push({...item,mapVariants:forms,mapDefaultVariantId:active.item.id,poster:active.item.poster});
+      }
     }
   }
   return {choices, byId};
