@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Mesh, MeshPhysicalMaterial, Texture, TextureLoader, ShaderLib, SRGBColorSpace} from '../src/vendor/three/build/three.module.min.js';
+import {Mesh, MeshPhysicalMaterial, Texture, TextureLoader, ShaderLib, SRGBColorSpace, ClampToEdgeWrapping} from '../src/vendor/three/build/three.module.min.js';
 import {applyShowcase} from '../src/showcase.mjs';
 
 const bytes = new TextEncoder().encode(JSON.stringify({bufferViews: [{buffer: 0, byteLength: 1}]}));
@@ -107,3 +107,25 @@ test('passenger film uses the thickness mask and preserves residual light', asyn
   assert.equal(released.length, 2);
 });
 
+
+test('view-dependent colour uses clamped sRGB and keeps the thickness mask separate', async t => {
+  const {material, scene, released} = gear(t, {
+    views: {light: 0, viewRamp: 0},
+    edge: {...edge, backTint: true},
+    transmission: {...edge, edge: 1, scatter: .25}
+  });
+  await applyShowcase(scene, data);
+  const shader = {fragmentShader: ShaderLib.physical.fragmentShader, uniforms: {}};
+  material.onBeforeCompile(shader);
+  const ramp = shader.uniforms.viewRamp.value;
+  assert.equal(ramp.colorSpace, SRGBColorSpace);
+  assert.equal(ramp.wrapS, ClampToEdgeWrapping);
+  assert.equal(ramp.wrapT, ClampToEdgeWrapping);
+  assert.match(material.customProgramCacheKey(), /-ramp-tinted$/);
+  assert.ok(shader.fragmentShader.includes('texture2D(viewRamp, vec2(gearFacing))'));
+  assert.ok(shader.fragmentShader.includes('gearSample.rgb * pow(1.0 - gearFacing'));
+  assert.ok(shader.fragmentShader.includes('backWeight = gearSample.a * backParams.x'));
+  material.dispose();
+  assert.equal(released.length, 2);
+  assert.equal(material.sheen, .6);
+});

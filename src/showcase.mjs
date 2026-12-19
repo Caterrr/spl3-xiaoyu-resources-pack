@@ -42,6 +42,11 @@ function textile(shader, surface, textures) {
   const indirect = [];
   const after = [];
   shader.uniforms.gearLight = {value: textures.light};
+  if (textures.viewRamp) {
+    definitions.push('uniform sampler2D viewRamp;');
+    shader.uniforms.viewRamp = {value: textures.viewRamp};
+    before.push('diffuseColor.rgb += texture2D(viewRamp, vec2(gearFacing)).rgb;');
+  }
   if (textures.direct) {
     definitions.push('uniform sampler2D directLightMask;');
     shader.uniforms.directLightMask = {value: textures.direct};
@@ -85,7 +90,8 @@ function textile(shader, surface, textures) {
     definitions.push('uniform vec3 gearEdge;', 'uniform float gearPower;');
     shader.uniforms.gearEdge = {value: new Vector3(...edge.tint).multiplyScalar(edge.rate)};
     shader.uniforms.gearPower = {value: edge.power};
-    after.push('totalEmissiveRadiance += gearSample.a * pow(1.0 - gearFacing, gearPower) * gearEdge * (irradiance + iblIrradiance) * RECIPROCAL_PI;');
+    const mask = edge.backTint ? 'gearSample.rgb' : 'gearSample.a';
+    after.push('totalEmissiveRadiance += ' + mask + ' * pow(1.0 - gearFacing, gearPower) * gearEdge * (irradiance + iblIrradiance) * RECIPROCAL_PI;');
   }
   if (transmission) {
     if (textures.back) {
@@ -333,7 +339,7 @@ export async function applyShowcase(target, data, signal) {
         const texture = await readEmbeddedTexture(data, 28 + size, bufferViews, index, color ? SRGBColorSpace : NoColorSpace);
         if (released) { texture.dispose(); return; }
         textures[name] = texture;
-        if ((!surface.wrap && (jelly || !color)) || (name === 'original' && surface.film?.multiply)) {
+        if (name === 'viewRamp' || (!surface.wrap && (jelly || !color)) || (name === 'original' && surface.film?.multiply)) {
           texture.wrapS = texture.wrapT = ClampToEdgeWrapping;
         }
         texture.minFilter = LinearMipmapNearestFilter;
@@ -356,7 +362,8 @@ export async function applyShowcase(target, data, signal) {
       const variant = gear ? ['transmission', 'edge', 'film', 'fabric'].filter(k => surface[k]).join('-') :
         surface.transmission ? 'backlight' : textures.glow ? 'glow' : mask ? 'mask' : '';
       const key = cacheKey.call(material) + '|showcase-' + surface.kind + (variant ? '-' + variant : '') +
-        (textures.direct ? '-direct' : '') + (surface.film?.multiply ? '-multiply' : '') + (textures.back ? '-back' : '');
+        (textures.direct ? '-direct' : '') + (surface.film?.multiply ? '-multiply' : '') + (textures.back ? '-back' : '') +
+        (textures.viewRamp ? '-ramp' : '') + (surface.edge?.backTint ? '-tinted' : '');
       material.onBeforeCompile = function(shader, renderer) {
         original.call(this, shader, renderer);
         project(shader, surface, textures, mask);
