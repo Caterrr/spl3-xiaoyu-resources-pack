@@ -907,6 +907,10 @@ Octa 版|Octa
 掌机放大镜|Handheld screen magnifier
 绿色款|Green
 灰色款|Grey
+最终战墨池平台|Final battle ink platforms
+双层款|Double deck
+方块款|Cube
+立柱款|Column
 日间|Daytime
 样式 1|Style 1
 样式 2|Style 2
