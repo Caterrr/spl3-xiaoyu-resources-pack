@@ -899,6 +899,10 @@ Octa 版|Octa
 深海睡袋 · 背带 S|Bedroll · Harness S
 深海睡袋 · 背带 M|Bedroll · Harness M
 深海睡袋 · 背带 L|Bedroll · Harness L
+武器店店员|Sheldon
+待机|Idle
+余额不足|Not enough cash
+致谢|Thank you
 日间|Daytime
 样式 1|Style 1
 样式 2|Style 2
