@@ -4,14 +4,20 @@ import {clone} from './vendor/three/examples/jsm/utils/SkeletonUtils.js';
 import {GLTFLoader} from './vendor/three/examples/jsm/loaders/GLTFLoader.js';
 import {GLTFExporter} from './vendor/three/examples/jsm/exporters/GLTFExporter.js';
 import {loadModelFile} from './model-transport.mjs';
-import {BASE_SKIN, SKIN_PRESETS, dispose, tintCharacter, normalizeHairTip,
+import {BASE_SKIN, SKIN_PRESETS, dispose, tintCharacter as tintBase, normalizeHairTip,
   normalizeSkinSelection, restoreSkinSave} from './customizer-core.js';
 import {DEFAULT_HAIR_GRADIENT, hairGradientMaps, normalizeHairGradient} from './hair-gradient.js';
 import {hairVisibility, hideEarsIndex, hideHairIndex, readHeadgearAdjustment,
   saveHeadgearAdjustment} from './customizer-headgear-adjustment.js';
 import {avatarId, buildCatalog, defaults, fitSelections, sections} from './spl2-solo-catalog.mjs';
 export {avatarId, supports, headgearAvailable} from './spl2-solo-catalog.mjs';
-export {SKIN_PRESETS, dispose, tintCharacter, restoreSkinSave};
+export {SKIN_PRESETS, dispose, restoreSkinSave};
+export function tintCharacter(tints, state) {
+  tintBase(tints, state);
+  for (const layer of tints) {
+    if (layer.material.userData?.spl2Ink?.specular) layer.material.specularColor.set(state.color);
+  }
+}
 
 export const DEFAULTS = Object.freeze({...defaults, ...DEFAULT_HAIR_GRADIENT, skinColor:BASE_SKIN, skinPreset:null});
 export function wearFlags() { return {}; }
@@ -60,14 +66,25 @@ async function load(entry) {
     dispose(data.scene);
     throw Error('喷2贴图读取失败');
   }
-  if (entry.surfaceProfile === 'spl3-showcase') {
-    try {
+  try {
+    let clothMaps;
+    if (entry.surfaceProfile === 'spl3-showcase') {
       const {applyShowcase} = await import('./showcase.mjs');
-      await applyShowcase(data.scene, bytes);
-    } catch (error) {
-      dispose(data.scene);
-      throw error;
+      clothMaps = await applyShowcase(data.scene, bytes);
     }
+    if (data.parser.json.materials?.some(m => m.extras?.spl2Ink)) {
+      inkLayers.set(data.scene, await prepareClothInk(data, bytes, clothMaps));
+    }
+    // Buffer views belong to this GLB only. Combined exports contain the finished maps.
+    for (const [material, ref] of data.parser.associations) {
+      if (ref.materials == null) continue;
+      for (const key of ['spl2Ink', 'spl3Surface']) {
+        if (material.userData?.[key]) Object.defineProperty(material.userData, key, {enumerable:false});
+      }
+    }
+  } catch (error) {
+    dispose(data.scene);
+    throw error;
   }
   // GLTFLoader makes names unique on import, even for the avatar's bundled
   // starter clothes. Keep the skeleton's original names for bone matching.
@@ -171,6 +188,41 @@ function pigment(material, entry, atlas, gradient) {
     }
   }
   return {...result, black, white, makeHairDepths:gradient};
+}
+
+// The portable GLB stores the white endpoint. Interpolate in linear RGB, as
+// for the hair, keeping the cutout alpha and the untinted print intact.
+const inkLayers = new WeakMap();
+async function prepareClothInk(data, bytes, clothMaps) {
+  const {readEmbeddedTexture, sceneEyeMaterials} = await import('./npc-eyes.mjs');
+  const offset = 28 + new DataView(bytes).getUint32(12, true);
+  const layers = [];
+  async function layer(material, index) {
+    const texture = await readEmbeddedTexture(bytes, offset, data.parser.json.bufferViews, index, THREE.SRGBColorSpace);
+    try {
+      const map = material.map;
+      const {width, height} = map.image;
+      if (width !== texture.image.width || height !== texture.image.height) throw Error('喷2服装墨色贴图尺寸不匹配');
+      const result = pixels(map.image, width, height);
+      const black = pixels(texture.image, width, height).pixels.data;
+      const white = result.pixels.data.slice();
+      const original = map.image;
+      map.source = new THREE.Source(result.canvas);
+      original.close?.();
+      map.needsUpdate = true;
+      layers.push({...result, material, black, white});
+    } finally {
+      texture.dispose();
+    }
+  }
+  for (const material of sceneEyeMaterials(data.scene)) {
+    const ink = material.userData?.spl2Ink;
+    if (!ink) continue;
+    await layer(material, ink.black);
+    // Also tint the original color map used by the angle-dependent cloth shader.
+    if (ink.originalBlack != null) await layer({map:clothMaps.get(material)}, ink.originalBlack);
+  }
+  return layers;
 }
 
 function meshes(node) {
@@ -385,7 +437,7 @@ export async function assemble(catalog, input) {
     const fit = catalog.headgear.find(entry => entry.id === state.headgear).fits.get(state.hair);
     fitHair(style, fit.profile);
     const depth = hairGradientMaps(style, isInk);
-    const tints = [];
+    const tints = [...(inkLayers.get(shirt) || [])];
     for (const [group, source] of [[face,avatar],[meshes(style),hair.source]]) {
       for (const material of new Set(group.map(obj => obj.material).filter(isInk))) {
         tints.push(pigment(material, catalog.ink[source], ink, depth.get(material)));

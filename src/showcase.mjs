@@ -60,6 +60,9 @@ function textile(shader, surface, textures) {
     shader.uniforms.backParams = {value: new Vector3(rate, scatter, falloff)};
     after.push(
       'float backWeight = gearSample.a * backParams.x * (1.0 - metalnessFactor);',
+      '#if defined(USE_COLOR) || defined(USE_COLOR_ALPHA)',
+      '  gearSample.rgb *= vColor.rgb;',
+      '#endif',
       'vec3 backLight = irradiance;',
       '#ifdef USE_ENVMAP',
       '  backLight += getIBLIrradiance(-normal);',
@@ -192,6 +195,7 @@ function project(shader, surface, textures, mask) {
 }
 
 export async function applyShowcase(target, data, signal) {
+  const clothMaps = new Map();
   const materials = target.isObject3D ? sceneEyeMaterials(target) : viewerEyeMaterials(target);
   // The shell writes depth. Draw it after the inner gel, even when their
   // bounding sphere centers switch order as the camera orbits the case.
@@ -256,10 +260,12 @@ export async function applyShowcase(target, data, signal) {
         project(shader, surface, textures, mask);
       };
       material.customProgramCacheKey = () => key;
+      if (textures.original && material.userData.spl2Ink) clothMaps.set(material, textures.original);
       material.needsUpdate = true;
     } catch (error) {
       release();
       throw error;
     }
   }
+  return clothMaps;
 }
