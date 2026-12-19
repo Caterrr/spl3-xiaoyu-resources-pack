@@ -64,7 +64,7 @@ function textile(shader, surface, textures) {
     after.push('float lit = texture2D(directLightMask, vMapUv).r;',
       'reflectedLight.directDiffuse *= lit;', 'reflectedLight.directSpecular *= lit;');
   }
-  if (film || fabric) {
+  if ((film && !film.paintable) || fabric) {
     definitions.push('uniform sampler2D gearBase;');
     shader.uniforms.gearBase = {value: textures.original};
     // The stored base color contains the front-on view for ordinary GLB readers.
@@ -93,7 +93,11 @@ function textile(shader, surface, textures) {
     definitions.push('uniform vec3 filmTint;', 'uniform vec2 filmParams;');
     shader.uniforms.filmTint = {value: new Vector3(...film.tint)};
     shader.uniforms.filmParams = {value: new Float32Array([film.rate, film.power])};
-    before.push('float filmWeight = gearSample.a * saturate(filmParams.x * pow(gearFacing, filmParams.y));');
+    // The brush keeps its base map editable. Its red transmission channel
+    // controls backlighting independently of the viewing-angle tint.
+    const mask = film.paintable ? '' : 'gearSample.a * ';
+    before.push('float filmWeight = ' + mask + 'saturate(filmParams.x * pow(gearFacing, filmParams.y));');
+    if (film.paintable) before.push('gearSample.a *= 1.0 - filmWeight;');
     if (film.diffuse) {
       // Gel tints the diffuse layer without tinting the reflection.
       diffuse.push(
@@ -424,7 +428,7 @@ export async function applyShowcase(target, data, signal) {
       const variant = gear ? ['transmission', 'edge', 'film', 'fabric'].filter(k => surface[k]).join('-') :
         surface.transmission ? 'backlight' : textures.glow ? 'glow' : mask ? 'mask' : '';
       const key = cacheKey.call(material) + '|showcase-' + surface.kind + (variant ? '-' + variant : '') +
-        (textures.direct ? '-direct' : '') + (surface.film?.diffuse ? '-gel' : surface.film?.multiply ? '-multiply' : '') + (textures.back ? '-back' : '') +
+        (textures.direct ? '-direct' : '') + (surface.film?.diffuse ? '-gel' : surface.film?.paintable ? '-brush' : surface.film?.multiply ? '-multiply' : '') + (textures.back ? '-back' : '') +
         (surface.reflector ? '-reflector' : '') + (surface.textured ? '-textured' : '') +
         (textures.viewRamp ? '-ramp' : '') + (textures.rampMask ? '-masked' : '') + (surface.edge?.backTint ? '-tinted' : '');
       material.onBeforeCompile = function(shader, renderer) {

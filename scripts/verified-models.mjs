@@ -59,7 +59,20 @@ export function publishVerifiedModels(dist,source,repository,revision) {
       for(const row of data.items)visit(row);
       const text=JSON.stringify(data);
       if(text.includes(prefix))throw Error('Unresolved download in '+file);
-      if(!html.includes('catalog/'+game+'/'+file+'"'))throw Error('Missing catalog URL for '+file);
+      // Older Splatoon 3 links redirect to weapons. Each converted row in
+      // the legacy feed must also exist in the active gallery, byte for byte.
+      const legacy=game==='spl3' && (file==='new.json'||file==='old.json');
+      const target=legacy?'weapons.json':file;
+      if(!html.includes('catalog/'+game+'/'+target+'"'))throw Error('Missing catalog URL for '+target);
+      if(legacy){
+        const catalog=JSON.parse(readFileSync(join(source,'catalog',game,target),'utf8'));
+        for(const row of JSON.parse(raw).items){
+          if(!['glb','blend'].some(k=>row[k]?.startsWith(prefix)))continue;
+          const matches=catalog.items.filter(item=>item.id===row.id);
+          if(matches.length!==1 || JSON.stringify({...row,section:'weapons'})!==JSON.stringify(matches[0]))
+            throw Error('Inconsistent legacy weapon '+row.id);
+        }
+      }
       writeFileSync(path,text);
     }
   }

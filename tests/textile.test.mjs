@@ -226,3 +226,22 @@ test('gel leaves reflections untinted and transmits only the uncoated fraction',
   assert.equal(released.length, 2);
 });
 
+
+test('paintable bristles keep the live ink map separate from transmitted light', async t => {
+  const {scene,material,released} = gear(t,{
+    views: {light:0},clampLight:true,
+    film: {...edge, paintable:true},
+    transmission: {tint:[1,1,1], rate:.51, scatter:.75, edge:0}
+  });
+  await applyShowcase(scene,data);
+  const shader = {fragmentShader:ShaderLib.physical.fragmentShader, uniforms:{}};
+  material.onBeforeCompile(shader);
+  assert.match(material.customProgramCacheKey(), /-transmission-film-brush$/);
+  assert.match(shader.fragmentShader, /#include <map_fragment>/);
+  assert.doesNotMatch(shader.fragmentShader, /gearBase/);
+  assert.match(shader.fragmentShader, /gearSample.a \*= 1.0 - filmWeight;/);
+  assert.equal(shader.uniforms.gearLight.value.wrapS, ClampToEdgeWrapping);
+  material.dispose();
+  assert.equal(released.length, 1);
+});
+

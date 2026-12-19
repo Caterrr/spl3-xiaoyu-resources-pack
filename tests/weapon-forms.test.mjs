@@ -53,3 +53,23 @@ test('Static deformation updates bounds, keeps the original intact and rejects m
  const id=Object.keys(index).find(id=>index[id][1]!=='open');
  assert.equal(await shapeWeapon(src,{id,glbSha256:'changed'},index[id][2]),src);
 });
+
+test('Updated weapon downloads stay linked to ink, forms and the legacy listing',()=>{
+ const catalog=name=>JSON.parse(read('catalog/spl3/'+name+'.json')).items;
+ const profiles=JSON.parse(read('weapon-ink/materials.json'));
+ for(const item of catalog('weapons')){
+  if(!item.glbManifest || !item.blendManifest)continue;
+  if(index[item.id])assert.ok(item.glbSha256.startsWith(index[item.id][0]));
+  const profile=item.inkProfile===undefined ? profiles[item.id] : item.inkProfile;
+  if(item.id==='02-Wmn_Brush_Heavy_Cstm02-85534c9b'){
+   assert.ok(profile?.paint?.length && profile.graph);
+   assert.equal(item.surfaceProfile,'spl3-showcase');
+   assert.deepEqual(formOptions(item.id),['vertical','press','side']);
+   assert.deepEqual(catalog('new').find(old=>old.id===item.id),{...item,section:'new'});
+  }
+  if(profile){
+   assert.equal(profile.glb,item.glbSha256,item.id);
+   assert.equal(profile.blend,item.blendSha256,item.id);
+  }
+ }
+});

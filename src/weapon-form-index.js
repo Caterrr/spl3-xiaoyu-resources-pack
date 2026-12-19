@@ -64,7 +64,7 @@ export default {
   "01-paired-Wmn_Maneuver_Long":["64a000d296cad3c5","long","short"],
   "01-paired-Wmn_Maneuver_Long_Cstm01":["86b81abc0e9c16d8","long","short"],
   "02-Wmn_Blaster_Middle_Cstm02-a24c8dbd":["c98b9ecd906d3141","base","fire"],
-  "02-Wmn_Brush_Heavy_Cstm02-85534c9b":["5c7dcf2a5eeda319","vertical","press","side"],
+  "02-Wmn_Brush_Heavy_Cstm02-85534c9b":["cd4cd9429760d681","vertical","press","side"],
   "02-Wmn_Brush_Normal_Cstm02-d13c1c7d":["0ac21e8d82c2418b","vertical","press","side"],
   "02-Wmn_Roller_Compact_Cstm02-a88f0f95":["8384a04d7c37f5d9","wide","fold"],
   "02-Wmn_Roller_Heavy_Cstm02-6c5d2c3e":["5dba6648b1531cc3","wide","fold"],

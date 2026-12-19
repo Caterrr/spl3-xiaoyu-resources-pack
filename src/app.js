@@ -147,7 +147,7 @@ function prepareWeapon(item){
   tools.append(group);
  }
  const label=document.createElement('label'),range=document.createElement('input'),reset=document.createElement('button');
- label.textContent=weaponLabel('brightness');range.type='range';range.min='0.35';range.max='3';range.step='0.05';range.value=normal;
+ label.textContent=weaponLabel('brightness');range.type='range';range.min='0.35';range.max='3';range.step='0.01';range.value=normal;
  reset.type='button';reset.textContent='↺';reset.title=weaponLabel('reset');reset.setAttribute('aria-label',reset.title);reset.disabled=true;
  range.oninput=()=>{
   exposure=Number(range.value);

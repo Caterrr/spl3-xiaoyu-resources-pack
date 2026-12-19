@@ -29,7 +29,8 @@ function catalog(game) {
     catalogs.set(game, fetch(url, {cache:'no-cache'}).then(async response => {
       if (!response.ok) throw Error('武器目录加载失败');
       const {items} = await response.json();
-      return (game === 'spl2' ? items.map(siteModelUrls) : items).map(item => {
+      return items.map(entry => {
+        const item = game === 'spl2' || entry.glb?.startsWith('./verified-downloads/') ? siteModelUrls(entry) : entry;
         const family = weaponType(item);
         return {...item, label:displayNames[game+'/'+item.name] || item.name, blend:new URL(item.blend,assetBase).href, glb:new URL(item.glb,assetBase).href,
           poster:item.poster && new URL(item.poster,assetBase).href,
@@ -116,11 +117,17 @@ export function createWeaponMount() {
     const blob = await shapeWeapon(source,item,form);
     const surfaces = await loadWeaponSurfaces(asset, blob, request.signal);
     if (request.signal.aborted) return;
-    const gltf = await new GLTFLoader().parseAsync(await blob.arrayBuffer(), '');
+    const data = await blob.arrayBuffer();
+    const gltf = await new GLTFLoader().parseAsync(data, '');
     const {scene} = gltf;
     if (request.signal.aborted) { dispose(scene); return; }
     try {
       weaponFill(scene,choice.light);
+      if (asset.surfaceProfile === 'spl3-showcase') {
+        const {applyShowcase} = await import('./showcase.mjs');
+        await applyShowcase(scene, data, request.signal);
+        if (request.signal.aborted) { dispose(scene); return; }
+      }
       const hands = item.family === 'Maneuver' ? ['R','L'] : [hand];
       const sockets = hands.map(hand => model.rig.getObjectByName('Weapon_' + hand));
       if (sockets.some(socket => !socket)) throw Error('角色武器挂点缺失');
@@ -140,6 +147,7 @@ export function createWeaponMount() {
       currentHand = hand;
       bindings = tints;
       model.tints.push(...tints);
+      controller = undefined;
     } catch (error) {
       dispose(scene);
       throw error;
