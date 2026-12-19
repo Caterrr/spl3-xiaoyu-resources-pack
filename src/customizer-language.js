@@ -863,6 +863,21 @@ Big Run 预告|Big Run Teaser
 常规版|Standard
 Octa 版|Octa
 海事展柜组|Maritime display cases
+电脑整套|Complete set
+复古电脑套装|Retro computer set
+连接线组|Cables
+键盘与鼠标|Keyboard & mouse
+广场信号灯|Square traffic lights
+带按钮|With button
+无按钮|Without button
+行人信号灯|Pedestrian signal
+广场电线杆|Square utility pole
+贴纸款|With stickers
+素面款|Plain
+广场路牌|Square street signs
+指路牌|Direction sign
+警示牌与电线杆|Warning sign & pole
+独立警示牌|Standalone warning sign
 日间|Daytime
 样式 1|Style 1
 样式 2|Style 2
