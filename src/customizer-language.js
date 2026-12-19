@@ -896,6 +896,9 @@ Octa 版|Octa
 背带 S|Harness S
 背带 M|Harness M
 背带 L|Harness L
+深海睡袋 · 背带 S|Bedroll · Harness S
+深海睡袋 · 背带 M|Bedroll · Harness M
+深海睡袋 · 背带 L|Bedroll · Harness L
 日间|Daytime
 样式 1|Style 1
 样式 2|Style 2
