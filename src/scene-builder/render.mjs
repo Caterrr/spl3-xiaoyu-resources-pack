@@ -167,6 +167,10 @@ export function makeStage(surface,onCamera,onSelect,onTransform,onJoint,onSample
     if(item?.nativeBombMotions)(await import('../bomb-motion.mjs')).restPose(T,asset);
     actual=asset.scene;
     if(a.section==='weapons')weaponFill(actual,selection(a.weapon).light);
+    if(item?.studioReflection){
+     const {studioReflection}=await import('../studio-reflection.mjs');
+     await studioReflection(actual,item.studioReflection,signal).catch(()=>{});
+    }
     if(item?.surfaceProfile==='spl3-showcase'){
      const {applyShowcase}=await import('../showcase.mjs');
      await applyShowcase(actual,data,signal);

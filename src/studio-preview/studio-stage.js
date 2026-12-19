@@ -218,6 +218,10 @@ export class StudioStage {
         if(actor.item?.nativeBombMotions)(await import('../bomb-motion.mjs')).restPose(THREE,asset);
         object=asset.scene;
         weaponFill(object,selection(actor.weapon).light);
+        if(actor.item.studioReflection){
+         const {studioReflection}=await import('../studio-reflection.mjs');
+         await studioReflection(object,actor.item.studioReflection,slot.controller.signal).catch(()=>{});
+        }
         if(actor.item.surfaceProfile==='spl3-showcase'){
          const {applyShowcase}=await import('../showcase.mjs');
          await applyShowcase(object,data,slot.controller.signal);
