@@ -917,6 +917,10 @@ Octa 版|Octa
 三件套|Set of three
 紫柄|Purple handle
 黄柄|Yellow handle
+钓鱼玩具|Fishing game
+弹弓玩具|Toy slingshots
+双人组合|Two-player set
+拉伸组合|Drawn and relaxed
 日间|Daytime
 样式 1|Style 1
 样式 2|Style 2
