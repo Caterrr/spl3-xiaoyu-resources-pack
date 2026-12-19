@@ -7,15 +7,8 @@ import {readEmbeddedTexture, sceneEyeMaterials, viewerEyeMaterials} from './npc-
 // that use the camera in the original materials, preserving ordinary UV maps.
 function project(shader, surface, textures) {
   const uniforms = shader.uniforms;
-  if (surface.kind === 'jelly') {
-    uniforms.jellyBase = {value: textures.base};
+  if (surface.kind === 'jelly' || surface.kind === 'jelly-light') {
     uniforms.jellyCoat = {value: textures.coat};
-    uniforms.jellyTint = {value: new Vector3(...surface.tint)};
-    uniforms.jellySurface = {value: new Vector3(surface.power, surface.strength, surface.opacity)};
-    if (textures.glow) {
-      uniforms.jellyGlow = {value: textures.glow};
-      uniforms.jellyEmission = {value: new Vector3(...surface.emit)};
-    }
     const varying = 'varying vec2 jellyUV, jellyProjection;\n';
     shader.vertexShader = varying + shader.vertexShader.replace('#include <project_vertex>', [
       '#include <project_vertex>',
@@ -26,6 +19,25 @@ function project(shader, surface, textures) {
       'vec3 jellyNormal = normalize(transformedNormal);',
       'jellyProjection = vec2(0.5) + vec2(0.5, -0.5) * vec2(dot(jellyNormal, right), dot(jellyNormal, cross(sight, right)));'
     ].join('\n'));
+    if (surface.kind === 'jelly-light') {
+      uniforms.jellyDots = {value: textures.dots};
+      uniforms.jellyShift = {value: surface.shift};
+      uniforms.jellyStrength = {value: surface.brightness};
+      shader.fragmentShader = varying +
+        'uniform sampler2D jellyCoat, jellyDots; uniform float jellyShift, jellyStrength;\n' +
+        shader.fragmentShader.replace('#include <emissivemap_fragment>', [
+          'vec3 jellyLight = texture2D(jellyCoat, jellyProjection + vec2(jellyShift, 0.0)).rgb;',
+          'totalEmissiveRadiance = jellyStrength * jellyLight * texture2D(jellyDots, jellyUV).rgb;'
+        ].join('\n'));
+      return;
+    }
+    uniforms.jellyBase = {value: textures.base};
+    uniforms.jellyTint = {value: new Vector3(...surface.tint)};
+    uniforms.jellySurface = {value: new Vector3(surface.power, surface.strength, surface.opacity)};
+    if (textures.glow) {
+      uniforms.jellyGlow = {value: textures.glow};
+      uniforms.jellyEmission = {value: new Vector3(...surface.emit)};
+    }
     // Recompute the film after normal mapping. Approximate the color buffer
     // filter with its luminance so a transparent canvas still composites.
     shader.fragmentShader = varying +
@@ -113,11 +125,12 @@ export async function applyShowcase(target, data, signal) {
     };
     try {
       for (const [name, index] of Object.entries(surface.views || {})) {
-        const color = name === 'print' || surface.kind === 'jelly';
+        const jelly = surface.kind === 'jelly' || surface.kind === 'jelly-light';
+        const color = jelly ? name !== 'dots' : name === 'print';
         const texture = await readEmbeddedTexture(data, 28 + size, bufferViews, index, color ? SRGBColorSpace : NoColorSpace);
         textures[name] = texture;
         if (signal?.aborted) { release(); return; }
-        if (surface.kind === 'jelly' ? !surface.wrap : !color) texture.wrapS = texture.wrapT = ClampToEdgeWrapping;
+        if (jelly ? !surface.wrap : !color) texture.wrapS = texture.wrapT = ClampToEdgeWrapping;
         texture.minFilter = LinearMipmapNearestFilter;
       }
       if (surface.kind === 'case') {
