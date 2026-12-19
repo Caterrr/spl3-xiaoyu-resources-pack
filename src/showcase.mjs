@@ -5,8 +5,22 @@ import {readEmbeddedTexture, sceneEyeMaterials, viewerEyeMaterials} from './npc-
 
 // The standard GLB keeps a fixed view of the material. Re-project just the masks
 // that use the camera in the original materials, preserving ordinary UV maps.
-function project(shader, surface, textures) {
+function project(shader, surface, textures, mask) {
   const uniforms = shader.uniforms;
+  if (surface.kind === 'edge') {
+    uniforms.edgeTint = {value: new Vector3(...surface.color).multiplyScalar(surface.strength)};
+    uniforms.edgePower = {value: surface.power};
+    if (mask) uniforms.edgeMask = {value: mask};
+    shader.fragmentShader = 'uniform vec3 edgeTint; uniform float edgePower;\n' +
+      (mask ? 'uniform sampler2D edgeMask;\n' : '') +
+      shader.fragmentShader.replace('#include <lights_fragment_end>', [
+        '#include <lights_fragment_end>',
+        'float edgeWeight = pow(saturate(1.0 - dot(normal, geometryViewDir)), edgePower);',
+        mask ? 'edgeWeight *= texture2D(edgeMask, vMapUv).r;' : '',
+        'totalEmissiveRadiance += edgeTint * edgeWeight * (irradiance + iblIrradiance) * RECIPROCAL_PI;'
+      ].join('\n'));
+    return;
+  }
   if (surface.kind === 'jelly' || surface.kind === 'jelly-light') {
     uniforms.jellyCoat = {value: textures.coat};
     const varying = 'varying vec2 jellyUV, jellyProjection;\n';
@@ -111,6 +125,10 @@ export async function applyShowcase(target, data, signal) {
     const textures = {};
     const original = material.onBeforeCompile;
     const depthWrite = material.depthWrite;
+    // GLB viewers use the sheen fallback. Reuse its mask and avoid adding both effects.
+    const edge = surface.kind === 'edge';
+    const sheen = material.sheen;
+    const mask = edge && material.sheenColorMap;
     const order = new Map();
     const cacheKey = material.customProgramCacheKey;
     const release = () => {
@@ -119,6 +137,7 @@ export async function applyShowcase(target, data, signal) {
       signal?.removeEventListener('abort', release);
       material.onBeforeCompile = original;
       material.depthWrite = depthWrite;
+      if (edge) material.sheen = sheen;
       for (const [mesh, value] of order) mesh.renderOrder = value;
       material.needsUpdate = true;
       material.customProgramCacheKey = cacheKey;
@@ -142,10 +161,11 @@ export async function applyShowcase(target, data, signal) {
         });
         material.depthWrite = order.size > 0;
       }
-      const key = cacheKey.call(material) + '|showcase-' + surface.kind + (textures.glow ? '-glow' : '');
+      if (edge) material.sheen = 0;
+      const key = cacheKey.call(material) + '|showcase-' + surface.kind + (textures.glow ? '-glow' : mask ? '-mask' : '');
       material.onBeforeCompile = function(shader, renderer) {
         original.call(this, shader, renderer);
-        project(shader, surface, textures);
+        project(shader, surface, textures, mask);
       };
       material.customProgramCacheKey = () => key;
       material.addEventListener('dispose', release);
