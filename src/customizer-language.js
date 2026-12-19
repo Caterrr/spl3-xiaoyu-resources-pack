@@ -862,6 +862,7 @@ Big Run 预告|Big Run Teaser
 大型关卡平台|Large stage platform
 常规版|Standard
 Octa 版|Octa
+海事展柜组|Maritime display cases
 日间|Daytime
 样式 1|Style 1
 样式 2|Style 2
