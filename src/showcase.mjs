@@ -3,10 +3,46 @@ import {
 } from './vendor/three/build/three.module.min.js';
 import {readEmbeddedTexture, sceneEyeMaterials, viewerEyeMaterials} from './npc-eyes.mjs';
 
-// The standard GLB keeps a fixed view of the print. Re-project just the masks
+// The standard GLB keeps a fixed view of the material. Re-project just the masks
 // that use the camera in the original materials, preserving ordinary UV maps.
 function project(shader, surface, textures) {
   const uniforms = shader.uniforms;
+  if (surface.kind === 'jelly') {
+    uniforms.jellyBase = {value: textures.base};
+    uniforms.jellyCoat = {value: textures.coat};
+    uniforms.jellyTint = {value: new Vector3(...surface.tint)};
+    uniforms.jellySurface = {value: new Vector3(surface.power, surface.strength, surface.opacity)};
+    if (textures.glow) {
+      uniforms.jellyGlow = {value: textures.glow};
+      uniforms.jellyEmission = {value: new Vector3(...surface.emit)};
+    }
+    const varying = 'varying vec2 jellyUV, jellyProjection;\n';
+    shader.vertexShader = varying + shader.vertexShader.replace('#include <project_vertex>', [
+      '#include <project_vertex>',
+      'jellyUV = uv;',
+      'vec3 sight = normalize(-mvPosition.xyz);',
+      'vec3 right = cross(vec3(0.0, 1.0, 0.0), sight);',
+      'right = dot(right, right) < 1e-8 ? vec3(1.0, 0.0, 0.0) : normalize(right);',
+      'vec3 jellyNormal = normalize(transformedNormal);',
+      'jellyProjection = vec2(0.5) + vec2(0.5, -0.5) * vec2(dot(jellyNormal, right), dot(jellyNormal, cross(sight, right)));'
+    ].join('\n'));
+    // Recompute the film after normal mapping. Approximate the color buffer
+    // filter with its luminance so a transparent canvas still composites.
+    shader.fragmentShader = varying +
+      'uniform sampler2D jellyBase, jellyCoat; uniform vec3 jellyTint, jellySurface;\n' +
+      (textures.glow ? 'uniform sampler2D jellyGlow; uniform vec3 jellyEmission;\n' : '') +
+      shader.fragmentShader.replace('#include <emissivemap_fragment>', [
+        'vec3 jellyColor = texture2D(jellyBase, jellyUV).rgb;',
+        'vec3 jellyLayer = texture2D(jellyCoat, jellyProjection).rgb;',
+        'float facing = clamp(dot(normalize(normal), normalize(vViewPosition)), 0.001, 1.0);',
+        'float film = clamp(pow(facing, jellySurface.x) * jellySurface.y, 0.0, 1.0);',
+        'float filterLight = dot(sqrt(jellyColor), vec3(0.298912, 0.586611, 0.114477));',
+        'diffuseColor.a = 1.0 - (1.0 - jellySurface.z) * filterLight;',
+        'diffuseColor.rgb = mix(jellyColor, jellyLayer * jellyTint, film) * jellySurface.z / max(1e-5, diffuseColor.a);',
+        textures.glow ? 'totalEmissiveRadiance = (jellyLayer + texture2D(jellyGlow, jellyUV).rgb) * jellyEmission;' : ''
+      ].join('\n'));
+    return;
+  }
   if (surface.kind === 'film') {
     uniforms.filmBase = {value: new Vector3(...surface.base)};
     uniforms.filmUnder = {value: new Vector3(...surface.under)};
@@ -77,11 +113,11 @@ export async function applyShowcase(target, data, signal) {
     };
     try {
       for (const [name, index] of Object.entries(surface.views || {})) {
-        const print = name === 'print';
-        const texture = await readEmbeddedTexture(data, 28 + size, bufferViews, index, print ? SRGBColorSpace : NoColorSpace);
+        const color = name === 'print' || surface.kind === 'jelly';
+        const texture = await readEmbeddedTexture(data, 28 + size, bufferViews, index, color ? SRGBColorSpace : NoColorSpace);
         textures[name] = texture;
         if (signal?.aborted) { release(); return; }
-        if (!print) texture.wrapS = texture.wrapT = ClampToEdgeWrapping;
+        if (surface.kind === 'jelly' ? !surface.wrap : !color) texture.wrapS = texture.wrapT = ClampToEdgeWrapping;
         texture.minFilter = LinearMipmapNearestFilter;
       }
       if (surface.kind === 'case') {
@@ -93,7 +129,7 @@ export async function applyShowcase(target, data, signal) {
         });
         material.depthWrite = order.size > 0;
       }
-      const key = cacheKey.call(material) + '|showcase-' + surface.kind;
+      const key = cacheKey.call(material) + '|showcase-' + surface.kind + (textures.glow ? '-glow' : '');
       material.onBeforeCompile = function(shader, renderer) {
         original.call(this, shader, renderer);
         project(shader, surface, textures);
