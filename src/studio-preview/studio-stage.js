@@ -1,3 +1,4 @@
+import {studioShadows} from '../studio-shadows.mjs';
 import {weaponModel,weaponFill,selection} from '../weapon-forms.js';
 import {createWeaponMount} from '../pose-weapons.js';
 import * as THREE from '../vendor/three/build/three.module.min.js';
@@ -248,7 +249,7 @@ export class StudioStage {
       const group=new THREE.Group();
       group.userData.studioId=actor.id;
       group.add(normalized);
-      group.traverse(mesh=>{if(mesh.isMesh){mesh.castShadow=!actor.ground; mesh.receiveShadow=!!actor.ground;}});
+      group.traverse(mesh=>studioShadows(mesh,!actor.ground,!!actor.ground));
       slot.group=group;
       this.world.add(group);
       this.transform(actor);

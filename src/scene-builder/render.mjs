@@ -1,3 +1,4 @@
+import {studioShadows} from '../studio-shadows.mjs';
 import {weaponModel,weaponFill,selection} from '../weapon-forms.js';
 import {readHeadgearAdjustment,hideHairIndex,hideEarsIndex} from '../customizer-headgear-adjustment.js';
 import {inkChanged} from '../hair-gradient-control.js';
@@ -190,7 +191,7 @@ export function makeStage(surface,onCamera,onSelect,onTransform,onJoint,onSample
    if(now!==e.gen||!desired.has(a.id)){held?.clear();dispose(actual);return;}
    for(const child of [...current.values()])if(child.attachedFrom&&e.wrapper.getObjectById(child.attachedFrom.id))root.add(child.wrapper),child.attachedFrom=null;
    e.held?.clear();e.puppet?.gaze?.blink?.dispose();for(const old of [...e.wrapper.children]){old.removeFromParent();dispose(old);}
-   actual.traverse(obj=>{if(obj.isMesh){obj.castShadow=true;obj.receiveShadow=true;}});
+   actual.traverse(obj=>studioShadows(obj,true,true));
    e.wrapper.add(actual);Object.assign(e,{made,puppet,held,item,shaped,profile,pose,ready:true,error:null});
    if(puppet)updateJoints(e,e.spec);
   }catch(err){if(now===e.gen&&err.name!=='AbortError')e.error=err.message||'模型加载失败';}
