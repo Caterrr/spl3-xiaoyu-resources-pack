@@ -221,7 +221,7 @@ export class StudioStage {
         weaponFill(object,selection(actor.weapon).light);
         if(actor.item.studioReflection){
          const {studioReflection}=await import('../studio-reflection.mjs');
-         await studioReflection(object,actor.item.studioReflection,slot.controller.signal).catch(()=>{});
+         await studioReflection(object,actor.item.studioReflection,slot.controller.signal,actor.item.previewCamera?.environment).catch(()=>{});
         }
         if(actor.item.surfaceProfile==='spl3-showcase'){
          const {applyShowcase}=await import('../showcase.mjs');
@@ -231,7 +231,7 @@ export class StudioStage {
           const {applyNpcEyes,sceneEyeMaterials}=await import('../npc-eyes.mjs');
           await applyNpcEyes(sceneEyeMaterials(object),data,slot.controller.signal);
         }
-        if(actor.item.rasterProfile==='spl2-additive-lens'){
+        if(actor.item.rasterProfile==='spl2-additive-lens'||actor.item.rasterProfile==='spl2-depth'){
           const {applyLayoutBlend}=await import('../layout-materials.mjs');
           object.traverse(node=>{if(node.isMesh)for(const material of [].concat(node.material))applyLayoutBlend(material);});
         }

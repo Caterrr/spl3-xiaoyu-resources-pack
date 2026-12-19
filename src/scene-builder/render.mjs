@@ -1,3 +1,4 @@
+import {disposeModel as dispose} from '../model-disposal.mjs';
 import {studioShadows} from '../studio-shadows.mjs';
 import {weaponModel,weaponFill,selection} from '../weapon-forms.js';
 import {readHeadgearAdjustment,hideHairIndex,hideEarsIndex} from '../customizer-headgear-adjustment.js';
@@ -31,9 +32,6 @@ async function catalog(game,section){
 }
 export async function listModels(game,section){return (await catalog(game,section)).choices;}
 export async function findItem(a){const item=(await catalog(a.game,a.section)).byId.get(a.itemId);if(!item)throw Error('资源库里找不到这个模型');return item;}
-function dispose(root){
- root.traverse(o=>{o.geometry?.dispose();o.skeleton?.dispose();for(const m of o.material?(Array.isArray(o.material)?o.material:[o.material]):[]){for(const v of Object.values(m)){if(v?.isTexture)v.dispose();}m.dispose();}});
-}
 function fitOnGround(root,size,center=true){
  root.updateMatrixWorld(true);const b=new T.Box3().setFromObject(root),v=b.getSize(new T.Vector3());
  if(!Number.isFinite(v.x+v.y+v.z)||Math.max(v.x,v.y,v.z)===0)throw Error('模型没有可显示的几何');
@@ -170,7 +168,7 @@ export function makeStage(surface,onCamera,onSelect,onTransform,onJoint,onSample
     if(a.section==='weapons')weaponFill(actual,selection(a.weapon).light);
     if(item?.studioReflection){
      const {studioReflection}=await import('../studio-reflection.mjs');
-     await studioReflection(actual,item.studioReflection,signal).catch(()=>{});
+     await studioReflection(actual,item.studioReflection,signal,item.previewCamera?.environment).catch(()=>{});
     }
     if(item?.surfaceProfile==='spl3-showcase'){
      const {applyShowcase}=await import('../showcase.mjs');
@@ -180,7 +178,7 @@ export function makeStage(surface,onCamera,onSelect,onTransform,onJoint,onSample
      const {applyNpcEyes,sceneEyeMaterials}=await import('../npc-eyes.mjs');
      await applyNpcEyes(sceneEyeMaterials(actual),data,signal);
     }
-    if(item?.rasterProfile==='spl2-additive-lens'){
+    if(item?.rasterProfile==='spl2-additive-lens'||item?.rasterProfile==='spl2-depth'){
      const {applyLayoutBlend}=await import('../layout-materials.mjs');
      actual.traverse(node=>{
       if(node.isMesh)for(const material of [].concat(node.material))applyLayoutBlend(material);

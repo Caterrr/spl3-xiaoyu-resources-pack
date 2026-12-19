@@ -2,7 +2,7 @@ import {EquirectangularReflectionMapping} from 'three';
 import {HDRLoader} from './vendor/three/examples/jsm/loaders/HDRLoader.js';
 
 // Match the library's environment on dark metal without relighting the rest of the scene.
-export async function studioReflection(root, intensity, signal) {
+export async function studioReflection(root, intensity, signal, environment) {
   const materials = new Set();
   root.traverse(node => {
     if (!node.isMesh) return;
@@ -11,7 +11,7 @@ export async function studioReflection(root, intensity, signal) {
     }
   });
   if (!materials.size || signal.aborted) return;
-  const url = new URL('./assets/studio-neutral.hdr', import.meta.url);
+  const url = new URL(environment === 'diffuse' ? './assets/sky-diffuse.hdr' : './assets/studio-neutral.hdr', import.meta.url);
   const map = await new HDRLoader().loadAsync(url.href);
   if (signal.aborted) { map.dispose(); return; }
   map.mapping = EquirectangularReflectionMapping;

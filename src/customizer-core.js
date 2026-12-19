@@ -1,3 +1,4 @@
+import {disposeModel} from './model-disposal.mjs';
 import {hairVisibility,hideEarsIndex,hideHairIndex,readHeadgearAdjustment,saveHeadgearAdjustment} from './customizer-headgear-adjustment.js';
 import {DEFAULT_HAIR_GRADIENT, hairGradientMaps, hairGradientWeights, normalizeHairGradient} from './hair-gradient.js';
 import * as THREE from './vendor/three/build/three.module.min.js';
@@ -195,14 +196,7 @@ export function joinAsset(character,asset,rig) {
   character.updateMatrixWorld(true);
 }
 
-export function dispose(root){
-  if(!root)return;
-  const geometries=new Set(),materials=new Set(),textures=new Set(),skeletons=new Set();
-  root.traverse(o=>{if(o.geometry)geometries.add(o.geometry);if(o.skeleton)skeletons.add(o.skeleton);for(const m of o.material?(Array.isArray(o.material)?o.material:[o.material]):[])materials.add(m);});
-  for(const m of materials){for(const v of Object.values(m))if(v?.isTexture)textures.add(v);m.dispose();}
-  for(const t of textures){t.dispose();if(typeof t.image?.close==='function')t.image.close();}
-  for(const g of geometries)g.dispose();for(const s of skeletons)s.dispose();
-}
+export function dispose(root){disposeModel(root,true);}
 
 export function canvasImage(image,w=image.width,h=image.height){const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(image,0,0,w,h);return {canvas,ctx,pixels:ctx.getImageData(0,0,w,h)};}
 export async function image(url){const im=new Image();im.src=url;await im.decode();return im;}
