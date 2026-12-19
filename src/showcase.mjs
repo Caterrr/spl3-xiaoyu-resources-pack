@@ -219,11 +219,15 @@ function project(shader, surface, textures, mask) {
   if (surface.kind === 'edge') {
     uniforms.edgeTint = {value: new Vector3(...surface.color).multiplyScalar(surface.strength)};
     uniforms.edgePower = {value: surface.power};
+    if (surface.reflector) uniforms.shellReflector = {value: new Vector3(...surface.reflector)};
     if (mask) uniforms.edgeMask = {value: mask};
     shader.fragmentShader = 'uniform vec3 edgeTint; uniform float edgePower;\n' +
+      (surface.reflector ? 'uniform vec3 shellReflector;\n' : '') +
       (mask ? 'uniform sampler2D edgeMask;\n' : '') +
       shader.fragmentShader.replace('#include <lights_fragment_end>', [
         '#include <lights_fragment_end>',
+        // Restore the view-dependent reflection in place of the GLB's fixed average.
+        surface.reflector ? 'totalEmissiveRadiance = diffuseColor.rgb * shellReflector.z * pow(saturate(0.5 + 0.5 * sin(normal.z * shellReflector.x)), shellReflector.y);' : '',
         'float edgeWeight = pow(saturate(1.0 - dot(normal, geometryViewDir)), edgePower);',
         mask ? 'edgeWeight *= texture2D(edgeMask, vMapUv).r;' : '',
         'totalEmissiveRadiance += edgeTint * edgeWeight * (irradiance + iblIrradiance) * RECIPROCAL_PI;'
@@ -299,7 +303,8 @@ function project(shader, surface, textures, mask) {
       shader.fragmentShader.replace('#include <normal_fragment_maps>', [
         '#include <normal_fragment_maps>',
         'float facingFilm = clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);',
-        'diffuseColor.rgb = mix(filmBase, filmUnder, clamp(filmStrength * pow(facingFilm, filmPower), 0.0, 1.0));'
+        surface.textured ? 'vec3 filmColor = diffuseColor.rgb * filmBase;' : 'vec3 filmColor = filmBase;',
+        'diffuseColor.rgb = mix(filmColor, filmUnder, clamp(filmStrength * pow(facingFilm, filmPower), 0.0, 1.0));'
       ].join('\n'));
     return;
   }
@@ -410,6 +415,7 @@ export async function applyShowcase(target, data, signal) {
         surface.transmission ? 'backlight' : textures.glow ? 'glow' : mask ? 'mask' : '';
       const key = cacheKey.call(material) + '|showcase-' + surface.kind + (variant ? '-' + variant : '') +
         (textures.direct ? '-direct' : '') + (surface.film?.multiply ? '-multiply' : '') + (textures.back ? '-back' : '') +
+        (surface.reflector ? '-reflector' : '') + (surface.textured ? '-textured' : '') +
         (textures.viewRamp ? '-ramp' : '') + (textures.rampMask ? '-masked' : '') + (surface.edge?.backTint ? '-tinted' : '');
       material.onBeforeCompile = function(shader, renderer) {
         original.call(this, shader, renderer);

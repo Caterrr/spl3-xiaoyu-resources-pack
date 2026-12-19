@@ -5,7 +5,7 @@ import {mountHairGradient,bindColorInput} from '../hair-gradient-control.js';
 import {mountHeadgearControls} from '../customizer-headgear-controls.js';
 import {interfaceText} from '../customizer-language.js';
 import {createGearBrandFilter} from '../gear-brand-filter.js';
-import {makeCatalogSearch,matchesCatalog} from '../catalog-search.js';
+import {makeCatalogSearch,catalogResult} from '../catalog-search.js';
 import {showList,watchEnd} from '../list-pages.js';
 import {projectText as pt} from './project-text.mjs';
 import {assets,checkGLB,checkPhoto,commitProject,configuration,localProject,openProjectFile,packageProject} from './project-files.mjs';
@@ -427,8 +427,7 @@ function library(){
   stateText.textContent='正在读取目录…';watchEnd(grid);grid.replaceChildren();
   try{
    const list=await listModels(game,section);if(version!==openLibVersion||!dlg.open||!grid.isConnected)return;
-   const matches=(it,form)=>matchesCatalog(query,it.name,it.id,it.source,it.englishName,form?.label,form?.item.name,form?.item.id,form?.item.source);
-   const rows=groupModels(list).filter(it=>!query||matches(it)||it.mapVariants?.some(v=>matches(it,v)));
+   const rows=groupModels(list).map(it=>catalogResult(query,it)).filter(Boolean);
    stateText.textContent='共 '+rows.length+' 件模型';
    showList(grid,rows,30,group=>{
     const card=make('article','',{class:'sb-model-card'}),title=group.name||group.id;
@@ -442,8 +441,7 @@ function library(){
      img.hidden=!current.poster;
      if(current.poster)img.src=resource(current.poster);
     }
-    const hit=query&&!matches(group)?forms.find(v=>matches(group,v)):null;
-    choose(hit?.item.id||group.mapDefaultVariantId||forms[0]?.item.id);
+    choose(group.mapDefaultVariantId||forms[0]?.item.id);
     if(forms.length>1){
      const select=make('select','',{'aria-label':title+' · '+t('modelForm')});
      select.replaceChildren(...forms.map(v=>option(v.label,v.item.id)));

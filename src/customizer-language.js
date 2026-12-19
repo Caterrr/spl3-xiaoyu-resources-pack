@@ -891,6 +891,11 @@ Octa 版|Octa
 敌人|Enemies
 深海地铁 · 持剑|Octo Expansion · Sword
 深海地铁 · 骑乘|Octo Expansion · Motorbike
+配件|Accessories
+深海地铁墨水罐|Octo Expansion Ink Tank
+背带 S|Harness S
+背带 M|Harness M
+背带 L|Harness L
 日间|Daytime
 样式 1|Style 1
 样式 2|Style 2

@@ -5,6 +5,26 @@ export function matchesCatalog(query, ...values) {
   const fields=values.flat(Infinity).filter(x=>typeof x==='string'||typeof x==='number').map(ascii);
   return words.every(word=>fields.some(field=>field.includes(word)||field.replace(/ /g,'').includes(word)));
 }
+// Keep one card per item, but show the form the visitor searched for.
+export function catalogResult(query, group, ...aliases) {
+  if (!query) return group;
+  const names = [group.name, group.id, group.source, group.englishName, aliases];
+  const common = matchesCatalog(query, names);
+  const forms = group.mapVariants;
+  if (!forms?.length) return common ? group : null;
+  const term = ascii(query);
+  let hit, best = 0;
+  for (const form of forms) {
+    const {item, label} = form;
+    if (!matchesCatalog(query, names, label, item.name, item.id, item.source)) continue;
+    if (term === ascii(item.id)) { hit = item; break; }
+    const text = ascii(label);
+    const score = text && (' ' + term + ' ').includes(' ' + text + ' ') ? text.length + 1 : common ? 0 : 1;
+    if (score > best) { best = score; hit = item; }
+  }
+  if (!hit) return common ? group : null;
+  return {...group, mapDefaultVariantId: hit.id, poster: hit.poster || group.poster};
+}
 export function makeCatalogSearch({label,value='',immediate=false,empty='找不到符合的项目',changed}){
  const wrapper=document.createElement('div');wrapper.className='catalog-search';
  wrapper.setAttribute('role','search');wrapper.setAttribute('aria-label',label);

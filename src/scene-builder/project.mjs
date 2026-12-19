@@ -1,7 +1,7 @@
 export const games={spl2:'喷2',spl3:'喷3',raiders:'涂击队',phantom:'秩序'};
-export const sections={characters:'角色',enemies:'敌人',props:'杂物',decor:'装饰',weapons:'武器',skills:'技能',scenes:'场景',maps:'地图'};
+export const sections={characters:'角色',enemies:'敌人',accessories:'配件',props:'杂物',decor:'装饰',weapons:'武器',skills:'技能',scenes:'场景',maps:'地图'};
 export function modelSections(game){
- return Object.entries(sections).filter(([key])=>game==='spl2' ? key!=='decor' : key!=='enemies');
+ return Object.entries(sections).filter(([key])=>game==='spl2' ? key!=='decor' : key!=='enemies'&&key!=='accessories');
 }
 // Ratios are ordered from tall to wide. Old device canvases keep their exact pixel dimensions.
 export const sizes={

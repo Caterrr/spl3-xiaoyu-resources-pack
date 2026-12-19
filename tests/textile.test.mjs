@@ -181,3 +181,29 @@ test('metal flakes keep the source normals separate from the GLB material', asyn
   assert.equal(material.onBeforeCompile, compile);
   assert.equal(released.length, 1);
 });
+
+test('the tank uses its reflection once and keeps the ink mask under the film', async () => {
+  const shell = new MeshPhysicalMaterial({sheen: .6});
+  shell.userData.spl3Surface = {kind: 'edge', color: [1, 1, 1], strength: .2, power: 3.8, reflector: [3.99, 1.1, .2]};
+  const ink = new MeshPhysicalMaterial();
+  ink.userData.spl3Surface = {kind: 'film', base: [1.2, 1.2, 1.2], under: [0, 0, 0], textured: true, strength: 1, power: 10};
+  const cover = new MeshPhysicalMaterial({transparent: true, opacity: .148, depthWrite: false});
+  cover.userData.spl2SourceRaster = {mode: 'custom', src: 'src_alpha', dst: 'one_minus_src_alpha', depthWrite: true};
+  const scene = new Mesh(undefined, shell);
+  scene.add(new Mesh(undefined, ink), new Mesh(undefined, cover));
+  await applyShowcase(scene, data);
+  const compile = material => {
+    const shader = {fragmentShader: ShaderLib.physical.fragmentShader, uniforms: {}};
+    material.onBeforeCompile(shader);
+    return shader;
+  };
+  assert.equal(shell.sheen, 0);
+  assert.match(shell.customProgramCacheKey(), /edge-reflector$/);
+  assert.deepEqual(compile(shell).uniforms.shellReflector.value.toArray(), [3.99, 1.1, .2]);
+  assert.match(ink.customProgramCacheKey(), /film-textured$/);
+  assert.ok(compile(ink).fragmentShader.includes('diffuseColor.rgb * filmBase'));
+  assert.equal(cover.depthWrite, true);
+  assert.equal(cover.opacity, .148);
+  for (const mat of [shell, ink, cover]) mat.dispose();
+  assert.equal(shell.sheen, .6);
+});

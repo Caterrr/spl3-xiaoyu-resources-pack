@@ -1,6 +1,6 @@
 import {formOptions,formAsset,shapeWeapon,weaponLabel} from './weapon-forms.js';
 import weaponDisplayNames from './weapon-display-names.js';
-import {makeCatalogSearch,matchesCatalog} from './catalog-search.js';
+import {makeCatalogSearch,catalogResult} from './catalog-search.js';
 import {frameWeaponPoster} from './weapon-poster.js';
 import {bindCatalogLabel,catalogEnglish,interfaceText} from './customizer-language.js';
 import {createCatalogFilter} from './catalog-filter.js';
@@ -437,7 +437,8 @@ async function renderSection(){
    if(version!==renderVersion)return;
    const filtered=filter?filter.filter(data.items,section):data.items;
    const query=search?.query()||'';
-   const visible=query?filtered.filter(x=>matchesCatalog(query,x.name,x.id,x.source,weaponDisplayNames[game.key+'/'+x.name],catalogEnglish(x,game.key),x.variants?.map?.(v=>[v.name,v.id,v.source,weaponDisplayNames[game.key+'/'+v.name]]))):filtered;
+   const visible=query?filtered.map(x=>catalogResult(query,x,weaponDisplayNames[game.key+'/'+x.name],catalogEnglish(x,game.key),
+    x.variants?.map?.(v=>weaponDisplayNames[game.key+'/'+v.name]))).filter(Boolean):filtered;
    search?.report(visible.length);drawItems(visible);
   };
   const filter=section==='weapons'?createCatalogFilter({

@@ -12,6 +12,10 @@ test('the library and saved projects use the same game-specific model sections',
   const keys=modelSections(game).map(([key])=>key);
   assert.equal(keys.includes('decor'),game!=='spl2');
   assert.equal(keys.includes('enemies'),game==='spl2');
+  assert.equal(keys.includes('accessories'),game==='spl2');
+  const tank={...prop,game,section:'accessories',itemId:'spl2-tnk-octlv0-m'};
+  const equipped=normalizeProject({...project(),actors:[tank]});
+  assert.deepEqual(equipped.actors.map(a=>a.itemId),game==='spl2'?[tank.itemId]:[]);
   const saved=normalizeProject({...project(),actors:[{...prop,game}]});
   assert.deepEqual(saved.actors.map(a=>a.itemId),game==='spl2'?[prop.itemId]:[]);
  }
