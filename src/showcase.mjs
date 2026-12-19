@@ -5,7 +5,87 @@ import {readEmbeddedTexture, sceneEyeMaterials, viewerEyeMaterials} from './npc-
 
 // The standard GLB keeps a fixed view of the material. Re-project just the masks
 // that use the camera in the original materials, preserving ordinary UV maps.
+// Original gear masks use RGB for grain or backlight tint and linear alpha for coverage.
+function textile(shader, surface, textures) {
+  const {edge, fabric, film, transmission} = surface;
+  const definitions = ['uniform sampler2D gearLight;'];
+  const before = [
+    'vec4 gearSample = texture2D(gearLight, vMapUv);',
+    'float gearFacing = saturate(dot(normal, isOrthographic ? vec3(0., 0., 1.) : normalize(vViewPosition)));'
+  ];
+  const indirect = [];
+  const after = [];
+  shader.uniforms.gearLight = {value: textures.light};
+  if (film || fabric) {
+    definitions.push('uniform sampler2D gearBase;');
+    shader.uniforms.gearBase = {value: textures.original};
+    // The stored base color contains the front-on view for ordinary GLB readers.
+    shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', 'diffuseColor *= texture2D(gearBase, vMapUv);');
+  }
+  if (fabric) {
+    const {tint, inverse, tone, noise, gain, bias, peak} = fabric;
+    definitions.push('uniform vec3 clothTint, clothPeak;', 'uniform vec4 clothParams;', 'uniform bool clothInverse;');
+    shader.uniforms.clothTint = {value: new Vector3(...tint)};
+    shader.uniforms.clothPeak = {value: new Vector3(...peak)};
+    shader.uniforms.clothInverse = {value: inverse};
+    shader.uniforms.clothParams = {value: new Float32Array([tone, gain, bias, noise])};
+    before.push(
+      'float clothView = clothInverse ? 1.0 - gearFacing : gearFacing;',
+      'float clothLight = pow(clothView, clothParams.x) * clothParams.y + clothParams.z;',
+      'clothLight += exp(-clothPeak.y * pow2(clothView - clothPeak.x)) * clothPeak.z;',
+      'clothLight += (gearSample.r - 0.5) * clothParams.w;',
+      'diffuseColor.rgb *= mix(vec3(1.0), clothTint, gearSample.a * (1.0 - saturate(clothLight)));'
+    );
+    // The folded cloth changes the reflection lookup, leaving the light direction intact.
+    indirect.push('vec3 savedView = geometryViewDir;',
+      'geometryViewDir += geometryNormal * gearSample.a * (saturate(clothLight) - gearFacing);');
+    after.push('geometryViewDir = savedView;');
+  }
+  if (film) {
+    definitions.push('uniform vec3 filmTint;', 'uniform vec2 filmParams;');
+    shader.uniforms.filmTint = {value: new Vector3(...film.tint)};
+    shader.uniforms.filmParams = {value: new Float32Array([film.rate, film.power])};
+    before.push('diffuseColor.rgb = mix(diffuseColor.rgb, filmTint, gearSample.a * saturate(filmParams.x * pow(gearFacing, filmParams.y)));');
+  }
+  if (edge) {
+    definitions.push('uniform vec3 gearEdge;', 'uniform float gearPower;');
+    shader.uniforms.gearEdge = {value: new Vector3(...edge.tint).multiplyScalar(edge.rate)};
+    shader.uniforms.gearPower = {value: edge.power};
+    after.push('totalEmissiveRadiance += gearSample.a * pow(1.0 - gearFacing, gearPower) * gearEdge * (irradiance + iblIrradiance) * RECIPROCAL_PI;');
+  }
+  if (transmission) {
+    const {tint, rate, scatter, edge: falloff} = transmission;
+    definitions.push('uniform vec3 backTint, backParams;');
+    shader.uniforms.backTint = {value: new Vector3(...tint)};
+    shader.uniforms.backParams = {value: new Vector3(rate, scatter, falloff)};
+    after.push(
+      'float backWeight = gearSample.a * backParams.x * (1.0 - metalnessFactor);',
+      'vec3 backLight = irradiance;',
+      '#ifdef USE_ENVMAP',
+      '  backLight += getIBLIrradiance(-normal);',
+      '#endif',
+      'if (backParams.z > 0.0) backLight *= pow(1.0 - gearFacing, backParams.z);',
+      '#if NUM_DIR_LIGHTS > 0',
+      '  for (int i = 0; i < NUM_DIR_LIGHTS; ++i) {',
+      '    vec3 L = directionalLights[i].direction;',
+      '    float back = saturate(dot(-normal, L));',
+      '    float lobe = exp2((saturate(dot(-L, geometryViewDir)) - 1.0) / backParams.y);',
+      '    float rim = backParams.z > 0.0 ? pow(1.0 - back * gearFacing, backParams.z) : 1.0;',
+      '    backLight += directionalLights[i].color * back * rim * (0.2 + lobe);',
+      '  }',
+      '#endif',
+      'reflectedLight.directDiffuse *= 1.0 - backWeight;',
+      'reflectedLight.indirectDiffuse = mix(reflectedLight.indirectDiffuse, gearSample.rgb * backTint * backLight * RECIPROCAL_PI, backWeight);'
+    );
+  }
+  shader.fragmentShader = definitions.join('\n') + '\n' + shader.fragmentShader
+    .replace('#include <lights_physical_fragment>', before.concat('#include <lights_physical_fragment>').join('\n'))
+    .replace('#include <lights_fragment_end>', [...indirect, '#include <lights_fragment_end>', ...after].join('\n'));
+}
+
+
 function project(shader, surface, textures, mask) {
+  if (surface.kind === 'textile') return textile(shader, surface, textures);
   const uniforms = shader.uniforms;
   if (surface.kind === 'edge') {
     uniforms.edgeTint = {value: new Vector3(...surface.color).multiplyScalar(surface.strength)};
@@ -126,12 +206,16 @@ export async function applyShowcase(target, data, signal) {
     const original = material.onBeforeCompile;
     const depthWrite = material.depthWrite;
     // GLB viewers use the sheen fallback. Reuse its mask and avoid adding both effects.
-    const edge = surface.kind === 'edge';
+    const gear = surface.kind === 'textile';
+    const edge = surface.kind === 'edge' || (gear && !!surface.edge);
     const sheen = material.sheen;
-    const mask = edge && material.sheenColorMap;
+    const mask = !gear && edge && material.sheenColorMap;
     const order = new Map();
     const cacheKey = material.customProgramCacheKey;
+    let released = false;
     const release = () => {
+      if (released) return;
+      released = true;
       for (const texture of Object.values(textures)) texture.dispose();
       material.removeEventListener('dispose', release);
       signal?.removeEventListener('abort', release);
@@ -142,13 +226,15 @@ export async function applyShowcase(target, data, signal) {
       material.needsUpdate = true;
       material.customProgramCacheKey = cacheKey;
     };
+    material.addEventListener('dispose', release);
+    signal?.addEventListener('abort', release, {once: true});
     try {
       for (const [name, index] of Object.entries(surface.views || {})) {
         const jelly = surface.kind === 'jelly' || surface.kind === 'jelly-light';
-        const color = jelly ? name !== 'dots' : name === 'print';
+        const color = gear || (jelly ? name !== 'dots' : name === 'print');
         const texture = await readEmbeddedTexture(data, 28 + size, bufferViews, index, color ? SRGBColorSpace : NoColorSpace);
+        if (released) { texture.dispose(); return; }
         textures[name] = texture;
-        if (signal?.aborted) { release(); return; }
         if (jelly ? !surface.wrap : !color) texture.wrapS = texture.wrapT = ClampToEdgeWrapping;
         texture.minFilter = LinearMipmapNearestFilter;
       }
@@ -162,14 +248,14 @@ export async function applyShowcase(target, data, signal) {
         material.depthWrite = order.size > 0;
       }
       if (edge) material.sheen = 0;
-      const key = cacheKey.call(material) + '|showcase-' + surface.kind + (textures.glow ? '-glow' : mask ? '-mask' : '');
+      const variant = gear ? ['transmission', 'edge', 'film', 'fabric'].filter(k => surface[k]).join('-') :
+        textures.glow ? 'glow' : mask ? 'mask' : '';
+      const key = cacheKey.call(material) + '|showcase-' + surface.kind + (variant ? '-' + variant : '');
       material.onBeforeCompile = function(shader, renderer) {
         original.call(this, shader, renderer);
         project(shader, surface, textures, mask);
       };
       material.customProgramCacheKey = () => key;
-      material.addEventListener('dispose', release);
-      signal?.addEventListener('abort', release, {once: true});
       material.needsUpdate = true;
     } catch (error) {
       release();

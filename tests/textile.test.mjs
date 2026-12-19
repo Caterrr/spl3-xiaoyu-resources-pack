@@ -1,0 +1,88 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {Mesh, MeshPhysicalMaterial, Texture, TextureLoader, ShaderLib, SRGBColorSpace} from '../src/vendor/three/build/three.module.min.js';
+import {applyShowcase} from '../src/showcase.mjs';
+
+const bytes = new TextEncoder().encode(JSON.stringify({bufferViews: [{buffer: 0, byteLength: 1}]}));
+const data = new ArrayBuffer(bytes.length + 29);
+new DataView(data).setUint32(12, bytes.length, true);
+new Uint8Array(data, 20, bytes.length).set(bytes);
+
+function gear(t, props, afterLoad) {
+  const material = new MeshPhysicalMaterial({sheen: .6});
+  const views = {light: 0};
+  if (props.film || props.fabric) views.original = 0;
+  material.userData.spl3Surface = {kind: 'textile', views, ...props};
+  const released = [];
+  t.mock.method(TextureLoader.prototype, 'loadAsync', async () => {
+    const texture = new Texture();
+    texture.addEventListener('dispose', () => released.push(texture));
+    afterLoad?.(material);
+    return texture;
+  });
+  return {material, released, scene: new Mesh(undefined, material)};
+}
+
+const edge = {tint: [.4, .8, 1], rate: .25, power: 3};
+
+test('garment edge lighting replaces GLB sheen and releases its own textures once', async (t) => {
+  const {material, released, scene} = gear(t, {edge, film: edge});
+  const controller = new AbortController();
+  const compile = material.onBeforeCompile;
+  const key = material.customProgramCacheKey();
+  await applyShowcase(scene, data, controller.signal);
+  assert.equal(material.sheen, 0);
+  assert.equal(material.customProgramCacheKey(), key + '|showcase-textile-edge-film');
+  const shader = {fragmentShader: ShaderLib.physical.fragmentShader, uniforms: {}};
+  material.onBeforeCompile(shader);
+  assert.match(shader.fragmentShader, /texture2D\(gearBase/);
+  assert.deepEqual(shader.uniforms.gearEdge.value.toArray(), [.1, .2, .25]);
+  assert.equal(shader.uniforms.gearLight.value.colorSpace, SRGBColorSpace);
+  controller.abort();
+  material.dispose();
+  assert.equal(material.sheen, .6);
+  assert.equal(material.onBeforeCompile, compile);
+  assert.equal(material.customProgramCacheKey(), key);
+  assert.equal(released.length, 2);
+  assert.equal(new Set(released).size, 2);
+});
+
+test('backlight and edge variants do not share a shader and materials stay opaque', async (t) => {
+  const {material, scene, released} = gear(t, {transmission: {...edge, edge: 2, scatter: .125}});
+  await applyShowcase(scene, data);
+  const shader = {fragmentShader: ShaderLib.physical.fragmentShader, uniforms: {}};
+  material.onBeforeCompile(shader);
+  assert.match(material.customProgramCacheKey(), /textile-transmission$/);
+  assert.deepEqual(shader.uniforms.backParams.value.toArray(), [.25, .125, 2]);
+  assert.equal(material.transparent, false);
+  assert.equal(material.depthWrite, true);
+  assert.equal(material.sheen, .6);
+  material.dispose();
+  assert.equal(released.length, 1);
+});
+
+test('a model removed during texture loading cannot reinstall the old material', async (t) => {
+  const {material, scene, released} = gear(t, {edge}, m => m.dispose());
+  const key = material.customProgramCacheKey();
+  await applyShowcase(scene, data);
+  assert.equal(material.customProgramCacheKey(), key);
+  assert.equal(material.sheen, .6);
+  assert.equal(released.length, 1);
+});
+
+
+test('fabric keeps the printed base and coverage separate from the directional tint', async (t) => {
+  const fabric = {tint: [.5, .5, .5], inverse: true, gain: .5, tone: 7, bias: .125, noise: .25, peak: [0, 10, -.5]};
+  const {material, scene, released} = gear(t, {fabric});
+  const shader = {fragmentShader: ShaderLib.physical.fragmentShader, uniforms: {}};
+  await applyShowcase(scene, data);
+  material.onBeforeCompile(shader);
+  assert.match(material.customProgramCacheKey(), /textile-fabric$/);
+  assert.deepEqual([...shader.uniforms.clothParams.value], [7, .5, .125, .25]);
+  assert.deepEqual(shader.uniforms.clothPeak.value.toArray(), fabric.peak);
+  assert.equal(shader.uniforms.clothInverse.value, true);
+  assert.match(shader.fragmentShader, /geometryViewDir = savedView/);
+  assert.match(shader.fragmentShader, /#include <alphatest_fragment>/);
+  material.dispose();
+  assert.equal(released.length, 2);
+});

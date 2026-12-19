@@ -54,10 +54,20 @@ async function load(entry) {
   const manager = new THREE.LoadingManager();
   let failed = false;
   manager.onError = () => { failed = true; };
-  const data = await new GLTFLoader(manager).parseAsync(await sources.get(key), '');
+  const bytes = await sources.get(key);
+  const data = await new GLTFLoader(manager).parseAsync(bytes, '');
   if (failed) {
     dispose(data.scene);
     throw Error('喷2贴图读取失败');
+  }
+  if (entry.surfaceProfile === 'spl3-showcase') {
+    try {
+      const {applyShowcase} = await import('./showcase.mjs');
+      await applyShowcase(data.scene, bytes);
+    } catch (error) {
+      dispose(data.scene);
+      throw error;
+    }
   }
   // GLTFLoader makes names unique on import, even for the avatar's bundled
   // starter clothes. Keep the skeleton's original names for bone matching.
