@@ -4,13 +4,14 @@ import {
 import {applyLayoutBlend} from './layout-materials.mjs';
 import {readEmbeddedTexture, sceneEyeMaterials, viewerEyeMaterials} from './npc-eyes.mjs';
 
-function backlight(shader, transmission, definitions, after) {
+function backlight(shader, transmission, definitions, after, gel = false) {
   const {tint, rate, scatter, edge: falloff} = transmission;
   definitions.push('uniform vec3 backTint, backParams;');
   shader.uniforms.backTint = {value: new Vector3(...tint)};
   shader.uniforms.backParams = {value: new Vector3(rate, scatter, falloff)};
   after.push(
-    'float backWeight = gearSample.a * backParams.x * (1.0 - metalnessFactor);',
+    gel ? 'float backWeight = gearSample.a * backParams.x;' :
+      'float backWeight = gearSample.a * backParams.x * (1.0 - metalnessFactor);',
     'vec3 backLight = irradiance;',
     '#ifdef USE_ENVMAP',
     '  backLight += getIBLIrradiance(-normal);',
@@ -39,6 +40,7 @@ function textile(shader, surface, textures) {
   const before = [
     'float gearFacing = saturate(dot(normal, isOrthographic ? vec3(0., 0., 1.) : normalize(vViewPosition)));'
   ];
+  const diffuse = [];
   const indirect = [];
   const after = [];
   if (textures.light) {
@@ -91,9 +93,17 @@ function textile(shader, surface, textures) {
     definitions.push('uniform vec3 filmTint;', 'uniform vec2 filmParams;');
     shader.uniforms.filmTint = {value: new Vector3(...film.tint)};
     shader.uniforms.filmParams = {value: new Float32Array([film.rate, film.power])};
-    before.push('float filmWeight = gearSample.a * saturate(filmParams.x * pow(gearFacing, filmParams.y));',
-      film.multiply ? 'diffuseColor.rgb *= mix(vec3(1.0), filmTint, filmWeight);' :
+    before.push('float filmWeight = gearSample.a * saturate(filmParams.x * pow(gearFacing, filmParams.y));');
+    if (film.diffuse) {
+      // Gel tints the diffuse layer without tinting the reflection.
+      diffuse.push(
+        'material.diffuseColor = mix(material.diffuseColor, diffuseColor.rgb * filmTint, filmWeight);',
+        'gearSample.a *= 1.0 - filmWeight;'
+      );
+    } else {
+      before.push(film.multiply ? 'diffuseColor.rgb *= mix(vec3(1.0), filmTint, filmWeight);' :
         'diffuseColor.rgb = mix(diffuseColor.rgb, filmTint, filmWeight);');
+    }
   }
   if (edge) {
     definitions.push('uniform vec3 gearEdge;', 'uniform float gearPower;');
@@ -114,10 +124,10 @@ function textile(shader, surface, textures) {
       '  gearSample.rgb *= vColor.rgb;',
       '#endif',
     );
-    backlight(shader, transmission, definitions, after);
+    backlight(shader, transmission, definitions, after, film?.diffuse);
   }
   shader.fragmentShader = definitions.join('\n') + '\n' + shader.fragmentShader
-    .replace('#include <lights_physical_fragment>', before.concat('#include <lights_physical_fragment>').join('\n'))
+    .replace('#include <lights_physical_fragment>', before.concat('#include <lights_physical_fragment>', diffuse).join('\n'))
     .replace('#include <lights_fragment_end>', [...indirect, '#include <lights_fragment_end>', ...after].join('\n'));
 }
 
@@ -414,7 +424,7 @@ export async function applyShowcase(target, data, signal) {
       const variant = gear ? ['transmission', 'edge', 'film', 'fabric'].filter(k => surface[k]).join('-') :
         surface.transmission ? 'backlight' : textures.glow ? 'glow' : mask ? 'mask' : '';
       const key = cacheKey.call(material) + '|showcase-' + surface.kind + (variant ? '-' + variant : '') +
-        (textures.direct ? '-direct' : '') + (surface.film?.multiply ? '-multiply' : '') + (textures.back ? '-back' : '') +
+        (textures.direct ? '-direct' : '') + (surface.film?.diffuse ? '-gel' : surface.film?.multiply ? '-multiply' : '') + (textures.back ? '-back' : '') +
         (surface.reflector ? '-reflector' : '') + (surface.textured ? '-textured' : '') +
         (textures.viewRamp ? '-ramp' : '') + (textures.rampMask ? '-masked' : '') + (surface.edge?.backTint ? '-tinted' : '');
       material.onBeforeCompile = function(shader, renderer) {

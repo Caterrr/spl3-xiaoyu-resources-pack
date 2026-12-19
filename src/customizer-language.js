@@ -921,6 +921,7 @@ Octa 版|Octa
 弹弓玩具|Toy slingshots
 双人组合|Two-player set
 拉伸组合|Drawn and relaxed
+双色黏黏手玩具|Sticky hands duo
 日间|Daytime
 样式 1|Style 1
 样式 2|Style 2

@@ -207,3 +207,22 @@ test('the tank uses its reflection once and keeps the ink mask under the film', 
   for (const mat of [shell, ink, cover]) mat.dispose();
   assert.equal(shell.sheen, .6);
 });
+
+test('gel leaves reflections untinted and transmits only the uncoated fraction', async t => {
+  const {scene, material, released} = gear(t, {
+    film: {...edge, diffuse: true},
+    transmission: {tint: [1, 1, 1], rate: .6, scatter: .6, edge: 0}
+  });
+  await applyShowcase(scene, data);
+  const shader = {fragmentShader: ShaderLib.physical.fragmentShader, uniforms: {}};
+  material.onBeforeCompile(shader);
+  const code = shader.fragmentShader;
+  assert.match(material.customProgramCacheKey(), /-transmission-film-gel$/);
+  assert.match(code, /#include <lights_physical_fragment>\s+material.diffuseColor = mix/);
+  assert.match(code, /gearSample.a \*= 1.0 - filmWeight;/);
+  assert.match(code, /float backWeight = gearSample.a \* backParams.x;/);
+  assert.doesNotMatch(code, /diffuseColor.rgb = mix/);
+  material.dispose();
+  assert.equal(released.length, 2);
+});
+
