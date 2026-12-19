@@ -1,3 +1,4 @@
+import {formAsset,formOptions,shapeWeapon} from '../src/weapon-forms.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -14,7 +15,7 @@ function gallery({hasWebGL=true}={}){
   setAttribute(key,val){this.attributes[key]=val;}
   removeAttribute(key){delete this.attributes[key];}
   replaceChildren(...nodes){this.children=nodes;}
-  append(node){this.children.push(node);}
+  append(...nodes){this.children.push(...nodes);} before(...nodes){this.previous=nodes;} remove(){}
   querySelector(tag){return this.children.find(el=>el.tag===tag);}
  }
  const document={
@@ -24,7 +25,7 @@ function gallery({hasWebGL=true}={}){
  };
  const URLMock=class extends URL{static createObjectURL(){return 'blob:test';}static revokeObjectURL(){}};
  const context=vm.createContext({
-  loadingFailure, weaponDisplayNames:{}, bindCatalogLabel(){}, frameWeaponPoster(){},
+  loadingFailure,formOptions,formAsset,shapeWeapon,weaponLabel:key=>key, weaponDisplayNames:{}, bindCatalogLabel(){}, frameWeaponPoster(){},
   document,window:{libraryGame:{key:'spl3',defaultSection:'weapons',sections:[['weapons','武器']]},addEventListener(){},Spl3Metrics:{previewStart:()=>({error:e=>events.push(e),ready:()=>events.push('ready'),cancel(){}})}},
   location:{href:'https://example.test/library.html'},URL:URLMock,AbortController,setTimeout,requestAnimationFrame:fn=>fn(),
   customElements:{get:()=>({})}, runtimeModule:()=>{calls.runtime++;return Promise.resolve();},

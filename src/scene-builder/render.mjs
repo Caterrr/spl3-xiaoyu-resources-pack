@@ -1,3 +1,4 @@
+import {weaponModel,weaponFill,selection} from '../weapon-forms.js';
 import {readHeadgearAdjustment,hideHairIndex,hideEarsIndex} from '../customizer-headgear-adjustment.js';
 import {inkChanged} from '../hair-gradient-control.js';
 import * as T from 'three';
@@ -144,20 +145,28 @@ export function makeStage(surface,onCamera,onSelect,onTransform,onJoint,onSample
  async function build(e,a){
   const now=++e.gen;e.abort?.abort();e.abort=new AbortController();const signal=e.abort.signal;loading++;
   try{
-   let actual,made,held,item,profile,pose,puppet;
+   let shaped,actual,made,held,item,profile,pose,puppet;
    if(a.kind==='character'){
     profile=await loadProfile(a.game);made=await profile.core.assemble(profile.catalog,profile.core.normalize(a.state,profile.catalog));actual=made.character;
     pose=a.pose&&a.pose!=='rest'?await profile.core.loadPreviewPose(a.pose):null;
     puppet=createPoseRig(made,()=>profile.core.setPreviewPose(made,pose,false));
     syncVisibility(puppet,profile,made.state);
-    if(a.weapon&&a.pose!=='rest'){held=createWeaponMount();await held.set(made,a.pose,a.weapon).catch(()=>{});}
+    if(a.weapon&&a.pose!=='rest'){held=createWeaponMount();await held.set(made,a.pose,a.weapon);}
    }else{
     let data;
     if(a.kind==='import'){const blob=await binary(a.assetId);if(!blob)throw Error('本地导入文件不在当前浏览器');data=await blob.arrayBuffer();}
-    else{item=await findItem(a);data=await (await loadModelFile(item,'glb',{signal:e.abort.signal})).arrayBuffer();}
+    else{
+     item=await findItem(a);
+     if(a.section==='weapons'){
+      const model=await weaponModel(item,selection(a.weapon).form,signal);
+      if(model.changed)shaped=model.blob;
+      data=await model.blob.arrayBuffer();
+     }else data=await (await loadModelFile(item,'glb',{signal})).arrayBuffer();
+    }
     const asset=await new GLTFLoader().parseAsync(data,'');
     if(item?.nativeBombMotions)(await import('../bomb-motion.mjs')).restPose(T,asset);
     actual=asset.scene;
+    if(a.section==='weapons')weaponFill(actual,selection(a.weapon).light);
     if(item?.eyeProfile==='spl2-eye-highlight-v1'){
      const {applyNpcEyes,sceneEyeMaterials}=await import('../npc-eyes.mjs');
      await applyNpcEyes(sceneEyeMaterials(actual),data,signal);
@@ -174,7 +183,7 @@ export function makeStage(surface,onCamera,onSelect,onTransform,onJoint,onSample
    for(const child of [...current.values()])if(child.attachedFrom&&e.wrapper.getObjectById(child.attachedFrom.id))root.add(child.wrapper),child.attachedFrom=null;
    e.held?.clear();e.puppet?.gaze?.blink?.dispose();for(const old of [...e.wrapper.children]){old.removeFromParent();dispose(old);}
    actual.traverse(obj=>{if(obj.isMesh){obj.castShadow=true;obj.receiveShadow=true;}});
-   e.wrapper.add(actual);Object.assign(e,{made,puppet,held,item,profile,pose,ready:true,error:null});
+   e.wrapper.add(actual);Object.assign(e,{made,puppet,held,item,shaped,profile,pose,ready:true,error:null});
    if(puppet)updateJoints(e,e.spec);
   }catch(err){if(now===e.gen&&err.name!=='AbortError')e.error=err.message||'模型加载失败';}
   finally{loading--;}

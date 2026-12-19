@@ -1,3 +1,4 @@
+import {weaponModel,weaponFill,selection} from '../weapon-forms.js';
 import {createWeaponMount} from '../pose-weapons.js';
 import * as THREE from '../vendor/three/build/three.module.min.js';
 import {OrbitControls} from '../vendor/three/examples/jsm/controls/OrbitControls.js';
@@ -209,11 +210,14 @@ export class StudioStage {
         slot.model=await core.assemble(catalog,core.normalize(actor.look,catalog));
         object=slot.model.character;
       } else {
-        const blob=await loadModelFile(actor.item,'glb',{signal:slot.controller.signal});
+        const blob=actor.section==='weapons'||actor.item.section==='weapons'||actor.weapon?.startsWith('prop/')?
+          (await weaponModel(actor.item,selection(actor.weapon).form,slot.controller.signal)).blob:
+          await loadModelFile(actor.item,'glb',{signal:slot.controller.signal});
         const data=await blob.arrayBuffer();
         const asset=await new GLTFLoader().parseAsync(data,'');
         if(actor.item?.nativeBombMotions)(await import('../bomb-motion.mjs')).restPose(THREE,asset);
         object=asset.scene;
+        weaponFill(object,selection(actor.weapon).light);
         if(actor.item.eyeProfile==='spl2-eye-highlight-v1'){
           const {applyNpcEyes,sceneEyeMaterials}=await import('../npc-eyes.mjs');
           await applyNpcEyes(sceneEyeMaterials(object),data,slot.controller.signal);

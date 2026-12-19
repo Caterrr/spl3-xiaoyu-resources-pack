@@ -140,7 +140,7 @@ export function bindInkHover(box, signal) {
   signal.addEventListener('abort', () => clearTimeout(closeTimer), {once:true});
 }
 
-export async function enableInk({item,signal,original,links,loadBlend,viewer,size,ready}) {
+export async function enableInk({item,signal,original,links,loadBlend,viewer,size,ready,initial,sourceLabel}) {
   const profile=item.inkProfile === undefined ? (await getProfiles())[item.id] : item.inkProfile;
   if(signal.aborted || !profile || profile.glb!==item.glbSha256 || profile.blend!==item.blendSha256)return;
   const box=document.querySelector('#weapon-ink'), swatches=box.querySelector('.ink-swatches');
@@ -157,7 +157,7 @@ export async function enableInk({item,signal,original,links,loadBlend,viewer,siz
   }
   function refreshLink(format) {
     const link=links[format],job=outputs.get(format),caption=link.querySelector('small');
-    link.download=item.id+(requested?'-'+requested.slice(1):'')+'.'+format;
+    link.download=item.id+(format==='glb'&&item.form?'-'+item.form:'')+(requested?'-'+requested.slice(1):'')+'.'+format;
     if(!requested || job?.url) {
       link.href=job?.url||defaults[format];link.removeAttribute('role');link.removeAttribute('tabindex');
     } else {
@@ -166,6 +166,7 @@ export async function enableInk({item,signal,original,links,loadBlend,viewer,siz
     if(job?.pending)link.setAttribute('aria-busy','true');else link.removeAttribute('aria-busy');
     caption.textContent=job?.error?'重试下载':job?.pending?'正在导出…':job?.blob?size(job.blob.size):
       requested?'导出所选墨色':size(item[format+'Bytes']);
+    if(format==='blend'&&sourceLabel)caption.textContent=sourceLabel;
   }
   function initialize() {
     if(!initialized)initialized=(async()=>{
@@ -262,10 +263,15 @@ export async function enableInk({item,signal,original,links,loadBlend,viewer,siz
   signal.addEventListener('abort',()=>{
     clearTimeout(statusTimer);worker?.close();invalidateDownloads();
     box.hidden=true;box.open=false;
-    for(const link of Object.values(links)){link.removeAttribute('role');link.removeAttribute('tabindex');}
+    for(const [format,link] of Object.entries(links)){
+      if(link.dataset.downloadKey!==item.id+':'+format)continue;
+      link.href=defaults[format];link.download=item.id+'.'+format;
+      link.removeAttribute('role');link.removeAttribute('tabindex');link.removeAttribute('aria-busy');
+    }
   },{once:true});
   ready({
     selected:()=>Boolean(requested),
+    color:()=>requested,
     async download(format) {
       const color=requested;
       if(!color || signal.aborted)return;
@@ -290,4 +296,5 @@ export async function enableInk({item,signal,original,links,loadBlend,viewer,siz
     }
   });
   box.hidden=false;
+  if(initial)choose(initial);
 }

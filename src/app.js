@@ -1,3 +1,4 @@
+import {formOptions,formAsset,shapeWeapon,weaponLabel} from './weapon-forms.js';
 import weaponDisplayNames from './weapon-display-names.js';
 import {makeCatalogSearch,matchesCatalog} from './catalog-search.js';
 import {frameWeaponPoster} from './weapon-poster.js';
@@ -112,6 +113,53 @@ function warmupViewer(){
 }
 
 function size(bytes){return bytes>=1073741824?(bytes/1073741824).toFixed(1)+' GB':bytes>=1048576?(bytes/1048576).toFixed(1)+' MB':Math.ceil(bytes/1024)+' KB';}
+let tools,viewForm,exposure,inkColor,frame,posed;
+function prepareWeapon(item){
+ tools?.remove();tools=null;viewForm=inkColor=frame=undefined;posed=false;
+ const section=item.section||new URL(location.href).searchParams.get('section')||game.defaultSection;
+ exposure=item.previewCamera?.exposure??0.85;
+ if(section!=='weapons')return;
+ const options=formOptions(item.id);
+ const normal=exposure=Math.max(1.15,exposure);
+ tools=document.createElement('div');tools.className='weapon-view';
+ if(options.length){
+  const group=document.createElement('div');group.setAttribute('role','group');
+  group.setAttribute('aria-label',weaponLabel('form'));group.className='weapon-forms';
+  viewForm=options[0];
+  for(const form of options){
+   const button=document.createElement('button');
+   button.type='button';button.textContent=weaponLabel(form);button.dataset.form=form;
+   button.setAttribute('aria-pressed',String(form===viewForm));
+   button.onclick=()=>{
+    if(form===viewForm)return;
+    const viewer=modelStage.querySelector('model-viewer');
+    if(viewer?.loaded){
+     const {theta,phi}=viewer.getCameraOrbit();
+     frame=theta+'rad '+phi+'rad 105%';
+    }
+    inkColor=inkSession?.color()??inkColor;
+    viewForm=form;
+    for(const el of group.children)el.setAttribute('aria-pressed',String(el===button));
+    loadModel(item);
+   };
+   group.append(button);
+  }
+  tools.append(group);
+ }
+ const label=document.createElement('label'),range=document.createElement('input'),reset=document.createElement('button');
+ label.textContent=weaponLabel('brightness');range.type='range';range.min='0.35';range.max='3';range.step='0.05';range.value=normal;
+ reset.type='button';reset.textContent='↺';reset.title=weaponLabel('reset');reset.setAttribute('aria-label',reset.title);reset.disabled=true;
+ range.oninput=()=>{
+  exposure=Number(range.value);
+  const viewer=modelStage.querySelector('model-viewer');
+  if(viewer)viewer.exposure=exposure;
+  reset.disabled=exposure===normal;
+ };
+ reset.onclick=()=>{range.value=normal;range.oninput();};
+ const light=document.createElement('div');light.className='weapon-exposure';
+ label.append(range);light.append(label,reset);tools.append(light);
+ document.querySelector('.model-downloads').before(tools);
+}
 async function loadModel(item){
  const version=++modelVersion;
  analyticsPreview?.cancel();
@@ -126,6 +174,7 @@ async function loadModel(item){
  document.querySelector('#model-frame-actions').hidden=true;
  backgroundMaterials=[];modelBackground.hidden=true;
  modelDialog.dataset.state='loading';
+ if(viewForm)document.querySelector('#download-glb').setAttribute('aria-disabled','true');
  modelStatus.textContent='加载模型…';
  modelProgress.style.setProperty('--progress',0);
  modelProgress.setAttribute('aria-valuenow','0');
@@ -143,12 +192,21 @@ async function loadModel(item){
   const eyes=item.eyeProfile==='spl2-eye-highlight-v1';
   const raster=item.rasterProfile==='spl2-additive-lens'||item.rasterProfile==='spl2-depth';
   const materials=eyes?import('./npc-eyes.mjs'):raster?import('./layout-materials.mjs'):null;
-  const [effects,,blob]=await Promise.all([materials,runtime(),fileRuntime.then(({loadModelFile})=>loadModelFile(item,'glb',{signal,onProgress:fraction=>{
+  const asset=formAsset(item,viewForm);
+  const [effects,,source]=await Promise.all([materials,runtime(),fileRuntime.then(({loadModelFile})=>loadModelFile(asset,'glb',{signal,onProgress:fraction=>{
    if(version!==modelVersion)return;
    const progress=Math.round(fraction*70);if(progress===lastProgress)return;lastProgress=progress;modelProgress.style.setProperty('--progress',progress/100);modelProgress.setAttribute('aria-valuenow',String(progress));modelStatus.textContent='加载模型 '+progress+'%';
   }}))]);
   if(version!==modelVersion||!modelDialog.open)return;
+  const blob=await shapeWeapon(source,item,viewForm);
+  if(signal.aborted||version!==modelVersion||!modelDialog.open)return;
+  posed=asset!==item||blob!==source;
   modelBlob=blob;modelObjectUrl=URL.createObjectURL(blob);
+  if(tools){
+   document.querySelector('#download-glb').removeAttribute('aria-disabled');
+   document.querySelector('#download-glb-size').textContent=size(blob.size);
+   document.querySelector('#download-blend-size').textContent=posed?weaponLabel('original'):size(item.blendBytes);
+  }
   customElements.get('model-viewer').modelCacheSize=0;
   const viewer=document.createElement('model-viewer');
   bindCatalogLabel(viewer,item,game.key);
@@ -168,7 +226,8 @@ async function loadModel(item){
   const diffuseSky=item.previewCamera?.environment==='diffuse';
   viewer.setAttribute('environment-image',diffuseSky?'./assets/sky-diffuse.hdr':'./assets/studio-neutral.hdr');
   viewer.setAttribute('tone-mapping','neutral');
-  viewer.setAttribute('exposure',String(item.previewCamera?.exposure??0.85));
+  viewer.setAttribute('exposure',String(exposure));
+  if(frame)viewer.setAttribute('camera-orbit',frame);
   viewer.setAttribute('shadow-intensity',item.previewCamera?.shadow===false?'0':'0.55');
   viewer.setAttribute('shadow-softness','0.75');
   viewer.setAttribute('loading','eager');
@@ -222,7 +281,7 @@ async function loadModel(item){
    if(!pickerStarted && ['sub-special','weapons'].includes(section)){
     pickerStarted=true;
     import('./weapon-ink/picker.mjs').then(({enableInk})=>enableInk({
-     item,signal,original:blob,size,
+     item:{...asset,glbBytes:blob.size,form:posed?viewForm:''},signal,original:blob,size,initial:inkColor,sourceLabel:posed?weaponLabel('original'):'',
      links:{blend:document.querySelector('#download-blend'),glb:document.querySelector('#download-glb')},
      loadBlend:()=>fileRuntime.then(({loadModelFile})=>loadModelFile(item,'blend',{signal})),
      viewer,
@@ -249,6 +308,10 @@ async function loadModel(item){
 function showModelError(message='预览加载失败，仍可尝试下载模型。'){
  document.querySelector('#model-frame-actions').hidden=true;
  window.modelMotion?.ready();
+ if(viewForm&&!modelBlob){
+  document.querySelector('#download-glb').removeAttribute('aria-disabled');
+  for(const kind of ['blend','glb'])document.querySelector('#download-'+kind+'-size').textContent=weaponLabel('original');
+ }
  modelDialog.dataset.state='error';
  modelStatus.textContent=loadingFailure(message);
 }
@@ -267,6 +330,7 @@ function openModel(item,trigger,showName){
 function selectModelVariant(){
  const item=activeGroup.mapVariants?.find(variant=>variant.item.id===modelVariant.value)?.item||activeGroup;
  activeItem=item;
+ prepareWeapon(item);
  const title=document.querySelector('#model-title');
  title.textContent=namedPreview(title,activeGroup);
  for(const format of ['blend','glb']){
@@ -275,6 +339,7 @@ function selectModelVariant(){
   link.href=downloadResource+(downloadResource.includes('?')?'&':'?')+'download='+encodeURIComponent(item.id+'.'+format);link.download=item.id+'.'+format;
   link.onclick=event=>{
    event.preventDefault();
+   if(format==='glb'&&viewForm&&!modelBlob&&modelDialog.dataset.state!=='error')return;
    if(inkSession?.selected()){
     if(link.getAttribute('aria-busy')==='true')return;
     const name=link.download,download=metric('downloadClick',item,format,analyticsPreview);
@@ -285,7 +350,7 @@ function selectModelVariant(){
     }).catch(()=>download?.error('save'));
     return;
    }
-   if(format==='glb'&&activeItem?.id===item.id&&modelBlob){const blob=modelBlob;const download=metric('downloadClick',item,format,analyticsPreview);fileRuntime.then(({saveModelFile})=>{saveModelFile(blob,item.id+'.glb');download?.ready();}).catch(()=>download?.error('save'));}
+   if(format==='glb'&&activeItem?.id===item.id&&modelBlob){const blob=modelBlob;const download=metric('downloadClick',item,format,analyticsPreview);fileRuntime.then(({saveModelFile})=>{saveModelFile(blob,item.id+(posed?'-'+viewForm:'')+'.glb');download?.ready();}).catch(()=>download?.error('save'));}
    else downloadModel(item,format,link);
   };
   document.querySelector('#download-'+format+'-size').textContent=size(item[format+'Bytes']);
@@ -393,7 +458,7 @@ modelDialog.addEventListener('close',()=>{
  window.modelMotion?.cleanup();
  analyticsPreview?.cancel();analyticsPreview=undefined;
  ++modelVersion;
- modelAbort?.abort();modelAbort=undefined;
+ modelAbort?.abort();modelAbort=undefined;tools?.remove();tools=null;
  const viewer=modelStage.querySelector('model-viewer');if(viewer)viewer.removeAttribute('src');
  modelStage.replaceChildren();
  document.querySelector('#model-frame-actions').hidden=true;activeItem=activeGroup=undefined;

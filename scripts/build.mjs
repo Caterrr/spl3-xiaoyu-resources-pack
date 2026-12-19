@@ -7,7 +7,7 @@ import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 const root=fileURLToPath(new URL('../',import.meta.url));
 // Check the theme and character rig before copying any large assets.
-const checks=spawnSync(process.execPath,['--test',root+'tests/site-theme.test.mjs',root+'tests/scene-pose-rig.test.mjs'],{stdio:'inherit'});
+const checks=spawnSync(process.execPath,['--test',root+'tests/site-theme.test.mjs',root+'tests/scene-pose-rig.test.mjs',root+'tests/weapon-forms.test.mjs'],{stdio:'inherit'});
 if(checks.status!==0)throw checks.error||Error('Theme or pose rig checks failed');
 
 // Stop deployment if a primary browser entry cannot even be parsed.

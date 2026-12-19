@@ -47,3 +47,28 @@
   .catalog-search input[type=search]{font-size:16px}
 }
 @media(prefers-reduced-motion:reduce){.catalog-search{transition:none}}
+
+/* Weapon settings in the outfit editor, photo studio and scene inspector. */
+.weapon-controls{display:flex;gap:12px;flex-wrap:wrap;align-items:end;margin:10px 0;min-width:0}
+.weapon-controls label{min-width:0;flex:1 1 120px;display:grid;gap:5px;font-size:14px;color:inherit}
+.weapon-controls :is(select,button.site-select){box-sizing:border-box;max-width:100%;width:100%;min-height:44px;padding-inline:12px;background-color:#242424;color:inherit;border:1px solid #ffffff21;border-radius:10px;font-size:16px}
+.weapon-controls :focus-visible,.weapon-view :focus-visible{outline:2px solid var(--site-accent);outline-offset:2px}
+.weapon-view{display:flex;min-width:0;flex:1;align-items:center;gap:8px;pointer-events:auto;color:#eee;font-size:14px;flex-wrap:wrap}
+.weapon-exposure{display:flex;align-items:center;gap:4px;flex:1 1 140px;max-width:315px}
+.weapon-view label{display:flex;align-items:center;gap:8px;flex:1;white-space:nowrap}
+.weapon-view input{min-width:55px;width:100%;height:44px;accent-color:var(--site-accent);cursor:pointer}
+.weapon-view button{min-height:44px;min-width:44px;border:0;background:transparent;color:inherit;cursor:pointer;font:inherit;border-radius:24px}
+.weapon-exposure>button{font-size:22px}
+.weapon-view button:disabled{opacity:.35;cursor:default}
+.weapon-forms{display:flex;border-radius:26px;background:#272727;gap:2px;padding:3px;max-width:100%;overflow-x:auto;margin-right:8px}
+.weapon-forms button{white-space:nowrap;padding:0 15px}
+.weapon-forms [aria-pressed=true]{background:var(--site-accent);color:var(--site-accent-ink);font-weight:700}
+@media(hover:hover){.weapon-view button:enabled:hover:not([aria-pressed=true]){background:#ffffff18}}
+@media(max-width:700px){
+ .weapon-view{flex:none;width:100%;gap:4px}
+ .weapon-exposure{max-width:none}
+ .weapon-view label{gap:6px}
+ .weapon-forms{margin:0 auto 0 0}
+ .weapon-forms button{padding:0 9px}
+}
+@media(orientation:landscape) and (max-height:560px){.weapon-view{width:auto;flex:1;gap:3px}.weapon-forms button{padding-inline:9px}}

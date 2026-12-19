@@ -7,7 +7,7 @@ import {loadModelFile} from './model-files.js';
 import {loadWeaponSurfaces, attachWeaponTints} from './weapon-ink/character.mjs';
 import {dispose, tint} from './customizer-core.js';
 import displayNames from './weapon-display-names.js';
-import closedBrellas from './closed-brellas.js';
+import {formAsset,resolveForm,selection,shapeWeapon,weaponControls,weaponFill,weaponKey} from './weapon-forms.js';
 
 import {siteModelUrls} from './site-model-urls.mjs';
 const classes = {Blst:'Blaster', Brsh:'Brush', Chrg:'Charger', Mnvr:'Maneuver', Rllr:'Roller',
@@ -65,24 +65,8 @@ export function weaponParts(scene, item) {
   return pair;
 }
 
-// Other libraries include both canopies in the same model.
-function showClosedBrella(scene) {
-  const openParts = [];
-  let hasCanopy = false;
-  scene.traverse(mesh => {
-    if (!mesh.isMesh) return;
-    const name = mesh.userData.name || mesh.name;
-    const closed = /__M_Umbrella[A-Z]?_Close(?:\.\d+)?$/.test(name);
-    hasCanopy ||= closed;
-    if (!closed && !/^(?:Gun(?:_Body)?|bottlebody_1)__/.test(name)) openParts.push(mesh);
-  });
-  if (!hasCanopy) throw Error('收伞模型缺失');
-  for (const mesh of openParts) mesh.removeFromParent();
-  return openParts;
-}
-
 export function createWeaponMount() {
-  let controller, holder, currentKey = '', currentClosed = false, currentHand = '', parts = [], unused = [], bindings = [];
+  let controller, holder, currentKey = '', currentClosed = false, currentHand = '', parts = [], bindings = [];
   function discard() {
     if (bindings.length) {
       const removed = new Set(bindings);
@@ -102,10 +86,9 @@ export function createWeaponMount() {
     currentClosed = false;
     currentHand = '';
     const discarded = new Group();
-    for (const part of [...parts, ...unused]) discarded.add(part);
+    for (const part of parts) discarded.add(part);
     dispose(discarded);
     parts = [];
-    unused = [];
   }
   function clear() {
     controller?.abort();
@@ -116,7 +99,8 @@ export function createWeaponMount() {
     key = compatibleWeapon(pose, key);
     controller?.abort();
     if (!model || !key) { clear(); return; }
-    const closed = /^Emote_Win_Shlt0[13]_EdWait$/.test(pose);
+    const choice=selection(key), form=resolveForm(choice.id,choice.form,pose);
+    const closed = form==='closed';
     const hand = /^Emote_Win_Strn0[23]_EdWait$/.test(pose) ? 'L' : 'R';
     if (model === holder && key === currentKey && closed === currentClosed && hand === currentHand && parts.length) return;
     if (model !== holder) discard();
@@ -125,19 +109,18 @@ export function createWeaponMount() {
     if (!Object.hasOwn(games, game)) throw Error('武器来源无效');
     const items = await catalog(game);
     if (request.signal.aborted) return;
-    const item = items.find(item => item.key === key);
+    const item = items.find(item => item.key === choice.key);
     if (!item) throw Error('武器不存在');
-    const variant = closed && closedBrellas[item.id];
-    const asset = variant ? {...item, ...variant, glb:new URL(variant.glb, import.meta.url).href} : item;
-    const blob = await loadModelFile(asset, 'glb', {signal:request.signal});
+    const asset = formAsset(item,form);
+    const source = await loadModelFile(asset,'glb',{signal:request.signal});
+    const blob = await shapeWeapon(source,item,form);
     const surfaces = await loadWeaponSurfaces(asset, blob, request.signal);
     if (request.signal.aborted) return;
     const gltf = await new GLTFLoader().parseAsync(await blob.arrayBuffer(), '');
     const {scene} = gltf;
     if (request.signal.aborted) { dispose(scene); return; }
-    let openParts = [];
     try {
-      if (closed) openParts = showClosedBrella(scene);
+      weaponFill(scene,choice.light);
       const hands = item.family === 'Maneuver' ? ['R','L'] : [hand];
       const sockets = hands.map(hand => model.rig.getObjectByName('Weapon_' + hand));
       if (sockets.some(socket => !socket)) throw Error('角色武器挂点缺失');
@@ -149,7 +132,6 @@ export function createWeaponMount() {
       if (hands.length === 2) next[1].rotateX(Math.PI);
       discard();
       parts = next;
-      unused = openParts;
       parts.forEach((part, i) => sockets[i].add(part));
       model.character.updateMatrixWorld(true);
       holder = model;
@@ -159,7 +141,6 @@ export function createWeaponMount() {
       bindings = tints;
       model.tints.push(...tints);
     } catch (error) {
-      if (openParts.length) scene.add(...openParts);
       dispose(scene);
       throw error;
     }
@@ -182,7 +163,7 @@ export function setupWeaponPicker(panel, onChoose) {
   function highlight() {
     remove.disabled = !selected;
     for (const button of grid.querySelectorAll('button[data-weapon]')) {
-      const active = button.dataset.weapon === selected;
+      const active = button.dataset.weapon === selection(selected).key;
       button.setAttribute('aria-pressed', String(active));
       button.setAttribute('aria-busy', String(active && busy));
     }
@@ -203,7 +184,7 @@ export function setupWeaponPicker(panel, onChoose) {
     const caption = document.createElement('span');
     caption.textContent = item.label;
     button.append(img, caption);
-    button.onclick = () => { if (selected !== item.key) onChoose(item.key); };
+    button.onclick = () => { if (selection(selected).key !== item.key) onChoose(item.key); };
     return button;
   }
 
@@ -239,11 +220,23 @@ export function setupWeaponPicker(panel, onChoose) {
     sources.append(button);
   }
   remove.onclick = () => onChoose('');
+  // Keep the controls accessible with either the pose list or the weapon grid open.
+  let tools,shown;
+  function controls(){
+    if(shown===selected)return;
+    shown=selected;tools?.remove();
+    if(!selected)return;
+    const value=selection(selected);
+    tools=weaponControls(value.id,value,patch=>onChoose(weaponKey({...value,...patch})),true);
+    if(picker.hidden)panel.querySelector('.pose-tools').after(tools);
+    else sources.after(tools);
+  }
   function display(open) {
     panel.classList.toggle('choosing-weapon', open);
     trigger.hidden = !family || open;
     trigger.setAttribute('aria-expanded', String(open));
     picker.hidden = !open;
+    if(selected&&tools)(open?sources:panel.querySelector('.pose-tools')).after(tools);
   }
   trigger.onclick = () => {
     if (!family) return;
@@ -266,6 +259,7 @@ export function setupWeaponPicker(panel, onChoose) {
     const previousWeapon = selected;
     pose = id;
     selected = compatibleWeapon(pose, key);
+    controls();
     if (Boolean(selected) !== Boolean(previousWeapon)) {
       trigger.textContent = selected ? '换武器' : '选武器';
     }

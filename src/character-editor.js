@@ -3,6 +3,7 @@ import {mountHeadgearControls} from './customizer-headgear-controls.js';
 import {catalogEnglish, interfaceText} from './customizer-language.js';
 import {createGearBrandFilter} from './gear-brand-filter.js';
 import {compatibleWeapon, createWeaponMount, setupWeaponPicker} from './pose-weapons.js';
+import {selection} from './weapon-forms.js';
 import {loadingFailure} from './loading-failure.js';
 import {capturePng, setupExportDialog} from './customizer-png.js';
 import * as THREE from './vendor/three/build/three.module.min.js';
@@ -26,9 +27,11 @@ export function mountCharacterEditor({gameKey,readStart,saveView,openScene,studi
   const weaponMount = createWeaponMount();
   let weapon = '', weaponBusy = false, weaponRevision = 0;
   const showWeapon = setupWeaponPicker($('#panel-pose'), key => {
+    const current=selection(weapon), next=selection(key);
+    const reframe=current.key!==next.key||current.form!==next.form;
     weapon = key;
     saveView?.({weapon:key});
-    refreshWeapon(false);
+    refreshWeapon(reframe);
   });
   async function refreshWeapon(frame = true) {
     const wasEquipped = weaponMount.equipped;

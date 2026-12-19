@@ -57,13 +57,13 @@ export function colorBlend(raw,profile,hex) {
   }
   return new Blob([...parts,raw.subarray(start)],{type:'application/octet-stream'});
 }
-function readGlb(raw) {
+export function readGlb(raw) {
   const v=new DataView(raw.buffer,raw.byteOffset,raw.byteLength), length=v.getUint32(12,true);
   if(v.getUint32(0,true)!==0x46546c67 || v.getUint32(4,true)!==2 || v.getUint32(8,true)!==raw.byteLength ||
      v.getUint32(16,true)!==0x4e4f534a || v.getUint32(24+length,true)!==0x004e4942) throw Error('Invalid weapon GLB');
   return {doc:JSON.parse(new TextDecoder().decode(raw.subarray(20,20+length))),bin:raw.subarray(28+length)};
 }
-function packGlb(doc,parts,binSize) {
+export function packGlb(doc,parts,binSize) {
   doc.buffers[0].byteLength=binSize;
   const json=new TextEncoder().encode(JSON.stringify(doc)), extra=padding(json.length), end=padding(binSize);
   const head=new ArrayBuffer(20), v=new DataView(head);

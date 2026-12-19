@@ -1,3 +1,4 @@
+import {selection,weaponKey,weaponControls,weaponLabel} from '../weapon-forms.js';
 import {createRigPanel} from './rig-panel.mjs';
 import {mountHairGradient,bindColorInput} from '../hair-gradient-control.js';
 import {mountHeadgearControls} from '../customizer-headgear-controls.js';
@@ -789,7 +790,13 @@ function poses(parent,a,core){
   menu(t('poseCategory'),[['common',t('commonPoses')],['',t('allPoses')],...groups.map(x=>[x,x])],poseGroup,v=>{poseGroup=v;poseRows=20;draw();}),search.wrapper);
  const arms=make('div','',{class:'sb-pose-weapon',hidden:''});
  f.append(actions,controls,grid,arms);
- listWeapons(a.pose).then(r=>{if(arms.isConnected&&r.length){arms.hidden=false;arms.replaceChildren(menu('手持武器',[['','不装备'],...r.map(x=>[x.key,x.label])],a.weapon,v=>actorPatch(a,{weapon:v})));}}).catch(()=>{});
+ listWeapons(a.pose).then(r=>{
+  if(!arms.isConnected||!r.length)return;
+  const value=selection(a.weapon);
+  arms.hidden=false;
+  arms.replaceChildren(menu('手持武器',[['','不装备'],...r.map(x=>[x.key,x.label])],value.key,v=>actorPatch(a,{weapon:v})));
+  if(value.key)arms.append(weaponControls(value.id,value,patch=>actorPatch(a,{weapon:weaponKey({...value,...patch})}),true));
+ }).catch(()=>{});
  parent.append(f);
 }
 function poseControls(f,a,core){
@@ -822,6 +829,10 @@ async function inspector(){
  if(view==='actor'){
   if(!active){if(workspace==='export')f.append(btn(t('firstAdd'),addMenu));}else{
   const a=active;
+  if(a.kind==='prop'&&a.section==='weapons'){
+   const value=selection(a.weapon||'prop/'+a.game+'/'+a.itemId);
+   f.append(weaponControls(a.itemId,value,patch=>actorPatch(a,{weapon:weaponKey({...value,...patch})})));
+  }
   const shift=(k,v,end)=>liveEdit(()=>{a[k]=v;stage?.applyPlacement(a);},end);
   const sliderFor=(title,k,min,max,step)=>slider(title,a[k]??0,min,max,step,(v,e)=>shift(k,v,e));
   const reset=()=>actorPatch(a,{x:0,y:0,z:0,rotation:0,pitch:0,roll:0,scale:1},false);
@@ -1058,7 +1069,10 @@ async function imageExport(pass='color'){
 }
 async function modelExport(a,format){
  const e=stage?.entry(a.id);if(!modelFormats(a,e).includes(format))throw Error('先选中一个已经加载的角色或物件');
- if(a.kind==='prop'){const blob=await loadModelFile(e.item,format==='blend'?'blend':'glb');saveModelFile(blob,safeName(a.name)+'.'+format);return;}
+ if(a.kind==='prop'){
+  const blob=format==='glb'&&e.shaped?e.shaped:await loadModelFile(e.item,format);
+  saveModelFile(blob,safeName(a.name)+'.'+format);return;
+ }
  if(a.kind==='import'){const b=await binary(a.assetId);if(!b)throw Error('没有找到本地模型');saveModelFile(b,safeName(a.name)+'.glb');return;}
  const model=e.made,core=e.profile.core;let buffer;
  if(format==='vrm'){const {exportVRM}=await import('../customizer-vrm.js');buffer=await exportVRM(model,a.name);}
@@ -1116,7 +1130,7 @@ function modelDownloads(){
   $('model-name').textContent=actor?displayName(actor):'';
   actions.hidden=!actor;
   if(!actor){actions.replaceChildren();return;}
-  actions.replaceChildren(...available(actor).map(k=>btn(labels[k],()=>exporting(()=>modelExport(actor,k)),{'data-scene-export':k})));
+  actions.replaceChildren(...available(actor).map(k=>btn(k==='blend'&&stage?.entry(actor.id)?.shaped?labels[k]+' · '+weaponLabel('original'):labels[k],()=>exporting(()=>modelExport(actor,k)),{'data-scene-export':k})));
  }
  if(actors.length>1||!target){
   const list=actors.map(a=>[a.id,(doc.actors.indexOf(a)+1)+' · '+displayName(a)]);

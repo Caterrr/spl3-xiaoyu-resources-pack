@@ -1,3 +1,4 @@
+import {selection,weaponKey,weaponControls,formOptions} from '../weapon-forms.js';
 import {makeCatalogSearch} from '../catalog-search.js';
 import {showList,watchEnd} from '../list-pages.js';
 import {siteModelUrls} from '../site-model-urls.mjs';
@@ -200,6 +201,14 @@ async function drawActors(){
   el('dress').hidden=el('save-look').hidden=el('pose-row').hidden=!isCharacter;
   el('remove').disabled=!a;el('transforms').parentElement.hidden=!a;
   updatePosition(a);
+  el('pose-row').parentElement.querySelector('.weapon-controls')?.remove();
+  const prop=a?.kind==='prop'&&(a.section==='weapons'||a.item.section==='weapons'||formOptions(a.item.id).length);
+  if(prop||isCharacter&&a.weapon){
+    const v=selection(a.weapon||'prop/'+a.game+'/'+a.item.id);
+    el('pose-row').after(weaponControls(v.id,v,async patch=>{
+      a.weapon=weaponKey({...v,...patch});changed();drawActors();await loadActor(a);
+    },isCharacter));
+  }
   if(!isCharacter)return;
   let core;
   try { ({core}=await characterSource(a.game)); }
@@ -274,7 +283,7 @@ el('pose').onchange=safe(async()=>{
   const a=selected();if(!a)return;
   const old=a.pose, next=el('pose').value, ticket=Symbol();a.pose=next;
   posing.set(a.id,ticket);loadStatus();
-  try{await stage.pose(a);if(a.pose===next)a.weapon=compatibleWeapon(next,a.weapon);changed();}
+  try{await stage.pose(a);if(a.pose===next)a.weapon=compatibleWeapon(next,a.weapon);changed();drawActors();}
   catch{if(posing.get(a.id)===ticket){a.pose=old;if(selected()===a)el('pose').value=old;throw Error(loadingFailure('动作加载失败。'));}}
   finally{if(posing.get(a.id)===ticket){posing.delete(a.id);loadStatus();}}
 });
@@ -447,7 +456,7 @@ function drawLibrary(){
     }
     bindCatalogLabel(button,item,game);
     button.append(document.createTextNode(item.name||item.id));
-    button.onclick=safe(()=>add({kind:'prop',name:item.name,game:el('lib-game').value,item,ground:['maps','scenes'].includes(el('lib-section').value)}));
+    button.onclick=safe(()=>add({kind:'prop',name:item.name,game:el('lib-game').value,item,section:el('lib-section').value,ground:['maps','scenes'].includes(el('lib-section').value)}));
     return button;
   });
   if(!list.length)root.textContent='没有匹配的模型';
