@@ -922,6 +922,7 @@ Octa 版|Octa
 双人组合|Two-player set
 拉伸组合|Drawn and relaxed
 双色黏黏手玩具|Sticky hands duo
+练习靶|Practice target
 日间|Daytime
 样式 1|Style 1
 样式 2|Style 2
