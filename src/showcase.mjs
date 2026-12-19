@@ -42,6 +42,12 @@ function textile(shader, surface, textures) {
   const indirect = [];
   const after = [];
   shader.uniforms.gearLight = {value: textures.light};
+  if (textures.direct) {
+    definitions.push('uniform sampler2D directLightMask;');
+    shader.uniforms.directLightMask = {value: textures.direct};
+    after.push('float lit = texture2D(directLightMask, vMapUv).r;',
+      'reflectedLight.directDiffuse *= lit;', 'reflectedLight.directSpecular *= lit;');
+  }
   if (film || fabric) {
     definitions.push('uniform sampler2D gearBase;');
     shader.uniforms.gearBase = {value: textures.original};
@@ -116,7 +122,28 @@ function salt(shader, surface, textures) {
     .replace('#include <lights_fragment_end>', ['#include <lights_fragment_end>', ...after].join('\n'));
 }
 
+function glass(shader, surface, textures) {
+  // Thin glass uses the underlying scene color. Only the thick rim offsets that sample.
+  shader.uniforms.paneOpacity = {value: textures.density};
+  shader.uniforms.glassProfile = {value: new Vector3(surface.limit, surface.boost, surface.shift)};
+  shader.fragmentShader = 'uniform sampler2D paneOpacity; uniform vec3 glassProfile;\n' + shader.fragmentShader.replace('#include <transmission_fragment>', [
+    '#ifdef USE_TRANSMISSION',
+    '  float facing = saturate(dot(normal, geometryViewDir));',
+    '  float rim = 1.0 - step(glassProfile.x, facing);',
+    '  float through = 1.0 - texture2D(paneOpacity, vMapUv).r;',
+    '  material.transmission = saturate(through - rim * glassProfile.y);',
+    '  vec4 pane = projectionMatrix * viewMatrix * vec4(vWorldPosition, 1.0);',
+    '  vec2 screenUV = pane.xy / pane.w * 0.5 + 0.5;',
+    '  vec2 offset = vec2(1.0, transmissionSamplerSize.x / transmissionSamplerSize.y) * (rim * glassProfile.z);',
+    '  vec4 behind = texture2D(transmissionSamplerMap, clamp(screenUV + offset, 0.0, 1.0));',
+    '  material.transmissionAlpha = mix(1.0, behind.a, material.transmission);',
+    '  totalDiffuse = mix(totalDiffuse, behind.rgb * sqrt(diffuseColor.rgb), material.transmission);',
+    '#endif'
+  ].join('\n'));
+}
+
 function project(shader, surface, textures, mask) {
+  if (surface.kind === 'glass') return glass(shader, surface, textures);
   if (surface.kind === 'salt') return salt(shader, surface, textures);
   if (surface.kind === 'textile') return textile(shader, surface, textures);
   const uniforms = shader.uniforms;
@@ -251,6 +278,9 @@ export async function applyShowcase(target, data, signal) {
     const textures = {};
     const original = material.onBeforeCompile;
     const depthWrite = material.depthWrite;
+    const pane = surface.kind === 'glass' && material.isMeshPhysicalMaterial;
+    const transparent = material.transparent;
+    const transmission = material.transmission;
     // GLB viewers use the sheen fallback. Reuse its mask and avoid adding both effects.
     const gear = surface.kind === 'textile';
     const edge = surface.kind === 'edge' || (gear && !!surface.edge);
@@ -267,6 +297,10 @@ export async function applyShowcase(target, data, signal) {
       signal?.removeEventListener('abort', release);
       material.onBeforeCompile = original;
       material.depthWrite = depthWrite;
+      if (pane) {
+        material.transparent = transparent;
+        material.transmission = transmission;
+      }
       if (edge) material.sheen = sheen;
       for (const [mesh, value] of order) mesh.renderOrder = value;
       material.needsUpdate = true;
@@ -277,12 +311,17 @@ export async function applyShowcase(target, data, signal) {
     try {
       for (const [name, index] of Object.entries(surface.views || {})) {
         const jelly = surface.kind === 'jelly' || surface.kind === 'jelly-light';
-        const color = gear || name === 'crystal' || (jelly ? name !== 'dots' : name === 'print');
+        const color = (gear && name !== 'direct') || name === 'crystal' || (jelly ? name !== 'dots' : name === 'print');
         const texture = await readEmbeddedTexture(data, 28 + size, bufferViews, index, color ? SRGBColorSpace : NoColorSpace);
         if (released) { texture.dispose(); return; }
         textures[name] = texture;
         if (!surface.wrap && (jelly || !color)) texture.wrapS = texture.wrapT = ClampToEdgeWrapping;
         texture.minFilter = LinearMipmapNearestFilter;
+      }
+      if (pane) {
+        material.transparent = false;
+        material.transmission = 1;
+        material.depthWrite = true;
       }
       if (surface.kind === 'case') {
         scene?.traverse(node => {
@@ -296,7 +335,8 @@ export async function applyShowcase(target, data, signal) {
       if (edge) material.sheen = 0;
       const variant = gear ? ['transmission', 'edge', 'film', 'fabric'].filter(k => surface[k]).join('-') :
         surface.transmission ? 'backlight' : textures.glow ? 'glow' : mask ? 'mask' : '';
-      const key = cacheKey.call(material) + '|showcase-' + surface.kind + (variant ? '-' + variant : '');
+      const key = cacheKey.call(material) + '|showcase-' + surface.kind + (variant ? '-' + variant : '') +
+        (textures.direct ? '-direct' : '');
       material.onBeforeCompile = function(shader, renderer) {
         original.call(this, shader, renderer);
         project(shader, surface, textures, mask);

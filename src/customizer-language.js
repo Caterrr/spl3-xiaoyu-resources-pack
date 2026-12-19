@@ -851,6 +851,11 @@ Big Run 预告|Big Run Teaser
 滑轨环|Grind rail ring
 破损的漂流船|Damaged boat
 夜间|Nighttime
+街机|Arcade cabinet
+调查机甲|Exploration Bot
+破损的调查机甲|Damaged Exploration Bot
+营地待机|At camp
+挖掘|Digging
 日间|Daytime
 样式 1|Style 1
 样式 2|Style 2
