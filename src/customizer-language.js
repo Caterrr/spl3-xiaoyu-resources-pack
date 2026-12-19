@@ -911,6 +911,12 @@ Octa 版|Octa
 双层款|Double deck
 方块款|Cube
 立柱款|Column
+卷尺泡泡糖|Bubble gum tape
+三色组合|Three colours
+碰碰球|Clackers
+三件套|Set of three
+紫柄|Purple handle
+黄柄|Yellow handle
 日间|Daytime
 样式 1|Style 1
 样式 2|Style 2
