@@ -1,4 +1,26 @@
 {
+  "2026-12-20": {
+    "zh": [
+      "喷3的发型现在会自动适配头饰，改善了棒球帽和打工防水衣的穿模问题。",
+      "奇迹鱿鱿新增 22 个喷3姿势，分为「武器入场」和「武器店试拿」。选好武器后，点「当前武器」就能看到匹配的姿势。",
+      "专业模式里，点「墨色」色块可以分别给手持武器和武器道具改色。手持武器随时可以切回「跟随角色」。"
+    ],
+    "en": [
+      "Splatoon 3 hairstyles now adjust to headgear, so hair is less likely to poke through baseball caps and Salmon Run work caps.",
+      "Added 22 Splatoon 3 poses under “Weapon entry” and “Weapon shop”. Equip a weapon and select “Current weapon” to see matching poses.",
+      "In Pro Mode, use the Ink swatch to colour held weapons and weapons placed in the scene separately. Select “Match ink” to sync a held weapon with the character again."
+    ],
+    "ja": [
+      "スプラトゥーン3の髪型がアタマのギアに合わせて変わるようになり、キャップやバイトの帽子から髪がはみ出しにくくなりました。",
+      "スプラトゥーン3の「登場ポーズ」と「ブキ屋で試着」に計22種類のポーズを追加しました。ブキを選んでから「装備中のブキ」を押すと、そのブキに合うポーズが見られます。",
+      "プロモードで「インク」の色見本を押すと、手に持ったブキとシーンに置いたブキの色を別々に変えられます。手に持ったブキは「色連動」でキャラクターと同じ色に戻せます。"
+    ],
+    "ko": [
+      "스플래툰 3에서 머리 모양이 머리 기어에 맞춰 바뀌도록 조정했어요. 야구 모자나 아르바이트 모자 밖으로 머리카락이 삐져나오는 현상이 줄었어요.",
+      "스플래툰 3의 ‘등장 포즈’와 ‘무기점 시착’에 총 22가지 포즈를 추가했어요. 무기를 고른 뒤 ‘현재 무기’를 누르면 그 무기에 맞는 포즈를 볼 수 있어요.",
+      "전문가 모드에서 ‘잉크’ 색상 칸을 누르면 손에 든 무기와 장면에 배치한 무기의 색을 따로 바꿀 수 있어요. 손에 든 무기는 ‘색상 연동’을 누르면 캐릭터와 다시 같은 색이 돼요."
+    ]
+  },
   "2026-12-15": {
     "zh": [
       "清理屎山代码"
