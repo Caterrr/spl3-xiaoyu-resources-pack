@@ -144,6 +144,9 @@ function makeLids(material){
   }
   return true;
  }
- function dispose(){for(const {map,source} of maps){map?.dispose();source.dispose();}}
+ function dispose(){
+  restore(); // The character owns the original maps, including their source images.
+  for(const {map} of maps)map?.dispose();
+ }
  return {paint,restore,dispose};
 }

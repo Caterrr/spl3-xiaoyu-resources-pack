@@ -1,3 +1,4 @@
+import {slicedPreview,useSlices} from './model-preview.mjs';
 import {formOptions,formAsset,shapeWeapon,weaponLabel} from './weapon-forms.js';
 import weaponDisplayNames from './weapon-display-names.js';
 import {makeCatalogSearch,catalogResult} from './catalog-search.js';
@@ -173,19 +174,23 @@ function prepareWeapon(item){
  label.append(range);light.append(label,reset);tools.append(light);
  document.querySelector('.model-downloads').before(tools);
 }
+function releasePreview(){
+ modelAbort?.abort();modelAbort=inkSession=undefined;
+ backgroundMaterials=[];modelBackground.hidden=true;
+ document.querySelector('#weapon-ink').hidden=true;
+ document.querySelector('#model-frame-actions').hidden=true;
+ modelStage.querySelector('model-viewer')?.removeAttribute('src');
+ modelStage.replaceChildren();
+ if(modelObjectUrl)URL.revokeObjectURL(modelObjectUrl);
+ modelBlob=modelObjectUrl=undefined;
+}
 async function loadModel(item){
  const version=++modelVersion;
  analyticsPreview?.cancel();
  const attempt=analyticsPreview=metric('previewStart',item,game.key+':'+(links.find(link=>link.getAttribute('aria-current')==='page')?.dataset.section||game.defaultSection));
- modelAbort?.abort();modelAbort=new AbortController();
+ releasePreview();
+ modelAbort=new AbortController();
  const signal=modelAbort.signal;
- inkSession=undefined;
- document.querySelector('#weapon-ink').hidden=true;
- if(modelObjectUrl)URL.revokeObjectURL(modelObjectUrl);
- modelBlob=modelObjectUrl=undefined;
- modelStage.replaceChildren();
- document.querySelector('#model-frame-actions').hidden=true;
- backgroundMaterials=[];modelBackground.hidden=true;
  modelDialog.dataset.state='loading';
  if(viewForm)document.querySelector('#download-glb').setAttribute('aria-disabled','true');
  modelStatus.textContent='加载模型…';
@@ -207,7 +212,7 @@ async function loadModel(item){
   const showcase=item.surfaceProfile==='spl3-showcase';
   const materials=showcase?import('./showcase.mjs'):eyes?import('./npc-eyes.mjs'):raster?import('./layout-materials.mjs'):null;
   const asset=formAsset(item,viewForm);
-  const [effects,,source]=await Promise.all([materials,runtime(),fileRuntime.then(({loadModelFile})=>loadModelFile(asset,'glb',{signal,onProgress:fraction=>{
+  const [effects,runtimeModule,source]=await Promise.all([materials,runtime(),fileRuntime.then(({loadModelFile})=>loadModelFile(asset,'glb',{signal,onProgress:fraction=>{
    if(version!==modelVersion)return;
    const progress=Math.round(fraction*70);if(progress===lastProgress)return;lastProgress=progress;modelProgress.style.setProperty('--progress',progress/100);modelProgress.setAttribute('aria-valuenow',String(progress));modelStatus.textContent='加载模型 '+progress+'%';
   }}))]);
@@ -215,7 +220,10 @@ async function loadModel(item){
   const blob=await shapeWeapon(source,item,viewForm);
   if(signal.aborted||version!==modelVersion||!modelDialog.open)return;
   posed=asset!==item||blob!==source;
-  modelBlob=blob;modelObjectUrl=URL.createObjectURL(blob);
+  const section=item.section||new URL(location.href).searchParams.get('section')||game.defaultSection;
+  const preview=useSlices(item,section)?await slicedPreview(blob,signal,runtimeModule?.activeMaps):blob;
+  if(signal.aborted||version!==modelVersion||!modelDialog.open)return;
+  modelBlob=blob;modelObjectUrl=URL.createObjectURL(preview);
   if(tools){
    document.querySelector('#download-glb').removeAttribute('aria-disabled');
    document.querySelector('#download-glb-size').textContent=size(blob.size);
@@ -255,7 +263,10 @@ async function loadModel(item){
   if(effects)viewer.style.opacity='0';
   viewer.addEventListener('model-visibility',event=>{if(version===modelVersion&&modelDialog.open&&event.detail.visible&&modelDialog.dataset.state==='ready')attempt?.ready();});
   let pickerStarted=false;
-  viewer.addEventListener('load',async()=>{if(version===modelVersion){
+  // A slow decode can finish after the element's disconnect cleanup. Reset
+  // the reactive property on that viewer so it releases the late cache entry.
+  viewer.addEventListener('load',async()=>{
+   if(signal.aborted||version!==modelVersion){viewer.src=null;return;}
    if(item.nativeBombMotions)import('./bomb-motion.mjs').then(m=>m.mountMotion(viewer,signal,item.nativeBombMotions));
    if(effects){
     try{
@@ -274,7 +285,6 @@ async function loadModel(item){
     if(signal.aborted||version!==modelVersion||!modelDialog.open||modelDialog.dataset.state==='error')return;
     viewer.style.removeProperty('opacity');
    }
-   const section=item.section||new URL(location.href).searchParams.get('section')||game.defaultSection;
    if(section==='characters'){
     const actions=document.querySelector('#model-frame-actions'), dice=document.querySelector('#model-dice');
     actions.hidden=false;
@@ -300,7 +310,7 @@ async function loadModel(item){
      links:{blend:document.querySelector('#download-blend'),glb:document.querySelector('#download-glb')},
      loadBlend:()=>fileRuntime.then(({loadModelFile})=>loadModelFile(item,'blend',{signal})),
      viewer,
-     ready(session){inkSession=session;}
+     ready(session){if(!signal.aborted&&version===modelVersion)inkSession=session;}
     })).catch(()=>{});
    }
    backgroundMaterials=(viewer.model?.materials||[]).filter(material=>(item.previewHideMaterialPrefixes||[]).some(prefix=>material.name.startsWith(prefix))).map(material=>({material,color:[...material.pbrMetallicRoughness.baseColorFactor],mode:material.getAlphaMode()}));
@@ -314,8 +324,11 @@ async function loadModel(item){
    modelDialog.dataset.state='ready';modelStatus.textContent='';
    window.modelMotion?.ready();
    requestAnimationFrame(()=>requestAnimationFrame(()=>{if(version===modelVersion&&modelDialog.open&&viewer.modelIsVisible)attempt?.ready();}));
-  }});
-  viewer.addEventListener('error',()=>{if(version===modelVersion){attempt?.error('viewer');showModelError();}});
+  });
+  viewer.addEventListener('error',()=>{
+   if(signal.aborted||version!==modelVersion){viewer.src=null;return;}
+   attempt?.error('viewer');showModelError();
+  });
   viewer.src=modelObjectUrl;
   modelStage.append(viewer);
  }catch(error){if(version===modelVersion&&error.name!=='AbortError'){attempt?.error('load');showModelError();}}
@@ -477,13 +490,12 @@ modelDialog.addEventListener('close',()=>{
  window.modelMotion?.cleanup();
  analyticsPreview?.cancel();analyticsPreview=undefined;
  ++modelVersion;
- modelAbort?.abort();modelAbort=undefined;tools?.remove();tools=null;
- const viewer=modelStage.querySelector('model-viewer');if(viewer)viewer.removeAttribute('src');
- modelStage.replaceChildren();
- document.querySelector('#model-frame-actions').hidden=true;activeItem=activeGroup=undefined;
- modelBlob=undefined;if(modelObjectUrl)URL.revokeObjectURL(modelObjectUrl);modelObjectUrl=undefined;
+ releasePreview();
+ tools?.remove();tools=null;
+ activeItem=activeGroup=undefined;
+ for(const format of ['blend','glb'])document.querySelector('#download-'+format).onclick=null;
  document.body.classList.remove('model-open');
- modelTrigger?.focus({preventScroll:true});
+ modelTrigger?.focus({preventScroll:true});modelTrigger=undefined;
 });
 for(const link of links){
   link.addEventListener('click',event=>{

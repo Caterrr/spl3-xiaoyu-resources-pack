@@ -1,0 +1,101 @@
+// Custom shaders may need the original buffer view indices. Leave them,
+// user imports and weapons with form/ink controls on their own paths.
+export function useSlices(item,section) {
+  return item?.glbBytes>=16*1024*1024 && !item.eyeProfile && !item.surfaceProfile &&
+    !item.nativeBombMotions && ['maps','scenes','props','characters','enemies','decor'].includes(section);
+}
+
+// Blender's large models store most of their bytes in embedded images.
+// Give the loaders slices of the verified file so they need only the geometry
+// in JS memory. The original Blob stays intact for either download path.
+export async function slicedPreview(source,signal,activeMaps) {
+  if(source.size<28)return source;
+  signal.throwIfAborted();
+  const header=new DataView(await source.slice(0,20).arrayBuffer());
+  const word=i=>header.getUint32(i,true);
+  const end=20+word(12), start=end+8;
+  if(word(0)!==0x46546c67||word(4)!==2||word(8)!==source.size||word(16)!==0x4e4f534a||
+      start>=source.size||end>32*1024*1024) return source;
+  const json=JSON.parse(await source.slice(20,end).text());
+  const bin=new DataView(await source.slice(end,start).arrayBuffer());
+  signal.throwIfAborted();
+  const {buffers,images,bufferViews,accessors}=json;
+  if(bin.getUint32(4,true)!==0x004e4942||bin.getUint32(0,true)+start!==source.size||
+      buffers?.length!==1||buffers[0].uri||buffers[0].byteLength>source.size-start||
+      !images?.length||!bufferViews?.length||!accessors?.length||
+      json.extensionsUsed?.some(k=>!['KHR_materials_emissive_strength','KHR_texture_transform','KHR_materials_specular'].includes(k))) return source;
+
+  const textures=new Set(images.map(i=>i.bufferView));
+  if(images.some(i=>i.uri||!bufferViews[i.bufferView]||!['image/png','image/jpeg'].includes(i.mimeType))||
+      accessors.some(a=>a.sparse||!bufferViews[a.bufferView]||textures.has(a.bufferView))) return source;
+  const chunks=[],views=[],indices=[];
+  let parts=[],size=0;
+  const slice=(v,type)=>source.slice(start+(v.byteOffset||0),start+(v.byteOffset||0)+v.byteLength,type);
+  for(const [index,v] of bufferViews.entries()){
+    const offset=v.byteOffset||0;
+    if(v.buffer!==0||offset<0||offset+v.byteLength>buffers[0].byteLength) return source;
+    if(textures.has(index))continue;
+    // Each geometry URL must also be small enough for WebKit to read.
+    if(size&&size+v.byteLength>16*1024*1024){
+      chunks.push(new Blob(parts));parts=[];size=0;
+    }
+    indices[index]=views.length;
+    views.push({...v,buffer:chunks.length,byteOffset:size});
+    parts.push(slice(v));
+    size+=v.byteLength;
+    if(size%4){const pad=4-size%4;parts.push(new Uint8Array(pad));size+=pad;}
+  }
+  if(!size)return source;
+  chunks.push(new Blob(parts));
+  json.bufferViews=views;
+  for(const a of accessors)a.bufferView=indices[a.bufferView];
+
+  const urls=[];
+  const url=blob=>{const u=URL.createObjectURL(blob);urls.push(u);return u;};
+  const release=()=>{
+    activeMaps?.delete(json.buffers[0].uri);
+    for(const u of urls)URL.revokeObjectURL(u);
+    urls.length=0;
+  };
+  try{
+    for(const image of images){
+      image.uri=url(slice(bufferViews[image.bufferView],image.mimeType));
+      delete image.bufferView;
+    }
+    json.buffers=chunks.map(chunk=>({byteLength:chunk.size,uri:url(chunk)}));
+    if(activeMaps){
+      // The viewer's queue can skip images not yet started when a dialog closes.
+      json.asset.extras={...json.asset.extras,catalogMap:true};
+      activeMaps.add(json.buffers[0].uri);
+    }
+    const preview=new Blob([JSON.stringify(json)],{type:'model/gltf+json'});
+    signal.addEventListener('abort',release,{once:true});
+    return preview;
+  }catch(error){release();throw error;}
+}
+
+// Keep the number of in-flight texture decodes bounded in the editor, too.
+export async function parsePreview(loader,source,item,section,signal) {
+  signal.throwIfAborted();
+  const slices=useSlices(item,section)?new AbortController():null;
+  try{
+    const preview=slices?await slicedPreview(source,slices.signal):source;
+    signal.throwIfAborted();
+    const data=await preview.arrayBuffer();
+    signal.throwIfAborted();
+    if(preview!==source){
+      loader.register(parser=>{
+        const slots=Array(16).fill(Promise.resolve());
+        return {name:'mapImages',loadTexture(index){
+          const task=slots.shift().then(()=>signal.aborted?null:parser.loadTexture(index));
+          slots.push(task.then(()=>{},()=>{}));
+          return task;
+        }};
+      });
+    }
+    const asset=await loader.parseAsync(data,'');
+    return {asset,data};
+  }finally{
+    slices?.abort();
+  }
+}

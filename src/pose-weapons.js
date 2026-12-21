@@ -112,10 +112,13 @@ export function createWeaponMount() {
     if (!item) throw Error('武器不存在');
     const asset = formAsset(item,form);
     const source = await loadModelFile(asset,'glb',{signal:request.signal});
+    if (request.signal.aborted) return;
     const blob = await shapeWeapon(source,item,form);
+    if (request.signal.aborted) return;
     const surfaces = await loadWeaponSurfaces(asset, blob, request.signal);
     if (request.signal.aborted) return;
     const data = await blob.arrayBuffer();
+    if (request.signal.aborted) return;
     const gltf = await new GLTFLoader().parseAsync(data, '');
     const {scene} = gltf;
     if (request.signal.aborted) { dispose(scene); return; }

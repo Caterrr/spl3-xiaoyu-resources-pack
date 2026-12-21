@@ -1,3 +1,4 @@
+import {characterBytes, checkSelection} from './character-assets.mjs';
 import {disposeModel} from './model-disposal.mjs';
 import {hairVisibility,hideEarsIndex,hideHairIndex,readHeadgearAdjustment,saveHeadgearAdjustment} from './customizer-headgear-adjustment.js';
 import {DEFAULT_HAIR_GRADIENT, hairGradientMaps, hairGradientWeights, normalizeHairGradient} from './hair-gradient.js';
@@ -147,11 +148,8 @@ export function normalize(input, catalog) {
 export function avatarId(s){return 'Player0'+(Number(s.species==='octopus')*2+Number(s.gender==='male'));}
 export function browId(s){return `Eyb_${s.species==='octopus'?'OCT':'SQD'}00${s.brow}_${s.gender==='male'?'M':'F'}`;}
 
-const cache=new Map();
-let cachedBytes=0;
-export async function assetBytes(entry) {
-  if(cache.has(entry.id)){const hit=cache.get(entry.id);cache.delete(entry.id);cache.set(entry.id,hit);return hit;}
-  const pending=(async()=>{
+export function assetBytes(entry) {
+  return characterBytes(entry.sha256+':'+entry.bytes, async () => {
     const response=await fetch(entry.url,{signal:AbortSignal.timeout(60000)});
     if(!response.ok)throw Error('模型下载失败，请重试');
     let bytes=await response.arrayBuffer();
@@ -160,15 +158,15 @@ export async function assetBytes(entry) {
     if(bytes.byteLength!==entry.bytes)throw Error('模型文件不完整，请重试');
     const hash=[...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(x=>x.toString(16).padStart(2,'0')).join('');
     if(hash!==entry.sha256)throw Error('模型校验失败，请重试');
-    pending.bytes=bytes.byteLength;
-    if(cache.get(entry.id)===pending){cachedBytes+=bytes.byteLength;while(cachedBytes>64*1024*1024&&cache.size>1){const key=cache.keys().next().value;const value=cache.get(key);cache.delete(key);cachedBytes-=value.bytes||0;}}
     return bytes;
-  })();
-  cache.set(entry.id,pending);
-  try{return await pending;}catch(e){cache.delete(entry.id);throw e;}
+  });
 }
 
-export async function loadAsset(entry){return new GLTFLoader().parseAsync(await assetBytes(entry),'');}
+export async function loadAsset(entry,stale){
+  const bytes=await assetBytes(entry);
+  checkSelection(stale);
+  return new GLTFLoader().parseAsync(bytes,'');
+}
 
 export function rigOf(scene){let found;scene.traverse(o=>{if(o.userData.canonicalRig)found=o;});if(!found)throw Error('角色骨骼缺失');return found;}
 function allBones(root){const result=new Map();function visit(node){for(const child of node.children)if(child.isBone){result.set(child.name,child);visit(child);}}visit(root);return result;}
@@ -301,14 +299,18 @@ async function maskBody(mesh,url){
   base.ctx.putImageData(base.pixels,0,0);replaceMap(m,base.canvas);m.alphaTest=.5;m.transparent=false;m.needsUpdate=true;
 }
 
-export async function assemble(catalog,state){
+export async function assemble(catalog,state,stale){
+  checkSelection(stale);
   const id=avatarId(state),outfit=catalog.outfits.find(x=>x.id===state.outfit);
-  const loaded=await Promise.allSettled([loadAsset(catalog.avatars.find(x=>x.id===id)),loadAsset(outfit),loadAsset(catalog.brows.find(x=>x.id===browId(state))),...(!outfit.hideHair?[loadAsset(catalog.hair.find(x=>x.id===state.hair))]:[])]);
+  const entries=[catalog.avatars.find(x=>x.id===id),outfit,catalog.brows.find(x=>x.id===browId(state))];
+  if(!outfit.hideHair)entries.push(catalog.hair.find(x=>x.id===state.hair));
+  const loaded=await Promise.allSettled(entries.map(entry=>loadAsset(entry,stale)));
   const failure=loaded.find(x=>x.status==='rejected');
   if(failure){for(const x of loaded)if(x.status==='fulfilled')dispose(x.value.scene);throw failure.reason;}
   const [body,wear,brow,hair]=loaded.map(x=>x.value),character=new THREE.Group();character.name='Raiders_Character';
   character.add(body.scene);
   try{
+    checkSelection(stale);
     const rig=rigOf(body.scene),roles={};body.scene.traverse(o=>{if(o.userData.role)roles[o.userData.role]=o;});
     if(!roles.body||!roles.eye||!roles.face||!roles.faceNoEars)throw Error('角色部件不完整');
     const hideHair=hairVisibility(hair?.scene);
@@ -323,6 +325,7 @@ export async function assemble(catalog,state){
     const hairMaps=hairGradientMaps(hair?.scene);
     joinAsset(character,wear.scene,rig);joinAsset(character,brow.scene,rig);if(hair)joinAsset(character,hair.scene,rig);
     await maskBody(roles.body,wear.scene.userData.bodyMasks[id]);
+    checkSelection(stale);
     const eyeImages=await Promise.all(body.scene.userData.eyes.map(image));
     const eyeCanvas=canvasImage(eyeImages[state.eye]);replaceMap(roles.eye.material,eyeCanvas.canvas);
     const skin=await prepareSkin(body.scene,state,'raiders');setSkinColor(skin,state.skinColor,state.skinPreset);

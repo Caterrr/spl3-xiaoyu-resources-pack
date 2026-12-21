@@ -145,7 +145,7 @@ export function createLookPreview(stage, assetsFor, {interactive=false}={}){
       const {core,catalog}=await assetsFor(look.game);
       if(ticket!==request)return;
       const state=core.normalize(core.restoreSkinSave(look.state)||look.state,catalog);
-      const model=await core.assemble(catalog,state);
+      const model=await core.assemble(catalog,state,()=>ticket!==request);
       const {character}=model;
       if(ticket!==request){core.dispose(character);return;}
       const saved=lookAction(look.state,core.previewPoses);

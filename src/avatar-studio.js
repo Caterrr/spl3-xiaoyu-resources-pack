@@ -236,7 +236,7 @@ async function build(){
   try {
     const standing=await engine.loadPreviewPose('stand');
     if(ticket!==modelTicket)return;
-    const result=next=await engine.assemble(catalog,{...state});
+    const result=next=await engine.assemble(catalog,{...state},()=>ticket!==modelTicket);
     if(ticket!==modelTicket){engine.dispose(result.character);return;}
     result.adjustHeadgear?.(state.headgearAdjustment);
     engine.setPreviewPose(result,standing);

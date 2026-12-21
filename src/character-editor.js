@@ -275,8 +275,9 @@ export function mountCharacterEditor({gameKey,readStart,saveView,openScene,studi
     cancelPoseMotion();
     const ticket=++requestId;loading=true;hasError=false;updateDownload();showStatus('加载搭配…');previewFeedback.textContent='';downloadStatus.textContent='';
     const requested={...state};
+    let next;
     try{
-      const next=await assemble(catalog,requested);
+      next=await assemble(catalog,requested,()=>ticket!==requestId);
       if(ticket!==requestId){dispose(next.character);return;}
       next.adjustHeadgear?.(state.headgearAdjustment);
       // Colour changes during a model load apply to the newest selected values.
@@ -285,7 +286,7 @@ export function mountCharacterEditor({gameKey,readStart,saveView,openScene,studi
       const previous=model;model=next;scene.add(model.character);if(previous){scene.remove(previous.character);dispose(previous.character);}
       showStatus('');loading=false;hasError=false;updateDownload();fitCamera(resetView||!previous);
       if(weapon) await refreshWeapon();
-    }catch(e){if(ticket!==requestId)return;loading=false;hasError=true;showStatus(loadingFailure('搭配加载失败。'),true);updateDownload();}
+    }catch(e){if(next&&next!==model)dispose(next.character);if(ticket!==requestId)return;loading=false;hasError=true;showStatus(loadingFailure('搭配加载失败。'),true);updateDownload();}
   }
   function change(patch){
     if ('skinColor' in patch && !('skinPreset' in patch)) patch={...patch,skinPreset:null};

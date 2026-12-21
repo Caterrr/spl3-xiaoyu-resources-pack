@@ -1,3 +1,4 @@
+import {parsePreview} from '../model-preview.mjs';
 import {frameDistance} from './framing.mjs';
 import {disposeModel as dispose} from '../model-disposal.mjs';
 import {studioShadows} from '../studio-shadows.mjs';
@@ -54,7 +55,13 @@ export function makeStage(surface,onCamera,onSelect,onTransform,onJoint,onSample
   arrows[axis]=arrow;gizmo.add(arrow);
  }
  gizmo.visible=false;scene.add(gizmo);
- let selected=null,tool='view',axis='free',locked=false,loading=0,active=null,suppressed=false,exporting=false,desired=new Set(),generation=0;
+ let selected=null,tool='view',axis='free',locked=false,active=null,suppressed=false,exporting=false,generation=0;
+ // A discarded build may still be decoding while the current scene is ready.
+ function loading(){
+  let count=0;
+  for(const e of current.values())if(e.pending)count++;
+  return count;
+ }
  const draw=()=>{
   if(exporting)return;
   const entry=current.get(selected);
@@ -117,10 +124,20 @@ export function makeStage(surface,onCamera,onSelect,onTransform,onJoint,onSample
   renderer.toneMapping={linear:T.LinearToneMapping,neutral:T.NeutralToneMapping,aces:T.ACESFilmicToneMapping,agx:T.AgXToneMapping}[l.tone]??T.NeutralToneMapping;
   renderer.toneMappingExposure=l.exposure;draw();
  }
+ function releaseContents(e){
+  // Props attached to a bone are independent entries and may still be in use.
+  for(const child of current.values()){
+   if(child.attachedFrom&&e.wrapper.getObjectById(child.attachedFrom.id)){
+    root.add(child.wrapper);child.attachedFrom=null;
+   }
+  }
+  e.held?.clear();e.puppet?.gaze?.blink?.dispose();
+  for(const old of [...e.wrapper.children]){old.removeFromParent();dispose(old,true);}
+ }
  function remove(e){
-  e.abort?.abort();e.attachedFrom?.remove(e.wrapper);
-  for(const child of [...current.values()])if(child.attachedFrom&&e.wrapper.getObjectById(child.attachedFrom.id))root.add(child.wrapper),child.attachedFrom=null;
-  e.wrapper.removeFromParent();e.held?.clear();e.puppet?.gaze?.blink?.dispose();dispose(e.wrapper);if(e.extra)scene.remove(e.extra);
+  e.gen++;e.abort?.abort();
+  releaseContents(e);
+  e.wrapper.removeFromParent();if(e.extra)scene.remove(e.extra);
  }
  function apply(e,a){
   const v=transform(a),outer=e.wrapper;
@@ -138,28 +155,43 @@ export function makeStage(surface,onCamera,onSelect,onTransform,onJoint,onSample
   l2.position.copy(center).add(new T.Vector3(-.6,1,-.65));group.add(l1,l2);e.extra=group;scene.add(group);
  }
  async function build(e,a){
-  const now=++e.gen;e.abort?.abort();e.abort=new AbortController();const signal=e.abort.signal;loading++;
+  ++e.gen;e.abort?.abort();e.abort=new AbortController();
+  const signal=e.abort.signal;
+  let weaponAsset,actual,made,held,item,profile,pose,puppet,installed=false;
   try{
-   let weaponAsset,actual,made,held,item,profile,pose,puppet;
    if(a.kind==='character'){
-    profile=await loadProfile(a.game);made=await profile.core.assemble(profile.catalog,profile.core.normalize(a.state,profile.catalog));actual=made.character;
+    profile=await loadProfile(a.game);
+    signal.throwIfAborted();
+    made=await profile.core.assemble(profile.catalog,profile.core.normalize(a.state,profile.catalog),()=>signal.aborted);
+    actual=made.character;
+    signal.throwIfAborted();
     pose=a.pose&&a.pose!=='rest'?await profile.core.loadPreviewPose(a.pose):null;
+    signal.throwIfAborted();
     puppet=createPoseRig(made,()=>profile.core.setPreviewPose(made,pose,false));
     syncVisibility(puppet,profile,made.state);
-    if(a.weapon&&a.pose!=='rest'){held=createWeaponMount();await held.set(made,a.pose,a.weapon);}
+    if(a.weapon&&a.pose!=='rest'){
+     held=createWeaponMount();
+     signal.addEventListener('abort',held.clear,{once:true});
+     try{await held.set(made,a.pose,a.weapon);}
+     finally{signal.removeEventListener('abort',held.clear);}
+    }
    }else{
-    let data;
-    if(a.kind==='import'){const blob=await binary(a.assetId);if(!blob)throw Error('本地导入文件不在当前浏览器');data=await blob.arrayBuffer();}
-    else{
+    let file;
+    if(a.kind==='import'){
+     file=await binary(a.assetId);
+     if(!file)throw Error('本地导入文件不在当前浏览器');
+    }else{
      item=await findItem(a);
+     signal.throwIfAborted();
      if(a.section==='weapons'){
       weaponAsset=await weaponModel(item,selection(a.weapon).form,signal);
-      data=await weaponAsset.blob.arrayBuffer();
-     }else data=await (await loadModelFile(item,'glb',{signal})).arrayBuffer();
+      file=weaponAsset.blob;
+     }else file=await loadModelFile(item,'glb',{signal});
     }
-    const asset=await new GLTFLoader().parseAsync(data,'');
-    if(item?.nativeBombMotions)(await import('../bomb-motion.mjs')).restPose(T,asset);
+    const {asset,data}=await parsePreview(new GLTFLoader(),file,item,a.section,signal);
     actual=asset.scene;
+    signal.throwIfAborted();
+    if(item?.nativeBombMotions)(await import('../bomb-motion.mjs')).restPose(T,asset);
     if(a.section==='weapons')weaponFill(actual,selection(a.weapon).light);
     if(item?.studioReflection){
      const {studioReflection}=await import('../studio-reflection.mjs');
@@ -185,14 +217,20 @@ export function makeStage(surface,onCamera,onSelect,onTransform,onJoint,onSample
     }
     fitOnGround(actual,['scenes','maps'].includes(a.section)?8:1.15);
    }
-   if(now!==e.gen||!desired.has(a.id)){held?.clear();dispose(actual);return;}
-   for(const child of [...current.values()])if(child.attachedFrom&&e.wrapper.getObjectById(child.attachedFrom.id))root.add(child.wrapper),child.attachedFrom=null;
-   e.held?.clear();e.puppet?.gaze?.blink?.dispose();for(const old of [...e.wrapper.children]){old.removeFromParent();dispose(old);}
+   signal.throwIfAborted();
    actual.traverse(obj=>studioShadows(obj,true,true));
+   releaseContents(e);
    e.wrapper.add(actual);Object.assign(e,{made,puppet,held,item,weaponAsset,weapon:a.weapon,profile,pose,ready:true,error:null});
+   installed=true;
    if(puppet)updateJoints(e,e.spec);
-  }catch(err){if(now===e.gen&&err.name!=='AbortError')e.error=err.message||'模型加载失败';}
-  finally{loading--;}
+  }catch(err){
+   if(!signal.aborted)e.error=err.message||'模型加载失败';
+  }finally{
+   if(!installed){
+    if(e.abort.signal===signal)e.abort.abort();
+    held?.clear();puppet?.gaze?.blink?.dispose();dispose(actual,true);
+   }
+  }
  }
  const modelCode=a=>JSON.stringify([a.kind,a.game,a.itemId,a.assetId,a.state,a.pose,a.weapon]);
  function previewWeapon(id,hex){
@@ -209,12 +247,11 @@ export function makeStage(surface,onCamera,onSelect,onTransform,onJoint,onSample
  }
  async function recolor(e,a){
   const version=e.gen;
-  e.weapon=a.weapon;loading++;
+  e.weapon=a.weapon;
   try{
    if(e.weaponAsset)await e.weaponAsset.paint(selection(a.weapon).ink);
    else await e.held.set(e.made,a.pose,a.weapon);
   }catch(err){if(e.gen===version&&err.name!=='AbortError')e.error=err.message||'武器改色失败';}
-  finally{loading--;}
  }
  const jointCode=a=>JSON.stringify([a.joints,a.hands]);
  function updateJoints(e,a){
@@ -243,7 +280,7 @@ export function makeStage(surface,onCamera,onSelect,onTransform,onJoint,onSample
  }
  async function sync(actors){
   overlay.cancel();
-  const turn=++generation;desired=new Set(actors.map(a=>a.id));
+  const turn=++generation,desired=new Set(actors.map(a=>a.id));
   for(const [id,e] of current)if(!desired.has(id)){remove(e);current.delete(id);}
   const work=[];
   for(const a of actors){
@@ -421,7 +458,7 @@ export function makeStage(surface,onCamera,onSelect,onTransform,onJoint,onSample
   e.spec={...e.spec,...patch};apply(e,e.spec);onTransform(e.spec.id,patch,true);draw();
  },{passive:false});
  async function capture(w,{pass='color',photo=null}={}){
-  if(loading)throw Error('请等模型加载完成');
+  if(loading())throw Error('请等模型加载完成');
   const {width,height}=outputSize(w);
   const dst=document.createElement('canvas');dst.width=width;dst.height=height;
   const ctx=dst.getContext('2d');if(!ctx)throw Error('浏览器没有可用的画布');
@@ -461,7 +498,7 @@ export function makeStage(surface,onCamera,onSelect,onTransform,onJoint,onSample
  // Use the saved lens at the card's aspect ratio without moving the editor
  // camera, resizing its canvas or baking selection and pose controls into it.
  function paintPreview(ctx){
-  if(loading||exporting||renderer.getContext().isContextLost())return false;
+  if(loading()||exporting||renderer.getContext().isContextLost())return false;
   const {width,height}=ctx.canvas,view=cam.clone();
   if(focus){view.position.fromArray(focus.position);view.lookAt(new T.Vector3().fromArray(focus.target));view.fov=focus.fov;}
   view.aspect=width/height;view.updateProjectionMatrix();
@@ -478,12 +515,12 @@ export function makeStage(surface,onCamera,onSelect,onTransform,onJoint,onSample
  function destroy(){
   window.removeEventListener('site-theme-change',updateSelectionColor);
   for(const e of current.values())remove(e);
-  current.clear();desired.clear();orbit.dispose();key.shadow.dispose();
+  generation++;current.clear();orbit.dispose();key.shadow.dispose();
   dispose(scene);renderer.dispose();renderer.forceContextLoss();
   if(moveFrame!=null)cancelAnimationFrame(moveFrame);
   overlay.destroy();canvas.remove();
  }
- setCamera({});return {canvas,sync,updateAppearance,previewWeapon,paintPreview,destroy,resize,mode,mark,configurePose:overlay.configure,previewPose,cancelPose:overlay.cancel,commitPose,zoomJoint,unfocus,focused:()=>!!focus,cameraPoint:()=>focus?new T.Vector3().fromArray(focus.position):cam.position.clone(),frame,bounds,setCamera,setupLight,capture,draw,entry:id=>current.get(id),applyPlacement:a=>{const e=current.get(a.id);if(e){e.spec=a;apply(e,a);extraLight(e,a.ownLight);draw();}},retry:()=>{for(const e of current.values())if(e.error)e.code=null;},hasMissing:()=>[...current.values()].some(e=>!e.spec.hidden&&(!!e.error||!e.ready)),loading:()=>loading};
+ setCamera({});return {canvas,sync,updateAppearance,previewWeapon,paintPreview,destroy,resize,mode,mark,configurePose:overlay.configure,previewPose,cancelPose:overlay.cancel,commitPose,zoomJoint,unfocus,focused:()=>!!focus,cameraPoint:()=>focus?new T.Vector3().fromArray(focus.position):cam.position.clone(),frame,bounds,setCamera,setupLight,capture,draw,entry:id=>current.get(id),applyPlacement:a=>{const e=current.get(a.id);if(e){e.spec=a;apply(e,a);extraLight(e,a.ownLight);draw();}},retry:()=>{for(const e of current.values())if(e.error)e.code=null;},hasMissing:()=>[...current.values()].some(e=>!e.spec.hidden&&(!!e.error||!e.ready)),loading};
 }
 function inkRandom(seed){
  let state=BigInt.asUintN(64,BigInt(Math.trunc(seed))*0x9E3779B97F4A7C15n)|1n;

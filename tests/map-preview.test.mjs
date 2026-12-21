@@ -13,8 +13,8 @@ test('matches the bundled model-viewer texture loader once', () => {
 });
 
 test('limits a large batch and frees a slot even if an image fails', async () => {
-  const source = 'return class {loadImageSource(t,e){const i=this,n=this.json,r=this.options;return e(t)}}';
-  const Loader = Function(queueMapImages(source))();
+  const source = 'export default class {loadImageSource(t,e){const i=this,n=this.json,r=this.options;return e(t)}}';
+  const {default:Loader,activeMaps} = await import('data:text/javascript,'+encodeURIComponent(queueMapImages(source)));
   const loader = new Loader();
   loader.json = {images:Array(1202)};
   let inFlight = 0, peak = 0;
@@ -32,6 +32,12 @@ test('limits a large batch and frees a slot even if an image fails', async () =>
   assert.equal(inFlight,0);
   loader.json = {images:[1]};
   assert.equal(loader.loadImageSource(0, () => 42),42);
+  loader.json = {asset:{extras:{catalogMap:true}},buffers:[{uri:'blob:a'}],images:[1]};
+  activeMaps.add('blob:a');
+  assert.equal(await loader.loadImageSource(0, () => 42),42);
+  const stale=loader.loadImageSource(0,()=>assert.fail('decoder ran after close'));
+  activeMaps.delete('blob:a');
+  await assert.rejects(stale,{name:'AbortError'});
 });
 
 test('checks map download integrity and preserves original bytes',async () => {
@@ -42,4 +48,66 @@ test('checks map download integrity and preserves original bytes',async () => {
   assert.deepEqual(new Uint8Array(await file.arrayBuffer()),bytes);
   await assert.rejects(loadModelFile({...item,glbSha256:'bad'},'glb'),/file_integrity/);
   await assert.rejects(loadModelFile({...item,glbBytes:128*1024*1024},'glb'),/file_integrity/);
+});
+
+import {resolveObjectURL} from 'node:buffer';
+import {useSlices,slicedPreview,parsePreview} from '../src/model-preview.mjs';
+
+function fixture(extension='KHR_materials_specular'){
+  // Mesh data spans both sides of an image. Preserve accessor order and alignment.
+  const data=Buffer.from([1,2,0,0,3,4,5,6,7,8,9,10]);
+  const body=JSON.stringify({
+    asset:{version:'2.0'},extensionsUsed:[extension],buffers:[{byteLength:data.length}],
+    bufferViews:[{buffer:0,byteLength:2},{buffer:0,byteOffset:4,byteLength:4},{buffer:0,byteOffset:8,byteLength:4}],
+    accessors:[{bufferView:2},{bufferView:0}],images:[{bufferView:1,mimeType:'image/png'}],
+    meshes:[{primitives:[{attributes:{POSITION:0},indices:1}]}]
+  });
+  const json=body.padEnd(Math.ceil(body.length/4)*4);
+  const words=(...v)=>new Uint32Array(v);
+  return new Blob([words(0x46546c67,2,28+json.length+data.length,json.length,0x4e4f534a),json,
+    words(data.length,0x004e4942),data],{type:'model/gltf-binary'});
+}
+
+test('sliced previews keep mesh and image bytes intact and revoke every temporary URL',async()=>{
+  const file=fixture(),source=await file.arrayBuffer(),controller=new AbortController(),active=new Set();
+  const result=await slicedPreview(file,controller.signal,active);
+  const json=JSON.parse(await result.text()),geo=json.buffers[0].uri,pic=json.images[0].uri;
+  assert.equal(active.has(geo),true);
+  assert.equal(resolveObjectURL(pic).type,'image/png');
+  assert.deepEqual([...new Uint8Array(await resolveObjectURL(pic).arrayBuffer())],[3,4,5,6]);
+  assert.deepEqual([...new Uint8Array(await resolveObjectURL(geo).arrayBuffer())],[1,2,0,0,7,8,9,10]);
+  assert.deepEqual(json.accessors.map(a=>json.bufferViews[a.bufferView].byteOffset),[4,0]);
+  controller.abort();
+  assert.equal(active.size,0);
+  for(const url of [geo,pic])assert.equal(resolveObjectURL(url),undefined);
+  assert.deepEqual(await file.arrayBuffer(),source);
+});
+
+test('unsupported layouts and custom material readers keep the original GLB',async()=>{
+  const big={glbBytes:100*1024*1024};
+  assert.equal(useSlices(big,'maps'),true);
+  assert.equal(useSlices({...big,surfaceProfile:'spl3-showcase'},'props'),false);
+  assert.equal(useSlices(big,'weapons'),false);
+  assert.equal(useSlices(undefined,'maps'),false);
+  const file=fixture('EXT_meshopt_compression');
+  assert.equal(await slicedPreview(file,new AbortController().signal),file);
+});
+
+test('a failed editor parse cleans up slices and skips queued decodes after cancellation',async()=>{
+  const controller=new AbortController();
+  let register,geometry,image,calls=0;
+  const loader={
+    register(fn){register=fn;},
+    async parseAsync(bytes){
+      const json=JSON.parse(new TextDecoder().decode(bytes));
+      geometry=json.buffers[0].uri;image=json.images[0].uri;
+      assert(resolveObjectURL(geometry));
+      const queue=register({loadTexture(){calls++;controller.abort();}});
+      await Promise.all(Array.from({length:90},(_,i)=>queue.loadTexture(i)));
+      throw Error('stopped');
+    }
+  };
+  await assert.rejects(parsePreview(loader,fixture(),{glbBytes:20*1024*1024},'maps',controller.signal),/stopped/);
+  assert.equal(calls,1);
+  for(const url of [geometry,image])assert.equal(resolveObjectURL(url),undefined);
 });

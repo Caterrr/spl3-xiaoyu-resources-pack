@@ -334,8 +334,7 @@ async function buildScene({fit=false}={}){
  note(t(doc.actors.length?'loadingScene':'emptyScene'));
  const pending=stage.sync(doc.actors);modelDownloads();syncDownload();
  const r=await pending;
- // Older builds can finish last and release the final loading lock.
- if(r.stale||v!==buildVersion||pid!==projectChange){syncDownload();return;}
+ if(r.stale||v!==buildVersion||pid!==projectChange)return;
  if((fit||first)&&doc.actors.length&&!r.errors.length){started=true;stage.frame();}else if(!r.errors.length&&doc.actors.length)started=true;
  $('retry-scene').hidden=!r.errors.length;note(r.errors.length?r.errors.join('；'):t(doc.actors.length?'sceneReady':'emptyScene'),!r.errors.length);
  if(missingImage&&doc.wallpaper.background==='photo'&&!r.errors.length)note(pt('missingPhoto'));

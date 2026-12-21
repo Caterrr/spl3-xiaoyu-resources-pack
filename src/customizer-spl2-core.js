@@ -1,3 +1,4 @@
+import {characterBytes, checkSelection} from './character-assets.mjs';
 import {catalogData} from './catalog-data.mjs';
 import * as THREE from './vendor/three/build/three.module.min.js';
 import {arrangeMesh} from './hair-arrange-mesh.js';
@@ -39,27 +40,22 @@ export async function expandCatalog(data) {
   return buildCatalog(data, catalogs);
 }
 
-// Cache only verified bytes. Parsing again gives each in-flight outfit its own
-// materials, bone transforms and texture lifetime, including during a rapid switch.
-const sources = new Map();
-async function load(entry) {
-  const key = entry.glbSha256;
-  if (!sources.has(key)) {
-    const bytes = loadModelFile(entry, 'glb', {base:import.meta.url}).then(blob => blob.arrayBuffer())
-      .catch(error => { sources.delete(key); throw error; });
-    if (sources.size >= 14) sources.delete(sources.keys().next().value);
-    sources.set(key, bytes);
-  }
+async function load(entry, stale) {
+  const bytes = await characterBytes(entry.glbSha256 + ':' + entry.glbBytes, async () => {
+    const blob = await loadModelFile(entry, 'glb', {base:import.meta.url});
+    return blob.arrayBuffer();
+  });
+  checkSelection(stale);
   const manager = new THREE.LoadingManager();
   let failed = false;
   manager.onError = () => { failed = true; };
-  const bytes = await sources.get(key);
   const data = await new GLTFLoader(manager).parseAsync(bytes, '');
   if (failed) {
     dispose(data.scene);
     throw Error('喷2贴图读取失败');
   }
   try {
+    checkSelection(stale);
     let clothMaps;
     if (entry.surfaceProfile === 'spl3-showcase') {
       const {applyShowcase} = await import('./showcase.mjs');
@@ -385,7 +381,8 @@ function editorJoint(name) {
   return Object.hasOwn(jointNames,base) ? jointNames[base] + name.slice(base.length) : name;
 }
 const rad = THREE.MathUtils.degToRad;
-export async function assemble(catalog, input) {
+export async function assemble(catalog, input, stale) {
+  checkSelection(stale);
   const state = normalize(input, catalog);
   const avatar = avatarId(state);
   const asset = (section, key) => catalog[section].find(e => e.id === state[key]).variants?.[state.gender];
@@ -394,8 +391,9 @@ export async function assemble(catalog, input) {
   const character = new THREE.Group();
   character.name = avatar;
   const jobs = [catalog.avatars.find(x => x.source === avatar), hair, hat, clothes, pants, shoes];
-  const results = await Promise.allSettled([...jobs.map(entry => entry && load(entry)),image('body'),image('ink')]);
+  const results = await Promise.allSettled([...jobs.map(entry => entry && load(entry, stale)),image('body'),image('ink')]);
   try {
+    checkSelection(stale);
     for (const result of results) if (result.status === 'rejected') throw result.reason;
     const [base,style,cap,shirt,bottom,pair,masks,ink] = results.map(r => r.value);
     const rig = base.children.find(node => node.name === avatar);

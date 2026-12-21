@@ -1,3 +1,4 @@
+import {parsePreview} from '../model-preview.mjs';
 import {studioShadows} from '../studio-shadows.mjs';
 import {weaponFile,weaponModel,weaponFill,selection} from '../weapon-forms.js';
 import {createWeaponMount} from '../pose-weapons.js';
@@ -208,17 +209,17 @@ export class StudioStage {
         const {core,catalog}=await characterSource(actor.game);
         if(this.slots.get(actor.id)!==slot)return;
         slot.core=core;slot.weaponMount=createWeaponMount();
-        slot.model=await core.assemble(catalog,core.normalize(actor.look,catalog));
+        slot.model=await core.assemble(catalog,core.normalize(actor.look,catalog),()=>slot.controller.signal.aborted);
         object=slot.model.character;
       } else {
         const {form,ink}=selection(actor.weapon),signal=slot.controller.signal;
         const blob=actor.section==='weapons'||actor.item.section==='weapons'||actor.weapon?.startsWith('prop/')?
           await weaponFile(await weaponModel(actor.item,form,signal),ink,'glb',signal):
           await loadModelFile(actor.item,'glb',{signal});
-        const data=await blob.arrayBuffer();
-        const asset=await new GLTFLoader().parseAsync(data,'');
-        if(actor.item?.nativeBombMotions)(await import('../bomb-motion.mjs')).restPose(THREE,asset);
+        const {asset,data}=await parsePreview(new GLTFLoader(),blob,actor.item,actor.section||actor.item.section,signal);
         object=asset.scene;
+        signal.throwIfAborted();
+        if(actor.item?.nativeBombMotions)(await import('../bomb-motion.mjs')).restPose(THREE,asset);
         weaponFill(object,selection(actor.weapon).light);
         if(actor.item.studioReflection){
          const {studioReflection}=await import('../studio-reflection.mjs');
@@ -256,8 +257,8 @@ export class StudioStage {
       this.transform(actor);
       if(slot.model) await this.pose(actor);
     } catch(error) {
-      if(this.slots.get(actor.id)!==slot)return;
       if(object && !slot.group)dispose(object);
+      if(this.slots.get(actor.id)!==slot)return;
       this.remove(actor.id);
       throw error;
     }

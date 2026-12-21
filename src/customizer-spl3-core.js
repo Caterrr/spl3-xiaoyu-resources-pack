@@ -1,3 +1,4 @@
+import {checkSelection} from './character-assets.mjs';
 import {hairProfile,hairAsset,fitHair,coveredHair} from './customizer-spl3-hair.js';
 import {DEFAULT_HAIR_GRADIENT, hairGradientMaps, normalizeHairGradient} from './hair-gradient.js';
 import * as THREE from './vendor/three/build/three.module.min.js';
@@ -109,9 +110,9 @@ export function wearFlags(catalog,state) {
   return {...flags, integratedHeadgear,
     alternateHeadgear:!integratedHeadgear&&hasAlternateHeadgear(variant(selectedHeadgear(catalog,state),state))};
 }
-async function load(entry){
+async function load(entry,stale){
   if(!entry||entry.game!=='spl3'||!entry.id.startsWith('spl3:'))throw Error('服装与角色必须来自喷3');
-  const asset=await loadAsset(entry);
+  const asset=await loadAsset(entry,stale);
   if(!entry.headMount&&asset.scene.userData.game!=='spl3'){dispose(asset.scene);throw Error('模型游戏版本不匹配');}
   return asset;
 }
@@ -122,7 +123,8 @@ async function maskBody(mesh,urls){
   for(const mask of masks){const alpha=canvasImage(mask,base.canvas.width,base.canvas.height).pixels.data;for(let i=3;i<base.pixels.data.length;i+=4)base.pixels.data[i]=Math.min(base.pixels.data[i],alpha[i]);}
   base.ctx.putImageData(base.pixels,0,0);replaceMap(mesh.material,base.canvas);mesh.material.alphaTest=.5;mesh.material.transparent=false;mesh.material.needsUpdate=true;
 }
-export async function assemble(catalog,input){
+export async function assemble(catalog,input,stale){
+  checkSelection(stale);
   const state=normalize(input,catalog),flags=wearFlags(catalog,state);
   const outfit=catalog.clothes.find(e=>e.id===state.outfit),shoe=catalog.shoes.find(e=>e.id===state.shoes);
   const headgear=outfitHeadgear(catalog,state) ?? selectedHeadgear(catalog,state);
@@ -135,16 +137,18 @@ export async function assemble(catalog,input){
   entries.hair=variant(catalog.hair.find(e=>e.id===state.hair),state);
   const style=state.headgearStyle&&flags.alternateHeadgear?alternateHeadgearStyle(entries.headgear,entries.hair):null;
   const arrangement=await hairProfile(entries.hair.source,entries.headgear?.source,Boolean(style));
+  checkSelection(stale);
   entries.hair=hairAsset(entries.hair,arrangement);
   const fitRequest=entries.headgear&&!style&&!arrangement?loadHeadgearFit(entries.headgear,entries.hair):null;
   const keys=Object.keys(entries);
-  const loaded=await Promise.allSettled([...keys.map(key=>load(entries[key])),fitRequest]);
+  const loaded=await Promise.allSettled([...keys.map(key=>load(entries[key],stale)),fitRequest]);
   const fit=loaded.pop();
   const failure=fit.status==='rejected'?fit:loaded.find(r=>r.status==='rejected');
   if(failure){for(const r of loaded)if(r.status==='fulfilled')dispose(r.value.scene);throw failure.reason;}
   const assets=Object.fromEntries(keys.map((key,i)=>[key,loaded[i].value]));
   const character=new THREE.Group();character.name='Splatoon3_Character';character.add(assets.body.scene);
   try{
+    checkSelection(stale);
     fitHair(assets.hair.scene,entries.hair,entries.headgear?.source,Boolean(style),arrangement);
     const hairMaps=hairGradientMaps(assets.hair.scene);
     const rig=rigOf(assets.body.scene),roles={};assets.body.scene.traverse(o=>{if(o.userData.role)roles[o.userData.role]=o;});
@@ -210,6 +214,7 @@ export async function assemble(catalog,input){
     if(entries.bottom)masks.push(maskFor(entries.bottom));
     if(entries.shoes)masks.push(maskFor(entries.shoes));
     await maskBody(roles.body,masks);
+    checkSelection(stale);
     const eyeImages=await Promise.all(assets.body.scene.userData.eyes.map(image));
     const eyeCanvas=canvasImage(eyeImages[state.eye],Math.max(...eyeImages.map(im=>im.width)),Math.max(...eyeImages.map(im=>im.height)));replaceMap(roles.eye.material,eyeCanvas.canvas);
     const skin=await prepareSkin(assets.body.scene,state,'spl3',legwearSkin);setSkinColor(skin,state.skinColor,state.skinPreset);

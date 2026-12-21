@@ -6,10 +6,14 @@ export function queueMapImages(viewer) {
     console.warn('The image loader has changed. Retest the largest gallery maps.');
     return viewer;
   }
-  return viewer.replace(start, `loadImageSource(t,e){
- if(this.json.images.length<200)return this.catalogImage(t,e);
+  return 'export const activeMaps=new Set();\n'+viewer.replace(start, `loadImageSource(t,e){
+ const map=this.json.asset?.extras?.catalogMap&&this.json.buffers[0].uri;
+ if(!map&&this.json.images.length<200)return this.catalogImage(t,e);
  const slots=this.textureSlots??=Array(16).fill(Promise.resolve());
- const request=slots.shift().then(()=>this.catalogImage(t,e));
+ const request=slots.shift().then(()=>{
+  if(map&&!activeMaps.has(map))throw new DOMException('Preview closed','AbortError');
+  return this.catalogImage(t,e);
+ });
  slots.push(request.then(()=>{},()=>{}));
  return request;
 }catalogImage(t,e){const i=this,n=this.json,r=this.options;`);
