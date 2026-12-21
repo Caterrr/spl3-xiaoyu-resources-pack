@@ -1,35 +1,5 @@
 import {interfaceText} from '../customizer-language.js';
-let profiles;
-function getProfiles() {
-  return profiles??=fetch(new URL('./materials.json',import.meta.url)).then(r=>{
-    if(!r.ok) throw Error('Ink profiles unavailable');
-    return r.json();
-  }).catch(error=>{profiles=undefined;throw error;});
-}
-function createWorker() {
-  const worker=new Worker(new URL('./worker.mjs',import.meta.url),{type:'module'});
-  const pending=new Map();let seq=0,failed;
-  function rejectAll(error) {
-    for(const job of pending.values())job.reject(error);
-    pending.clear();
-  }
-  worker.onmessage=({data})=>{
-    const job=pending.get(data.id);if(!job)return;
-    pending.delete(data.id);
-    if(data.error)job.reject(Error(data.error));else job.resolve(data.result);
-  };
-  worker.onerror=()=>{failed=Error('Ink worker failed');rejectAll(failed);};
-  return {
-    request(type,data) {
-      if(failed)return Promise.reject(failed);
-      const id=++seq;
-      return new Promise((resolve,reject)=>{
-        pending.set(id,{resolve,reject});worker.postMessage({type,id,...data});
-      });
-    },
-    close(){worker.terminate();rejectAll(new DOMException('Cancelled','AbortError'));}
-  };
-}
+import {createWorker, inkProfile} from './profile.mjs';
 // Update only the colour textures so the same scene and camera remain interactive.
 function liveMaterials(viewer) {
   const slots=new Map(), originalEmission=new Map();
@@ -141,8 +111,8 @@ export function bindInkHover(box, signal) {
 }
 
 export async function enableInk({item,signal,original,links,loadBlend,viewer,size,ready,initial,sourceLabel}) {
-  const profile=item.inkProfile === undefined ? (await getProfiles())[item.id] : item.inkProfile;
-  if(signal.aborted || !profile || profile.glb!==item.glbSha256 || profile.blend!==item.blendSha256)return;
+  const profile=await inkProfile(item);
+  if(signal.aborted || !profile)return;
   const box=document.querySelector('#weapon-ink'), swatches=box.querySelector('.ink-swatches');
   const summary=box.querySelector('summary'),custom=box.querySelector('[type=color]');
   const field=box.querySelector('[type=text]'),reset=box.querySelector('.ink-reset'),status=box.querySelector('[role=status]');

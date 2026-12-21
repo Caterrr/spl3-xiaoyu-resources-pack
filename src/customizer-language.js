@@ -243,6 +243,11 @@ Octa 紧身裤|Octa Leggings
 姿势分类|Pose category
 常用姿势|Common Poses
 拍照与表情|Photo poses and expressions
+武器入场|Weapon entry
+武器店试拿|Weapon shop
+当前武器|Current weapon
+手持武器|Held weapon
+不装备|Unequip
 武器动作|Weapon poses
 武器姿势 尚兴广场|The Square Show-Off
 武器姿势|Flip Out

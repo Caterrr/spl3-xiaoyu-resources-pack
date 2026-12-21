@@ -1,4 +1,4 @@
-import {arrangeTwinTails} from './twin-tail-hair.js';
+import {hairProfile,hairAsset,fitHair,coveredHair} from './customizer-spl3-hair.js';
 import {DEFAULT_HAIR_GRADIENT, hairGradientMaps, normalizeHairGradient} from './hair-gradient.js';
 import * as THREE from './vendor/three/build/three.module.min.js';
 import {
@@ -100,7 +100,8 @@ export function headgearRules(catalog,state) {
   const gear=variant(entry,state);
   const hair=variant(catalog.hair.find(e=>e.id===state.hair),state);
   const style=!paired&&state.headgearStyle ? alternateHeadgearStyle(gear,hair) : null;
-  return {fixedPlacement:!gear,hideHair:!!gear?.coversHair,hideEars:!!(style?.hideEars??headgearRule(entry,state).hideEars)};
+  const hideHair=!!gear?.coversHair||coveredHair(hair.source,gear?.source,!!style);
+  return {fixedPlacement:!gear,hideHair,hideEars:!!(style?.hideEars??headgearRule(entry,state).hideEars)};
 }
 export function wearFlags(catalog,state) {
   const flags=catalog.clothes.find(e=>e.id===state.outfit)?.variants?.[state.gender]?.flags;
@@ -133,7 +134,9 @@ export async function assemble(catalog,input){
   if(!headgear.empty)entries.headgear=variant(headgear,state);
   entries.hair=variant(catalog.hair.find(e=>e.id===state.hair),state);
   const style=state.headgearStyle&&flags.alternateHeadgear?alternateHeadgearStyle(entries.headgear,entries.hair):null;
-  const fitRequest=entries.headgear&&!style?loadHeadgearFit(entries.headgear,entries.hair):null;
+  const arrangement=await hairProfile(entries.hair.source,entries.headgear?.source,Boolean(style));
+  entries.hair=hairAsset(entries.hair,arrangement);
+  const fitRequest=entries.headgear&&!style&&!arrangement?loadHeadgearFit(entries.headgear,entries.hair):null;
   const keys=Object.keys(entries);
   const loaded=await Promise.allSettled([...keys.map(key=>load(entries[key])),fitRequest]);
   const fit=loaded.pop();
@@ -142,7 +145,7 @@ export async function assemble(catalog,input){
   const assets=Object.fromEntries(keys.map((key,i)=>[key,loaded[i].value]));
   const character=new THREE.Group();character.name='Splatoon3_Character';character.add(assets.body.scene);
   try{
-    arrangeTwinTails(assets.hair.scene, entries.hair.source, entries.headgear?.source, Boolean(style));
+    fitHair(assets.hair.scene,entries.hair,entries.headgear?.source,Boolean(style),arrangement);
     const hairMaps=hairGradientMaps(assets.hair.scene);
     const rig=rigOf(assets.body.scene),roles={};assets.body.scene.traverse(o=>{if(o.userData.role)roles[o.userData.role]=o;});
     if(!roles.body||!roles.eye||!roles.face||!roles.faceNoEars)throw Error('角色部件不完整');
@@ -169,7 +172,7 @@ export async function assemble(catalog,input){
       roles.face.visible=!hidden;roles.faceNoEars.visible=!!hidden;
     }
 
-    // Keep the existing web fitting for combinations adjusted for intact hairstyles.
+    // Use the authored hat transform together with the matching hair arrangement.
     const nativePlacement=entries.headgear&&!fit.value
       ? (style?.placement ?? standardHeadgearPlacement(entries.headgear,entries.hair))
       : null;

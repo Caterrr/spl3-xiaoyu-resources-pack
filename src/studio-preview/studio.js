@@ -4,7 +4,7 @@ import {showList,watchEnd} from '../list-pages.js';
 import {siteModelUrls} from '../site-model-urls.mjs';
 import {frameWeaponPoster} from '../weapon-poster.js';
 import {interfaceText, bindCatalogLabel, catalogEnglish} from '../customizer-language.js';
-import {compatibleWeapon} from '../pose-weapons.js';
+import {compatibleWeapon, weaponEntry} from '../pose-weapons.js';
 import {loadingFailure} from '../loading-failure.js';
 import {StudioStage,characterSource,dimensions,paintBackground} from './studio-stage.js';
 import {actor,project,records,writeProject,lightPresets,handoff,handoffURL} from './studio-store.js';
@@ -207,7 +207,7 @@ async function drawActors(){
     const v=selection(a.weapon||'prop/'+a.game+'/'+a.item.id);
     el('pose-row').after(weaponControls(v.id,v,async patch=>{
       a.weapon=weaponKey({...v,...patch});changed();drawActors();await loadActor(a);
-    },isCharacter));
+    },{held:isCharacter,item:prop?a.item:weaponEntry(v.key),pose:a.pose,color:a.look?.color}));
   }
   if(!isCharacter)return;
   let core;
@@ -220,7 +220,7 @@ async function drawActors(){
     return;
   }
   if(id!==poseRevision)return;
-  el('pose').replaceChildren(option('初始站姿','rest'),...core.previewPoses.map(p=>option(p.label||p.name||p.id,p.id)));
+  el('pose').replaceChildren(option('初始站姿','rest'),...core.previewPoses.map(p=>option((/^(?:Shop_Wait_|ToHumanStandby_)/.test(p.id)?interfaceText(p.group)+' · ':'')+interfaceText(p.label||p.name||p.id),p.id)));
   el('pose').value=a.pose;
   loadStatus();
 }

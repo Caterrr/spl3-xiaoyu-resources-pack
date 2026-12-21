@@ -1,9 +1,11 @@
+import {currentWeapon, groupPoses, poseCaption, poseClass, poseGroups} from '../weapon-poses.js';
 import {groupModels} from '../catalog-visibility.mjs';
-import {selection,weaponKey,weaponControls,weaponLabel} from '../weapon-forms.js';
+import {selection,weaponKey,weaponControls,weaponLabel,weaponFile} from '../weapon-forms.js';
 import {createRigPanel} from './rig-panel.mjs';
 import {mountHairGradient,bindColorInput} from '../hair-gradient-control.js';
 import {mountHeadgearControls} from '../customizer-headgear-controls.js';
-import {interfaceText} from '../customizer-language.js';
+import {catalogEnglish,interfaceText} from '../customizer-language.js';
+import weaponNames from '../weapon-display-names.js';
 import {createGearBrandFilter} from '../gear-brand-filter.js';
 import {makeCatalogSearch,catalogResult} from '../catalog-search.js';
 import {showList,watchEnd} from '../list-pages.js';
@@ -19,7 +21,7 @@ import {poseThumbnail} from '../pose-thumbnails.js';
 import {listWeapons,compatibleWeapon} from './weapons.mjs';
 import {saveModelFile,loadModelFile} from '../model-files.js';
 import {imageSettings,modelFormats} from './output.mjs';
-import {makeStage,listModels,resource,drawBackground} from './render.mjs';
+import {makeStage,findItem,listModels,resource,drawBackground} from './render.mjs';
 import {actor,project,readProjects,saveProjects,normalizeProject,uuid,copy,outputSize,sizes,swapFrame,limits,lights,games,modelSections,binary,clamp,initialCamera} from './project.mjs';
 
 const $=id=>document.getElementById(id), panel=$('inspector'), dlg=$('scene-dialog'), body=$('dialog-body');
@@ -409,6 +411,12 @@ async function importModel(f){
  const id=uuid();await binary(id,f);add({...actor('spl3',f.name.replace(/\.glb$/i,''),.65),kind:'import',assetId:id});
 }
 function open(title,...items){$('dialog-title').textContent=title;body.replaceChildren(...items);if(!dlg.open)dlg.showModal();}
+function weaponTitle(item,game,english=langIndex===1){
+ const local=weaponNames[game+'/'+item.name]||item.name||item.id;
+ const label=english?catalogEnglish(item,game):local;
+ const level=/Wmn_Shooter_Msn0Lv(\d+)-/.exec(item.id);
+ return (label===item.name?local:label)+(level?' Lv.'+level[1]:'');
+}
 function library(){
  let game='spl3',section='props';
  const search=makeCatalogSearch({label:t('searchModel'),immediate:true,changed:draw});
@@ -427,10 +435,13 @@ function library(){
   stateText.textContent='正在读取目录…';watchEnd(grid);grid.replaceChildren();
   try{
    const list=await listModels(game,section);if(version!==openLibVersion||!dlg.open||!grid.isConnected)return;
-   const rows=groupModels(list).map(it=>catalogResult(query,it)).filter(Boolean);
+   const weapons=section==='weapons';
+   const rows=groupModels(list).map(it=>weapons&&query
+    ?catalogResult(query,it,weaponTitle(it,game,false),weaponTitle(it,game,true))
+    :catalogResult(query,it)).filter(Boolean);
    stateText.textContent='共 '+rows.length+' 件模型';
    showList(grid,rows,30,group=>{
-    const card=make('article','',{class:'sb-model-card'}),title=group.name||group.id;
+    const card=make('article','',{class:'sb-model-card'}),title=weapons?weaponTitle(group,game):group.name||group.id;
     const img=make('img','',{alt:'',loading:'lazy'});
     card.append(img,make('h3',title));
     const forms=group.mapVariants||[];
@@ -450,7 +461,7 @@ function library(){
      card.append(select);
     }
     card.append(btn('加入场景',()=>{
-     const a={...actor(game,current.name||title,doc.actors.length ? .65 : 0),kind:'prop',pose:'rest',section,itemId:current.id};
+     const a={...actor(game,forms.length?current.name:title,doc.actors.length ? .65 : 0),kind:'prop',pose:'rest',section,itemId:current.id};
      dlg.close();add(a);
     },{class:'sb-add-prop'}));
     for(const [format,label] of [['glb','GLB'],['blend','Blender']])if(current[format])card.append(btn(label,async()=>{
@@ -611,7 +622,7 @@ const handNames=[
 let poseArea='bodyPose';
 const rigPanel=createRigPanel({make,btn,menu,disclosure,lang:()=>langIndex,text:t,stage:()=>stage,selected,
  refresh:()=>void inspector(),patch:actorPatch,activate:()=>{if(tool!=='pose')applyTool('pose');}});
-let outfitRows=20,poseRows=20,poseGroup='common',poseQuery='',outfitQuery='',wearSelect='outfit';
+let filteredWeapon='',outfitRows=20,poseRows=20,poseGroup='common',poseQuery='',outfitQuery='',wearSelect='outfit';
 const wearBrands=createGearBrandFilter(()=>{outfitRows=20;void inspector();});
 let adjustingHeadgear=null;
 const commonPoses=['rest','stand','crouch','Emote_WaveHands_EdWait','Emote_BlowKiss_EdWait',
@@ -778,31 +789,45 @@ function wardrobe(parent,a,profile,n){
 }
 function poses(parent,a,core){
  const all=[{id:'rest',label:'初始姿势'},...core.previewPoses.filter(p=>p.id!=='rest')];
+ const groups=poseGroups(all);
+ const current=compatibleWeapon(a.pose,a.weapon);
+ const filter=current?a.id+'/'+selection(current).key:'';
+ if(current)groups.unshift(currentWeapon);
+ if(filter!==filteredWeapon){
+  filteredWeapon=filter;
+  if(current){poseGroup=currentWeapon;poseQuery='';poseRows=20;}
+  else if(poseGroup===currentWeapon)poseGroup=all.find(p=>p.id===a.pose)?.group||'common';
+ }
  const byId=new Map(all.map(p=>[p.id,p]));
- const apply=id=>{if(id!==a.pose)actorPatch(a,{pose:id,weapon:compatibleWeapon(id,a.weapon)});};
+ const apply=(id,example='')=>{
+  const weapon=compatibleWeapon(id,a.weapon)||example;
+  if(id!==a.pose||weapon!==a.weapon)actorPatch(a,{pose:id,weapon});
+ };
  const random=()=>{
-  const options=all.filter(p=>p.id!=='rest'&&p.id!==a.pose);
+  const options=(poseGroup===currentWeapon?groupPoses(all,poseGroup,current):all).filter(p=>p.id!=='rest'&&p.id!==a.pose);
   if(options.length)apply(options[Math.floor(Math.random()*options.length)].id);
  };
  const actions=row(btn(t('randomPose'),random,{'data-pose-action':'random'}),
   btn(t('resetPose'),()=>apply(byId.has('stand')?'stand':'rest'),{'data-pose-action':'reset'}));
  const common=commonPoses.map(id=>byId.get(id)).filter(Boolean);
- const groups=[...new Set(all.map(x=>x.group))].filter(Boolean);
  if(!['common','',...groups].includes(poseGroup))poseGroup='common';
  const search=makeCatalogSearch({label:t('poseSearch'),value:poseQuery,immediate:true,changed:value=>{poseQuery=value;poseRows=20;draw();}});
  const f=group(null),grid=make('div','',{class:'sb-library-list sb-pose-list'});
  function draw(){
   const query=poseQuery.trim().toLowerCase();
-  const source=poseGroup==='common'?(query?all:common):poseGroup?all.filter(p=>p.group===poseGroup):all;
-  const ps=source.filter(p=>!query||(p.label+' '+p.id).toLowerCase().includes(query));
+  const source=poseGroup==='common'?(query?all:common):groupPoses(all,poseGroup,current);
+  const ps=source.filter(p=>!query||[p.label,p.id,p.group,interfaceText(p.label),interfaceText(p.group||'')].join(' ').toLowerCase().includes(query));
   showList(grid,ps,20,p=>{
-   const label=p.id==='win15'?'斜举手':p.label;
-   const el=btn('',()=>apply(p.id),{class:'sb-choice','data-scene-pose':p.id,'aria-pressed':String(p.id===a.pose),title:label});
+   const mixed=(!poseGroup||poseGroup==='common')&&poseClass(p.id);
+   const label=interfaceText(poseCaption(p,poseGroup));
+   const action=mixed&&interfaceText(poseCaption(p,currentWeapon));
+   const caption=action&&action!==label?label+' · '+action:label;
+   const el=btn('',()=>apply(p.id,p.weapon),{class:'sb-choice','data-scene-pose':p.id,'aria-pressed':String(p.id===a.pose),title:caption});
    const im=poseThumbnail(p.id);
    if(im)el.append(im);
    else {const preview=make('span','',{class:'sb-pose-preview'});el.append(preview);
     previews.observe(preview,{game:a.game,state:{...a.state,pose:p.id,weapon:''}},'pose');}
-   el.append(make('span',label,{class:'sb-choice-label'}));return el;
+   el.append(make('span',caption,{class:'sb-choice-label'}));return el;
   },poseRows,count=>poseRows=count);
   if(!ps.length)grid.append(help('没有匹配项'));
  }
@@ -814,15 +839,22 @@ function poses(parent,a,core){
  });
  draw();
  const controls=make('div','',{class:'sb-picker-tools'});controls.append(
-  menu(t('poseCategory'),[['common',t('commonPoses')],['',t('allPoses')],...groups.map(x=>[x,x])],poseGroup,v=>{poseGroup=v;poseRows=20;draw();}),search.wrapper);
+  menu(t('poseCategory'),[['common',t('commonPoses')],['',t('allPoses')],...groups.map(x=>[x,interfaceText(x)])],poseGroup,v=>{poseGroup=v;poseRows=20;draw();}),search.wrapper);
  const arms=make('div','',{class:'sb-pose-weapon',hidden:''});
- f.append(actions,controls,grid,arms);
+ f.append(actions,controls,arms,grid);
  listWeapons(a.pose).then(r=>{
   if(!arms.isConnected||!r.length)return;
   const value=selection(a.weapon);
   arms.hidden=false;
-  arms.replaceChildren(menu('手持武器',[['','不装备'],...r.map(x=>[x.key,x.label])],value.key,v=>actorPatch(a,{weapon:v})));
-  if(value.key)arms.append(weaponControls(value.id,value,patch=>actorPatch(a,{weapon:weaponKey({...value,...patch})}),true));
+  const names=r.map(x=>weaponTitle(x.item,x.game));
+  const choices=r.map(({key,game},i)=>{
+   const label=names[i],shared=names.indexOf(label)!==names.lastIndexOf(label);
+   return [key,shared?label+' · '+interfaceText(games[game]):label];
+  });
+  arms.replaceChildren(menu(interfaceText('手持武器'),[['',interfaceText('不装备')],...choices],value.key,v=>actorPatch(a,{weapon:v})));
+  if(value.key)arms.append(weaponControls(value.id,value,patch=>actorPatch(a,{weapon:weaponKey({...value,...patch})}),
+   {held:true,item:r.find(x=>x.key===value.key)?.item,pose:a.pose,color:a.state.color||core.DEFAULTS.color,
+    preview:hex=>stage?.previewWeapon(a.id,hex)}));
  }).catch(()=>{});
  parent.append(f);
 }
@@ -858,7 +890,8 @@ async function inspector(){
   const a=active;
   if(a.kind==='prop'&&a.section==='weapons'){
    const value=selection(a.weapon||'prop/'+a.game+'/'+a.itemId);
-   f.append(weaponControls(a.itemId,value,patch=>actorPatch(a,{weapon:weaponKey({...value,...patch})})));
+   f.append(weaponControls(a.itemId,value,patch=>actorPatch(a,{weapon:weaponKey({...value,...patch})}),
+    {item:findItem(a),preview:hex=>stage?.previewWeapon(a.id,hex)}));
   }
   const shift=(k,v,end)=>liveEdit(()=>{a[k]=v;stage?.applyPlacement(a);},end);
   const sliderFor=(title,k,min,max,step)=>slider(title,a[k]??0,min,max,step,(v,e)=>shift(k,v,e));
@@ -1097,7 +1130,7 @@ async function imageExport(pass='color'){
 async function modelExport(a,format){
  const e=stage?.entry(a.id);if(!modelFormats(a,e).includes(format))throw Error('先选中一个已经加载的角色或物件');
  if(a.kind==='prop'){
-  const blob=format==='glb'&&e.shaped?e.shaped:await loadModelFile(e.item,format);
+  const blob=e.weaponAsset?await weaponFile(e.weaponAsset,selection(a.weapon).ink,format):await loadModelFile(e.item,format);
   saveModelFile(blob,safeName(a.name)+'.'+format);return;
  }
  if(a.kind==='import'){const b=await binary(a.assetId);if(!b)throw Error('没有找到本地模型');saveModelFile(b,safeName(a.name)+'.glb');return;}
@@ -1105,7 +1138,8 @@ async function modelExport(a,format){
  if(format==='vrm'){const {exportVRM}=await import('../customizer-vrm.js');buffer=await exportVRM(model,a.name);}
  else {
   const edited=Object.keys(a.joints).length||a.hands.left||a.hands.right;
-  const pose=edited?{tracksFor:clone=>e.puppet.tracksFor(clone,format==='blend')}:e.pose;
+  const pose=format==='glb'&&e.held?.equipped?{keepCurrent:true}:
+   edited?{tracksFor:clone=>e.puppet.tracksFor(clone,format==='blend')}:e.pose;
   buffer=await core.exportCharacter(model,pose);
   if(format==='blend'){const {blenderCharacter}=await import('../customizer-blend.js');buffer=await blenderCharacter(buffer);}
  }
@@ -1157,7 +1191,7 @@ function modelDownloads(){
   $('model-name').textContent=actor?displayName(actor):'';
   actions.hidden=!actor;
   if(!actor){actions.replaceChildren();return;}
-  actions.replaceChildren(...available(actor).map(k=>btn(k==='blend'&&stage?.entry(actor.id)?.shaped?labels[k]+' · '+weaponLabel('original'):labels[k],()=>exporting(()=>modelExport(actor,k)),{'data-scene-export':k})));
+  actions.replaceChildren(...available(actor).map(k=>btn(k==='blend'&&stage?.entry(actor.id)?.weaponAsset?.changed?labels[k]+' · '+weaponLabel('original'):labels[k],()=>exporting(()=>modelExport(actor,k)),{'data-scene-export':k})));
  }
  if(actors.length>1||!target){
   const list=actors.map(a=>[a.id,(doc.actors.indexOf(a)+1)+' · '+displayName(a)]);

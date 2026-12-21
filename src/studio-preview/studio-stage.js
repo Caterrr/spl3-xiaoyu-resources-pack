@@ -1,5 +1,5 @@
 import {studioShadows} from '../studio-shadows.mjs';
-import {weaponModel,weaponFill,selection} from '../weapon-forms.js';
+import {weaponFile,weaponModel,weaponFill,selection} from '../weapon-forms.js';
 import {createWeaponMount} from '../pose-weapons.js';
 import * as THREE from '../vendor/three/build/three.module.min.js';
 import {OrbitControls} from '../vendor/three/examples/jsm/controls/OrbitControls.js';
@@ -211,9 +211,10 @@ export class StudioStage {
         slot.model=await core.assemble(catalog,core.normalize(actor.look,catalog));
         object=slot.model.character;
       } else {
+        const {form,ink}=selection(actor.weapon),signal=slot.controller.signal;
         const blob=actor.section==='weapons'||actor.item.section==='weapons'||actor.weapon?.startsWith('prop/')?
-          (await weaponModel(actor.item,selection(actor.weapon).form,slot.controller.signal)).blob:
-          await loadModelFile(actor.item,'glb',{signal:slot.controller.signal});
+          await weaponFile(await weaponModel(actor.item,form,signal),ink,'glb',signal):
+          await loadModelFile(actor.item,'glb',{signal});
         const data=await blob.arrayBuffer();
         const asset=await new GLTFLoader().parseAsync(data,'');
         if(actor.item?.nativeBombMotions)(await import('../bomb-motion.mjs')).restPose(THREE,asset);

@@ -61,6 +61,14 @@ const sheets = [
     "Emote_Win_Slsh03_EdWait", "Emote_Win_Shlt03_EdWait", "Emote_Win_Shtr03_EdWait", "Emote_Win_Mnvr03_EdWait",
     "Emote_Win_Chrg03_EdWait", "Emote_Win_Spnr03_EdWait"
   ]},
+  {url: new URL('./assets/pose-icons/poses-dd56d8a37bea.webp', import.meta.url).href, ids: [
+    "ToHumanStandby_Shtr00", "ToHumanStandby_Blst00", "ToHumanStandby_Mnvr00", "ToHumanStandby_Spnr00",
+    "ToHumanStandby_Chrg00", "ToHumanStandby_Rllr00", "ToHumanStandby_Brsh00", "ToHumanStandby_Slsh00",
+    "ToHumanStandby_Shlt00", "ToHumanStandby_Strn00", "ToHumanStandby_Sber00", "Shop_Wait_Shtr",
+    "Shop_Wait_Blst", "Shop_Wait_Mnvr", "Shop_Wait_Spnr", "Shop_Wait_Chrg",
+    "Shop_Wait_Rllr", "Shop_Wait_Brsh", "Shop_Wait_Slsh", "Shop_Wait_Shlt",
+    "Shop_Wait_Strn", "Shop_Wait_Sber"
+  ]},
 ];
 
 const tiles = new Map();

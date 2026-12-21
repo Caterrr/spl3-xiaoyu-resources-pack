@@ -75,7 +75,13 @@
 .weapon-sources {gap:4px;padding:3px;background:#202020;border-radius:10px}
 .weapon-sources button {flex:1;background:transparent}
 .weapon-sources button[aria-pressed=true] {color:var(--site-accent-ink,#121212);background:var(--editor-active,var(--accent,#ff773c))}
-.weapon-grid {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(94px,100%),1fr));gap:8px;align-content:start;overflow:auto;max-height:min(49svh,420px);padding:4px;margin-top:10px;scrollbar-width:thin}
+@media(max-width:760px) {
+  .weapon-picker .weapon-controls {margin:6px 0}
+  .weapon-picker .weapon-heading {margin-bottom:6px}
+  .weapon-picker .weapon-sources button {padding-inline:5px}
+  .weapon-picker .catalog-search {margin-block:3px}
+}
+.weapon-grid {display:grid;grid-auto-rows:max-content;grid-template-columns:repeat(auto-fill,minmax(min(94px,100%),1fr));gap:8px;align-content:start;overflow:auto;max-height:min(49svh,420px);padding:4px;margin-top:10px;scrollbar-width:thin}
 .weapon-grid button[data-weapon] {position:relative;display:grid;grid-template-rows:auto 1fr;place-items:center;align-content:start;min-width:0;padding:4px 3px 7px;border:2px solid transparent;border-radius:9px;background:#262626;color:inherit;cursor:pointer}
 .weapon-grid img {display:block;width:100%;height:auto;aspect-ratio:1.25;object-fit:contain;background:#181818;border-radius:6px}
 .weapon-grid span {font-size:.82rem;line-height:1.25;overflow-wrap:anywhere;text-align:center}

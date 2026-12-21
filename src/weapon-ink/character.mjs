@@ -1,19 +1,12 @@
 import {CanvasTexture, Source, SRGBColorSpace} from 'three';
 import {loadModelFile} from '../model-files.js';
-
-let profiles;
-function getProfiles() {
-  if (!profiles) profiles = fetch(new URL('./materials.json', import.meta.url)).then(response => {
-    if (!response.ok) throw Error('武器墨水遮罩目录加载失败');
-    return response.json();
-  }).catch(error => { profiles = undefined; throw error; });
-  return profiles;
-}
+import {inkProfile} from './profile.mjs';
+import {tint} from '../customizer-core.js';
 
 export async function loadWeaponSurfaces(item, glb, signal) {
-  const profile = item.inkProfile === undefined ? (await getProfiles())[item.id] : item.inkProfile;
+  const profile = await inkProfile(item);
   signal.throwIfAborted();
-  if (!profile || profile.glb !== item.glbSha256 || profile.blend !== item.blendSha256) return [];
+  if (!profile) return [];
   const blend = await loadModelFile(item, 'blend', {signal});
   signal.throwIfAborted();
   const worker = new Worker(new URL('./character-worker.mjs', import.meta.url), {type:'module'});
@@ -46,7 +39,7 @@ export function attachWeaponTints({scene, parser}, surfaces) {
         bindings.push({material, originalEmission:material.emissive.clone()});
         continue;
       }
-      const original = material.map;
+      const original = material.map, originalColor = paint && material.color.clone();
       const canvas = document.createElement('canvas');
       canvas.width = width;
       canvas.height = height;
@@ -66,8 +59,45 @@ export function attachWeaponTints({scene, parser}, surfaces) {
       }
       material.map = map;
       material.needsUpdate = true;
-      bindings.push({material, original, ctx, pixels, black, white});
+      bindings.push({material, original, originalColor, ctx, pixels, black, white});
     }
   }
   return bindings;
+}
+
+export function restoreWeaponTints(bindings) {
+  for (const {material, original, originalColor, originalEmission} of bindings) {
+    if (originalEmission) {
+      material.emissive.copy(originalEmission);
+    } else {
+      material.map.dispose();
+      material.map = original;
+      if (originalColor) material.color.copy(originalColor);
+      material.needsUpdate = true;
+    }
+  }
+}
+
+// Untouched scene props need only the GLB. Fetch the mask once on the first color edit.
+export function propInk({scene, parser:{associations}}, {asset, blob}, signal) {
+  let pending, bindings, latest = 0;
+  function reset() {
+    if (bindings) restoreWeaponTints(bindings);
+    bindings = undefined;
+  }
+  signal.addEventListener('abort', reset, {once:true});
+  return async color => {
+    const ticket = ++latest;
+    if (!color) { reset(); return; }
+    if (!bindings) {
+      pending ??= loadWeaponSurfaces(asset, blob, signal).catch(error => {
+        pending = undefined;
+        throw error;
+      });
+      const surfaces = await pending;
+      if (signal.aborted || ticket !== latest) return;
+      bindings = attachWeaponTints({scene, parser:{associations}}, surfaces);
+    }
+    tint(bindings, color);
+  };
 }

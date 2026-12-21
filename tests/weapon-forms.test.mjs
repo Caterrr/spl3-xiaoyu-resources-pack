@@ -7,6 +7,8 @@ import closed from '../src/closed-brellas.js';
 import {selection,weaponKey,resolveForm,shapeWeapon,formOptions} from '../src/weapon-forms.js';
 import {project,normalizeProject} from '../src/scene-builder/project.mjs';
 import {readGlb,packGlb} from '../src/weapon-ink/model.mjs';
+import {inkProfile} from '../src/weapon-ink/profile.mjs';
+import {encodeSharedLook,decodeSharedLook,qrLookURL} from '../src/look-share-data.js';
 import {applyForm} from '../src/weapon-ink/shape.mjs';
 
 const read=path=>readFileSync(new URL('../src/'+path,import.meta.url));
@@ -32,6 +34,9 @@ test('Automatic umbrella pose, manual override, fill alone and project round-tri
  assert.equal(resolveForm(id,'',pose),'closed');
  assert.equal(resolveForm(id,'open',pose),'open');
  assert.equal(resolveForm(id,'','rest'),'open');
+ assert.equal(resolveForm(id,'','ToHumanStandby_Shlt00'),'open');
+ assert.equal(resolveForm(id,'','Shop_Wait_Shlt'),'closed');
+ assert.equal(resolveForm(id,'open','Shop_Wait_Shlt'),'open');
  assert.deepEqual(selection(key+'~invalid~9'),{key,id,form:'',light:0});
  assert.deepEqual(formOptions('constructor'),[]);
  const p=project();
@@ -71,5 +76,34 @@ test('Updated weapon downloads stay linked to ink, forms and the legacy listing'
    assert.equal(profile.glb,item.glbSha256,item.id);
    assert.equal(profile.blend,item.blendSha256,item.id);
   }
+ }
+});
+
+test('Independent ink survives project and look sharing without breaking old weapon keys',async()=>{
+ const id='01-Wmn_Shelter_Normal-7f8f97ad',key='Shelter/spl3/'+id;
+ for(const suffix of ['','~~3','~closed','~~~123abc','~open~1~abcdef','~~3~bbbccc']){
+  const weapon=key+suffix;
+  assert.equal(weaponKey(selection(weapon)),weapon);
+  const scene=project();
+  scene.actors[0].weapon=weapon;
+  assert.equal(normalizeProject(scene).actors[0].weapon,weapon);
+  const look={name:'伞',game:'spl3',state:{species:'squid',outfit:'spl3:Clt_TES000',pose:'Shop_Wait_Shlt',weapon,color:'#ddeeff'}};
+  const token=await encodeSharedLook(look);
+  assert.deepEqual(await decodeSharedLook(token),look);
+  const link='https://example.org/wardrobe/shared-look.html#look='+token+'&card=1';
+  const qr=new URL(qrLookURL(look,link,new URL(link).origin));
+  assert.deepEqual(await decodeSharedLook(qr.hash.slice(1)),look);
+ }
+ assert.equal(weaponKey(selection(key+'~open~3~12x456')),key+'~open~3');
+ assert.equal(weaponKey({...selection(key),ink:'#123ABC'}),key+'~~~123abc');
+ assert.equal(weaponKey({...selection(key+'~~~ffffff'),ink:''}),key);
+});
+
+test('Only the correct GLB and Blender pair can enable an ink profile',async()=>{
+ const ink={glb:'a',blend:'b'};
+ const item={glbSha256:'a',blendSha256:'b',inkProfile:ink};
+ assert.equal(await inkProfile(item),ink);
+ for(const patch of [{glbSha256:'old'},{blendSha256:'old'},{inkProfile:null}]){
+  assert.equal(await inkProfile({...item,...patch}),undefined);
  }
 });

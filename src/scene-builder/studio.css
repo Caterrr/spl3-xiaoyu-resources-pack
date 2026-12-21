@@ -247,6 +247,11 @@
 
 /* The pose sprite grid uses the same portraits and proportions as the photo studio. */
 .sb .sb-pose-tabs button {padding-inline:3px;min-height:40px;font-size:.82rem;}
+/* WebKit's native menus can ignore min-height on touch screens. */
+.sb-fields :is(.sb-picker-tools,.sb-pose-weapon,.weapon-controls) select {height:44px;}
+.sb-fields .sb-pose-weapon>label {display:flex;gap:10px;align-items:center;}
+.sb-pose-weapon>label>span {flex:none;}
+.sb-pose-weapon .weapon-controls {margin-bottom:0;}
 .sb-fields .sb-pose-list {grid-template-columns:repeat(4,minmax(0,1fr));align-items:stretch;}
 .sb .sb-pose-list .sb-choice {min-height:92px;align-content:center;padding:3px 4px;font-weight:650;}
 .sb-pose-list .pose-art {width:min(72px,100%);aspect-ratio:1;display:block;background-repeat:no-repeat;background-size:600% 400%;}

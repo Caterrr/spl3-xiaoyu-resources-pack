@@ -49,9 +49,29 @@
 @media(prefers-reduced-motion:reduce){.catalog-search{transition:none}}
 
 /* Weapon settings in the outfit editor, photo studio and scene inspector. */
-.weapon-controls{display:flex;gap:12px;flex-wrap:wrap;align-items:end;margin:10px 0;min-width:0}
-.weapon-controls label{min-width:0;flex:1 1 120px;display:grid;gap:5px;font-size:14px;color:inherit}
+.weapon-controls{display:flex;container-type:inline-size;gap:8px;flex-wrap:wrap;align-items:end;margin:10px 0;min-width:0}
+.weapon-controls label{min-width:0;flex:1 1 99px;display:grid;gap:5px;font-size:14px;color:inherit}
 .weapon-controls :is(select,button.site-select){box-sizing:border-box;max-width:100%;width:100%;min-height:44px;padding-inline:12px;background-color:#242424;color:inherit;border:1px solid #ffffff21;border-radius:10px;font-size:16px}
+.weapon-controls label:has(>.weapon-light){flex-basis:78px}
+.weapon-controls .weapon-color{display:flex;flex:1.15 1 144px;align-items:end;gap:6px;min-width:0}
+.weapon-controls .weapon-color label{flex:1 1 56px}
+.weapon-controls input[type=color]{box-sizing:border-box;min-width:44px;width:100%;height:44px;margin:0;padding:5px;border-radius:10px;border:1px solid #ffffff21;background:#242424;cursor:pointer}
+.weapon-controls input[type=color]::-webkit-color-swatch-wrapper{padding:0}
+.weapon-controls input[type=color]::-webkit-color-swatch{border:0;border-radius:6px}
+.weapon-controls .weapon-follow{flex:none;min-height:44px;padding:6px 10px;border-radius:10px;border:1px solid transparent;background:#242424;color:inherit;font:inherit;font-size:14px;cursor:pointer}
+.weapon-controls .weapon-follow[aria-pressed=true]{border-color:var(--site-accent);color:var(--site-accent-text,var(--site-accent));background:color-mix(in srgb,var(--site-accent) 13%,#161616)}
+.weapon-controls .weapon-follow[aria-pressed=true]::before{content:'✓' / '';margin-right:3px}
+@container (max-width:390px){
+ .weapon-controls .weapon-follow{padding-inline:5px;font-size:13px;max-width:calc(100% - 50px);line-height:1.2}
+ .weapon-controls .weapon-color{flex-basis:138px}
+ .weapon-controls :is(select,button.site-select){padding-inline:8px 18px;font-size:14px}
+}
+@container (max-width:330px){
+ .weapon-controls label:has(>.weapon-light){flex-basis:67px}
+ .weapon-controls label:has(>.weapon-form){flex-basis:86px}
+ .weapon-controls .weapon-color{flex-basis:133px}
+}
+.weapon-controls .weapon-follow:disabled{opacity:.55;cursor:default}
 .weapon-controls :focus-visible,.weapon-view :focus-visible{outline:2px solid var(--site-accent);outline-offset:2px}
 .weapon-view{display:flex;min-width:0;flex:1;align-items:center;gap:8px;pointer-events:auto;color:#eee;font-size:14px;flex-wrap:wrap}
 .weapon-exposure{display:flex;align-items:center;gap:4px;flex:1 1 140px;max-width:315px}

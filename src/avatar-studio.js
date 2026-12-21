@@ -178,16 +178,18 @@ const weaponMount = createWeaponMount();
 let weapon = '', editorWeapon = '';
 const showWeapon = setupWeaponPicker($('studio-poses'), key => {
   weapon = key; persistDraft(); shareStudioPose(); applyPose();
-});
+}, {filter:key=>poseMenu?.setWeapon(key),color:()=>state?.color,preview:hex=>{
+  weaponMount.preview(hex);if(built)updateShot();
+}});
 let poseMenu;
-function chooseStudioPose(id, reveal=false){
+function chooseStudioPose(id, reveal=false, example){
   if(!core)return;
   if(mode!=='free'){mode='free';showModes();}
-  pose=id;weapon=compatibleWeapon(id,weapon);poseMenu.select(id,reveal);showWeapon(id,weapon);persistDraft();shareStudioPose();applyPose();
+  pose=id;weapon=compatibleWeapon(id,weapon)||example||'';poseMenu.select(id,reveal);showWeapon(id,weapon);persistDraft();shareStudioPose();applyPose();
 }
 function pickPoseOptions(){
   poseMenu?.destroy();
-  poseMenu=setupPosePanel($('studio-poses'),core.previewPoses,id=>chooseStudioPose(id));
+  poseMenu=setupPosePanel($('studio-poses'),core.previewPoses,(id,example)=>chooseStudioPose(id,false,example));
   if(pose!=='rest'&&!core.previewPoses.some(item=>item.id===pose)){pose='stand';weapon='';}
   poseMenu.select(pose,true);showWeapon(pose,weapon);
 }
@@ -323,7 +325,10 @@ function change(patch,{replace=false}={}){
   if(Object.hasOwn(patch,'headgearAdjustment'))syncHeadgearAdjustment();
   if(built){
     if(prev.headgearAdjustment!==state.headgearAdjustment)model.adjustHeadgear?.(state.headgearAdjustment);
-    if(inkChanged(prev,state))core.tintCharacter(model.tints,state);
+    if(inkChanged(prev,state)){
+      core.tintCharacter(model.tints,state);
+      if(weapon&&mode==='free')showWeapon(pose,weapon);
+    }
     if(prev.eye!==state.eye)core.setEye(model,state.eye);
     if(prev.skinColor!==state.skinColor||prev.skinPreset!==state.skinPreset)core.setSkinColor(model.skin,state.skinColor,state.skinPreset);
     model.state={...state};present();
@@ -408,7 +413,7 @@ bindColorInput($('skin'),$('skin-hex'),color=>{
 $('gear').onchange=()=>{gear=$('gear').value;showGallery();$('outfits').scrollTop=0;};
 $('dice').onclick=()=>{
   if(!ready||saving||!core)return;
-  const choices=core.previewPoses.filter(p=>p.id!==pose);
+  const choices=poseMenu.randomChoices().filter(p=>p.id!==pose);
   if(!choices.length)return;
   if(mode!=='free'){mode='free';showModes();}
   chooseStudioPose(choices[Math.floor(Math.random()*choices.length)].id,true);

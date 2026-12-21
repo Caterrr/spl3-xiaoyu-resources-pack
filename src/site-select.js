@@ -162,12 +162,13 @@ if (supportsPopover) {
     }).observe(select, {subtree:true, childList:true, characterData:true, attributes:true});
     sync();
 
+    const openOnHover = !select.hasAttribute('data-click-only');
     let pointerType;
     trigger.addEventListener('pointerdown', event => { pointerType = event.pointerType; });
-    trigger.addEventListener('pointerenter', event => { if (mouse(event)) open(control); });
+    trigger.addEventListener('pointerenter', event => { if (openOnHover && mouse(event)) open(control); });
     trigger.addEventListener('pointerleave', event => { if (control === active) scheduleClose(event); });
     trigger.addEventListener('click', event => {
-      const mouseClick = event.detail > 0 && hover.matches && (event.pointerType || pointerType) === 'mouse';
+      const mouseClick = openOnHover && event.detail > 0 && hover.matches && (event.pointerType || pointerType) === 'mouse';
       if (control === active && !mouseClick) close(true);
       else open(control, !mouseClick && event.detail === 0);
     });

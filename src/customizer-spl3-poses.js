@@ -84,6 +84,8 @@ export function restoreExportPose(model,copy){
 
 // Carry one frame to the Blender loader with the model's original bind pose.
 export function exportPoseAnimations(model,character,pose){
+  // A still GLB with a held weapon opens in the displayed pose, with its bind matrices intact.
+  if(pose?.keepCurrent)return [];
   restoreExportPose(model,character);
   if(!pose)return [];
   const copy={...model,character};

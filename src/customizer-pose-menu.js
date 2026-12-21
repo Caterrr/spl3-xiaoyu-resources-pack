@@ -1,3 +1,4 @@
+import {currentWeapon, groupPoses, poseCaption, poseGroups} from './weapon-poses.js';
 import {poseThumbnail} from './pose-thumbnails.js';
 
 const favorites = ['rest', 'stand', 'crouch', 'Emote_WaveHands_EdWait', 'Emote_BlowKiss_EdWait',
@@ -13,26 +14,34 @@ export function setupPosePanel(panel, poses, onChoose, {includeRest = true} = {}
   if (includeRest) records.set('rest', {id: 'rest', label: '初始姿势', group: ''});
   const common = favorites.map(id => records.get(id)).filter(Boolean);
   category.replaceChildren(new Option('常用姿势', ''));
-  const groups = new Set(poses.map(pose => pose.group));
-  const weaponGroups = ['武器动作', '武器姿势 尚兴广场', '武器姿势'];
-  for (const group of groups) {
-    if (weaponGroups.includes(group)) {
-      for (const weaponGroup of weaponGroups) {
-        if (groups.delete(weaponGroup)) category.add(new Option(weaponGroup, weaponGroup));
-      }
-    } else category.add(new Option(group, group));
+  for (const group of poseGroups(poses)) category.add(new Option(group, group));
+  let weapon = '';
+  const current = new Option(currentWeapon, currentWeapon);
+  function setWeapon(key) {
+    if (key === weapon) return;
+    const focused = list.contains(document.activeElement);
+    weapon = key;
+    if (key) {
+      if (!current.parentElement) category.add(current, 1);
+      category.value = currentWeapon;
+    } else {
+      if (category.value === currentWeapon) category.value = records.get(selected)?.group || '';
+      current.remove();
+    }
+    draw();
+    if (focused) list.querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});
   }
 
   let selected = includeRest ? 'rest' : 'stand';
 
   function draw() {
-    const items = category.value ? poses.filter(pose => pose.group === category.value) : common;
+    const items = category.value ? groupPoses(poses, category.value, weapon) : common;
     const fragment = document.createDocumentFragment();
     for (const pose of items) {
       const button = document.createElement('button');
       button.type = 'button';
       button.dataset.pose = pose.id;
-      button.title = pose.id === 'win15' ? '斜举手' : pose.label;
+      button.title = poseCaption(pose, category.value);
       button.setAttribute('aria-pressed', String(pose.id === selected));
       const art = poseThumbnail(pose.id);
       if (art) button.append(art);
@@ -83,12 +92,18 @@ export function setupPosePanel(panel, poses, onChoose, {includeRest = true} = {}
   list.addEventListener('keydown', navigate, {signal: listeners.signal});
   list.addEventListener('click', event => {
     const button = event.target.closest('button[data-pose]');
-    if (button) onChoose(button.dataset.pose);
+    if (button) {
+      const pose = records.get(button.dataset.pose);
+      onChoose(pose.id, pose.weapon);
+    }
   }, {signal: listeners.signal});
   draw();
   return {
-    select, showSelected,
-    reset() { selected = includeRest ? 'rest' : 'stand'; category.value = ''; draw(); },
+    select, showSelected, setWeapon,
+    randomChoices() {
+      return category.value === currentWeapon ? groupPoses(poses, currentWeapon, weapon) : poses;
+    },
+    reset() { weapon = ''; current.remove(); selected = includeRest ? 'rest' : 'stand'; category.value = ''; draw(); },
     destroy() { listeners.abort(); }
   };
 }

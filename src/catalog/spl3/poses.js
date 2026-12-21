@@ -1,6 +1,6 @@
 // Generated from the original player skeletons and animation packs.
 export const batchSize=32;
-export const poseFiles=["./pose-data/holds-377edf6ed14b.json.gz","./pose-data/holds-abe23c80c24d.json.gz","./pose-data/holds-7f11eceed04a.json.gz","./pose-data/holds-b953fbc26958.json.gz","./pose-data/holds-1ac193549407.json.gz","./pose-data/holds-7b628119a147.json.gz"];
+export const poseFiles=["./pose-data/holds-377edf6ed14b.json.gz","./pose-data/holds-abe23c80c24d.json.gz","./pose-data/holds-7f11eceed04a.json.gz","./pose-data/holds-b953fbc26958.json.gz","./pose-data/holds-1ac193549407.json.gz","./pose-data/holds-fc39151ae4ff.json.gz","./pose-data/holds-0cd82872f314.json.gz"];
 export const poses=[
 {"id":"stand","group":"拍照与表情","clip":"amiibo_Pose_Wait","label":"自然站立","frame":0},
 {"id":"Emote_Win_Blst01_EdWait","group":"武器动作","clip":"Emote_Win_Blst01_EdWait","label":"爆破枪","frame":0},
@@ -177,5 +177,27 @@ export const poses=[
 {"id":"Emote_Win_Shtr03_EdWait","group":"武器姿势","clip":"Emote_Win_Shtr03_EdWait","label":"射击枪","frame":0},
 {"id":"Emote_Win_Mnvr03_EdWait","group":"武器姿势","clip":"Emote_Win_Mnvr03_EdWait","label":"双枪","frame":0},
 {"id":"Emote_Win_Chrg03_EdWait","group":"武器姿势","clip":"Emote_Win_Chrg03_EdWait","label":"蓄力狙击枪","frame":0},
-{"id":"Emote_Win_Spnr03_EdWait","group":"武器姿势","clip":"Emote_Win_Spnr03_EdWait","label":"旋转枪","frame":0}
+{"id":"Emote_Win_Spnr03_EdWait","group":"武器姿势","clip":"Emote_Win_Spnr03_EdWait","label":"旋转枪","frame":0},
+{"id":"ToHumanStandby_Shtr00","weapon":"Shooter/spl3/01-Wmn_Shooter_Normal-fd0a77d1","group":"武器入场","clip":"ToHumanStandby_Shtr00","label":"射击枪","frame":0},
+{"id":"ToHumanStandby_Blst00","weapon":"Blaster/spl3/01-Wmn_Blaster_Middle-de77b710","group":"武器入场","clip":"ToHumanStandby_Blst00","label":"爆破枪","frame":0},
+{"id":"ToHumanStandby_Mnvr00","weapon":"Maneuver/spl3/01-paired-Wmn_Maneuver_NormalT","group":"武器入场","clip":"ToHumanStandby_Mnvr00","label":"双枪","frame":0},
+{"id":"ToHumanStandby_Spnr00","weapon":"Spinner/spl3/01-Wmn_Spinner_StandardT-a8147854","group":"武器入场","clip":"ToHumanStandby_Spnr00","label":"旋转枪","frame":0},
+{"id":"ToHumanStandby_Chrg00","weapon":"Charger/spl3/01-Wmn_Charger_NormalT-4e7b5418","group":"武器入场","clip":"ToHumanStandby_Chrg00","label":"蓄力狙击枪","frame":0},
+{"id":"ToHumanStandby_Rllr00","weapon":"Roller/spl3/01-Wmn_Roller_NormalT-da75fc84","group":"武器入场","clip":"ToHumanStandby_Rllr00","label":"滚筒","frame":0},
+{"id":"ToHumanStandby_Brsh00","weapon":"Brush/spl3/01-Wmn_Brush_Normal-42ebeb30","group":"武器入场","clip":"ToHumanStandby_Brsh00","label":"笔刷","frame":0},
+{"id":"ToHumanStandby_Slsh00","weapon":"Slosher/spl3/01-Wmn_Slosher_StrongT-7f50ca76","group":"武器入场","clip":"ToHumanStandby_Slsh00","label":"泼桶","frame":0},
+{"id":"ToHumanStandby_Shlt00","weapon":"Shelter/spl3/01-Wmn_Shelter_Normal-7f8f97ad","group":"武器入场","clip":"ToHumanStandby_Shlt00","label":"伞","frame":0},
+{"id":"ToHumanStandby_Strn00","weapon":"Stringer/spl3/01-Wmn_Stringer_Normal-9508550a","group":"武器入场","clip":"ToHumanStandby_Strn00","label":"猎鱼弓","frame":0},
+{"id":"ToHumanStandby_Sber00","weapon":"Saber/spl3/01-Wmn_Saber_Normal-d9a4c29f","group":"武器入场","clip":"ToHumanStandby_Sber00","label":"刮水刀","frame":0},
+{"id":"Shop_Wait_Shtr","weapon":"Shooter/spl3/01-Wmn_Shooter_Normal-fd0a77d1","group":"武器店试拿","clip":"Shop_Wait_Shtr","label":"射击枪","frame":0},
+{"id":"Shop_Wait_Blst","weapon":"Blaster/spl3/01-Wmn_Blaster_Middle-de77b710","group":"武器店试拿","clip":"Shop_Wait_Blst","label":"爆破枪","frame":0},
+{"id":"Shop_Wait_Mnvr","weapon":"Maneuver/spl3/01-paired-Wmn_Maneuver_NormalT","group":"武器店试拿","clip":"Shop_Wait_Mnvr","label":"双枪","frame":0},
+{"id":"Shop_Wait_Spnr","weapon":"Spinner/spl3/01-Wmn_Spinner_StandardT-a8147854","group":"武器店试拿","clip":"Shop_Wait_Spnr","label":"旋转枪","frame":0},
+{"id":"Shop_Wait_Chrg","weapon":"Charger/spl3/01-Wmn_Charger_NormalT-4e7b5418","group":"武器店试拿","clip":"Shop_Wait_Chrg","label":"蓄力狙击枪","frame":0},
+{"id":"Shop_Wait_Rllr","weapon":"Roller/spl3/01-Wmn_Roller_NormalT-da75fc84","group":"武器店试拿","clip":"Shop_Wait_Rllr","label":"滚筒","frame":0},
+{"id":"Shop_Wait_Brsh","weapon":"Brush/spl3/01-Wmn_Brush_Normal-42ebeb30","group":"武器店试拿","clip":"Shop_Wait_Brsh","label":"笔刷","frame":0},
+{"id":"Shop_Wait_Slsh","weapon":"Slosher/spl3/01-Wmn_Slosher_StrongT-7f50ca76","group":"武器店试拿","clip":"Shop_Wait_Slsh","label":"泼桶","frame":0},
+{"id":"Shop_Wait_Shlt","weapon":"Shelter/spl3/01-Wmn_Shelter_Normal-7f8f97ad","group":"武器店试拿","clip":"Shop_Wait_Shlt","label":"伞","frame":0},
+{"id":"Shop_Wait_Strn","weapon":"Stringer/spl3/01-Wmn_Stringer_Normal-9508550a","group":"武器店试拿","clip":"Shop_Wait_Strn","label":"猎鱼弓","frame":0},
+{"id":"Shop_Wait_Sber","weapon":"Saber/spl3/01-Wmn_Saber_Normal-d9a4c29f","group":"武器店试拿","clip":"Shop_Wait_Sber","label":"刮水刀","frame":0}
 ];

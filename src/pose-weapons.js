@@ -4,24 +4,22 @@ import {frameWeaponPoster} from './weapon-poster.js';
 import {Group} from 'three';
 import {GLTFLoader} from './vendor/three/examples/jsm/loaders/GLTFLoader.js';
 import {loadModelFile} from './model-files.js';
-import {loadWeaponSurfaces, attachWeaponTints} from './weapon-ink/character.mjs';
+import {loadWeaponSurfaces, attachWeaponTints, restoreWeaponTints} from './weapon-ink/character.mjs';
 import {dispose, tint} from './customizer-core.js';
 import displayNames from './weapon-display-names.js';
 import {formAsset,resolveForm,selection,shapeWeapon,weaponControls,weaponFill,weaponKey} from './weapon-forms.js';
 
 import {siteModelUrls} from './site-model-urls.mjs';
-const classes = {Blst:'Blaster', Brsh:'Brush', Chrg:'Charger', Mnvr:'Maneuver', Rllr:'Roller',
-  Sber:'Saber', Shlt:'Shelter', Shtr:'Shooter', Slsh:'Slosher', Spnr:'Spinner', Strn:'Stringer'};
+import {compatibleWeapon, poseClass, weaponHand} from './weapon-poses.js';
+export {compatibleWeapon};
 const games = {spl2:'喷2', spl3:'喷3', phantom:'秩序', raiders:'涂击队'};
 const catalogs = new Map();
 const assetBase = document.querySelector('meta[name=resource-base]')?.content || 'https://ink-armory-aisaka-1010.cater-dcy.chatgpt.site/';
 
-function poseClass(pose) {
-  const match = /^Emote_Win_([A-Z][a-z]{3})[A-Za-z]*\d+_EdWait$/.exec(pose);
-  return match ? classes[match[1]] : undefined;
-}
-export function compatibleWeapon(pose, key) {
-  return typeof key === 'string' && key.split('/')[0] === poseClass(pose) ? key : '';
+export async function weaponEntry(key) {
+  const [,game] = key.split('/');
+  if (!Object.hasOwn(games, game)) return;
+  return (await catalog(game)).find(item => item.key === key);
 }
 function catalog(game) {
   if (!catalogs.has(game)) {
@@ -67,24 +65,29 @@ export function weaponParts(scene, item) {
 }
 
 export function createWeaponMount() {
-  let controller, holder, currentKey = '', currentClosed = false, currentHand = '', parts = [], bindings = [];
+  let controller, holder, currentKey = '', currentForm, currentHand = '', parts = [], bindings = [];
+  function preview(color) {
+    if (bindings.length) tint(bindings, color);
+  }
+  function setInk(key, ink) {
+    // Independent bindings must not be recolored by hair/character edits.
+    if (bindings.length && Boolean(selection(currentKey).ink) !== Boolean(ink)) {
+      if (ink) holder.tints = holder.tints.filter(entry => !bindings.includes(entry));
+      else holder.tints.push(...bindings);
+    }
+    currentKey = key;
+    preview(ink || holder.state.color);
+  }
   function discard() {
     if (bindings.length) {
       const removed = new Set(bindings);
       holder.tints = holder.tints.filter(entry => !removed.has(entry));
-      for (const {material,original,originalEmission} of bindings) {
-        if (originalEmission) {
-          material.emissive.copy(originalEmission);
-          continue;
-        }
-        material.map.dispose();
-        material.map = original;
-      }
+      restoreWeaponTints(bindings);
       bindings = [];
     }
     holder = undefined;
     currentKey = '';
-    currentClosed = false;
+    currentForm = undefined;
     currentHand = '';
     const discarded = new Group();
     for (const part of parts) discarded.add(part);
@@ -101,16 +104,17 @@ export function createWeaponMount() {
     controller?.abort();
     if (!model || !key) { clear(); return; }
     const choice=selection(key), form=resolveForm(choice.id,choice.form,pose);
-    const closed = form==='closed';
-    const hand = /^Emote_Win_Strn0[23]_EdWait$/.test(pose) ? 'L' : 'R';
-    if (model === holder && key === currentKey && closed === currentClosed && hand === currentHand && parts.length) return;
+    const hand = weaponHand(pose);
+    const previous = selection(currentKey);
+    if (model === holder && previous.key === choice.key && previous.light === choice.light &&
+        form === currentForm && hand === currentHand && parts.length) {
+      setInk(key, choice.ink);
+      return;
+    }
     if (model !== holder) discard();
     const request = controller = new AbortController();
-    const [, game] = key.split('/');
-    if (!Object.hasOwn(games, game)) throw Error('武器来源无效');
-    const items = await catalog(game);
+    const item = await weaponEntry(choice.key);
     if (request.signal.aborted) return;
-    const item = items.find(item => item.key === choice.key);
     if (!item) throw Error('武器不存在');
     const asset = formAsset(item,form);
     const source = await loadModelFile(asset,'glb',{signal:request.signal});
@@ -132,7 +136,6 @@ export function createWeaponMount() {
       const sockets = hands.map(hand => model.rig.getObjectByName('Weapon_' + hand));
       if (sockets.some(socket => !socket)) throw Error('角色武器挂点缺失');
       const tints = attachWeaponTints(gltf, surfaces);
-      tint(tints, model.state.color);
       const next = weaponParts(scene, item);
       // In the dualie pose the left palm closes along the opposite local Y/Z
       // axes. The paired model already supplies the left-hand mesh.
@@ -142,21 +145,21 @@ export function createWeaponMount() {
       parts.forEach((part, i) => sockets[i].add(part));
       model.character.updateMatrixWorld(true);
       holder = model;
-      currentKey = key;
-      currentClosed = closed;
+      currentForm = form;
       currentHand = hand;
       bindings = tints;
-      model.tints.push(...tints);
+      if (!choice.ink) model.tints.push(...tints);
+      setInk(key, choice.ink);
       controller = undefined;
     } catch (error) {
       dispose(scene);
       throw error;
     }
   }
-  return {set, clear, get equipped() { return currentKey; }};
+  return {set, clear, preview, get equipped() { return currentKey; }};
 }
 
-export function setupWeaponPicker(panel, onChoose) {
+export function setupWeaponPicker(panel, onChoose, {filter, color, preview}) {
   const picker = panel.querySelector('.weapon-picker');
   const trigger = panel.querySelector('.weapon-open');
   const back = picker.querySelector('.weapon-back');
@@ -231,11 +234,14 @@ export function setupWeaponPicker(panel, onChoose) {
   // Keep the controls accessible with either the pose list or the weapon grid open.
   let tools,shown;
   function controls(){
-    if(shown===selected)return;
-    shown=selected;tools?.remove();
+    const value=selection(selected), hex=color();
+    filter(value.key);
+    const signature=weaponKey({...value,ink:''})+'/'+resolveForm(value.id,value.form,pose);
+    if(shown===signature){tools?.syncInk(hex,value.ink);return;}
+    shown=signature;tools?.remove();tools=null;
     if(!selected)return;
-    const value=selection(selected);
-    tools=weaponControls(value.id,value,patch=>onChoose(weaponKey({...value,...patch})),true);
+    tools=weaponControls(value.id,value,patch=>onChoose(weaponKey({...selection(selected),...patch})),
+      {held:true,item:weaponEntry(value.key),pose,color:hex,preview});
     if(picker.hidden)panel.querySelector('.pose-tools').after(tools);
     else sources.after(tools);
   }
@@ -249,16 +255,19 @@ export function setupWeaponPicker(panel, onChoose) {
   trigger.onclick = () => {
     if (!family) return;
     game = selected.split('/')[1] || game;
-    title.textContent = panel.querySelector('.pose-list [aria-pressed="true"] .pose-caption')?.textContent || weaponTypeLabels.get(family);
+    title.textContent = weaponTypeLabels.get(family);
     search.reset();
     display(true);
     draw();
+    if (matchMedia('(max-width:760px)').matches && grid.getBoundingClientRect().top > innerHeight-100)
+      back.scrollIntoView({block:'start'});
     back.focus({preventScroll:true});
   };
   back.onclick = () => {
     ++revision;
     display(false);
     trigger.focus({preventScroll:true});
+    if (matchMedia('(max-width:760px)').matches) trigger.scrollIntoView({block:'nearest'});
   };
   return function show(id, key, loading = false) {
     busy = loading;

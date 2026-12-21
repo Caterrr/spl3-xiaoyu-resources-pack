@@ -32,7 +32,9 @@ export function mountCharacterEditor({gameKey,readStart,saveView,openScene,studi
     weapon = key;
     saveView?.({weapon:key});
     refreshWeapon(reframe);
-  });
+  }, {filter:key=>poseMenu?.setWeapon(key),color:()=>state?.color,preview:hex=>{
+    weaponMount.preview(hex);render();
+  }});
   async function refreshWeapon(frame = true) {
     const wasEquipped = weaponMount.equipped;
     const revision = ++weaponRevision;
@@ -49,6 +51,7 @@ export function mountCharacterEditor({gameKey,readStart,saveView,openScene,studi
     } catch (error) {
       if (revision !== weaponRevision) return;
       weapon = weaponMount.equipped;
+      saveView?.({weapon});
       showWeapon(previewPose, weapon);
       previewFeedback.textContent = loadingFailure('武器加载失败，请重新选择。');
       render();
@@ -178,7 +181,7 @@ export function mountCharacterEditor({gameKey,readStart,saveView,openScene,studi
     }
     tick(start);
   }
-  async function choosePose(id,reveal=false,look=null){
+  async function choosePose(id,reveal=false,look=null,example){
     const ticket=++poseTicket;
     poseBusy=true;updateDownload();
     poseMenu.select(id,reveal);
@@ -186,6 +189,7 @@ export function mountCharacterEditor({gameKey,readStart,saveView,openScene,studi
       const data=await loadPreviewPose(id);
       if(ticket!==poseTicket)return false;
       if(look)weapon=look.weapon;
+      else if(example&&!compatibleWeapon(id,weapon))weapon=example;
       if(weaponMount.equipped!==compatibleWeapon(id,weapon))weaponMount.clear();
       previewPose=id;poseData=data;saveView?.({pose:id,weapon:compatibleWeapon(id,weapon)});
       if(look){
@@ -296,7 +300,10 @@ export function mountCharacterEditor({gameKey,readStart,saveView,openScene,studi
     if(Object.hasOwn(patch,'headgearAdjustment'))syncHeadgearAdjustment();
     if(model&&!loading&&!hasError){
       if(previous.headgearAdjustment!==state.headgearAdjustment)model.adjustHeadgear?.(state.headgearAdjustment);
-      if(inkChanged(previous,state))tintCharacter(model.tints,state);
+      if(inkChanged(previous,state)){
+        tintCharacter(model.tints,state);
+        if(weapon)showWeapon(previewPose,weapon,weaponBusy);
+      }
       if(previous.eye!==state.eye)setEye(model,state.eye);
       if(previous.skinColor!==state.skinColor||previous.skinPreset!==state.skinPreset)setSkinColor(model.skin,state.skinColor,state.skinPreset);
       model.state={...state};render();
@@ -319,12 +326,12 @@ export function mountCharacterEditor({gameKey,readStart,saveView,openScene,studi
       ({DEFAULTS,SKIN_PRESETS,setSkinColor,restoreSkinSave,normalize,assemble,dispose,tintCharacter,setEye,exportCharacter,supports,headgearAvailable,wearFlags,setPreviewPose,loadPreviewPose}=core);
       if(setPreviewPose){
         const poses=core.previewPoses;
-        poseMenu=setupPosePanel($('#panel-pose'),poses,choosePose);
+        poseMenu=setupPosePanel($('#panel-pose'),poses,(id,example)=>choosePose(id,false,null,example));
         $('#tab-pose').hidden=false;
         if(poses.length>0){
           dice.hidden=false;
           dice.addEventListener('click',()=>{
-            const choices=poses.filter(pose=>pose.id!==previewPose);
+            const choices=poseMenu.randomChoices().filter(pose=>pose.id!==previewPose);
             if (choices.length) {
               choosePose(choices[Math.floor(Math.random() * choices.length)].id, true);
               rollDiceIcon();
@@ -457,7 +464,11 @@ export function mountCharacterEditor({gameKey,readStart,saveView,openScene,studi
             const {exportVRM}=await import('./customizer-vrm.js');
             blob=await exportVRM(selected,title);
           }else{
-            const bytes=await exportCharacter(selected,format==='blend'?poseData:null);
+            if(format==='glb'&&weaponMount.equipped&&poseFrame){
+              cancelPoseMotion();setPreviewPose(selected,poseData);fitCamera();
+            }
+            const pose=format==='blend'?poseData:weaponMount.equipped?{keepCurrent:true}:null;
+            const bytes=await exportCharacter(selected,pose);
             blob=format==='blend' ? await (await import('./customizer-blend.js')).blenderCharacter(bytes)
               : new Blob([bytes],{type:'model/gltf-binary'});
           }
