@@ -43,7 +43,7 @@
 .weapon-picker .catalog-search,#panel-outfit .catalog-search{margin:6px 0 9px}
 @media(max-width:700px){
   .catalog-tools{gap:6px}
-  .catalog-tools .catalog-search{flex:1 1 auto}
+  .catalog-tools .catalog-search{flex:1 1 0}
   .catalog-search input[type=search]{font-size:16px}
 }
 @media(prefers-reduced-motion:reduce){.catalog-search{transition:none}}

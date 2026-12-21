@@ -1,3 +1,4 @@
+import {presetName} from '../background-presets.mjs';
 export const games={spl2:'喷2',spl3:'喷3',raiders:'涂击队',phantom:'秩序'};
 export const sections={characters:'角色',enemies:'敌人',accessories:'配件',props:'杂物',decor:'装饰',weapons:'武器',skills:'技能',scenes:'场景',maps:'地图'};
 export function modelSections(game){
@@ -71,7 +72,9 @@ export function normalizeProject(input){
  for(const a of input.actors.slice(0,limits.actors)){
   if(!a||typeof a!=='object')continue;
   const kind=['prop','import'].includes(a.kind)?a.kind:'character';
-  const game=Object.hasOwn(games,a.game)?a.game:'spl3';
+  // Old projects stored the Octo Expansion assembly in the Splatoon 3 catalog.
+  const moved=kind==='prop'&&a.game==='spl3'&&a.section==='characters'&&a.itemId==='agent8-octo-expansion';
+  const game=moved?'spl2':Object.hasOwn(games,a.game)?a.game:'spl3';
   if(kind==='character'&&game==='phantom')continue;
   const id=text(a.id,90);if(!id||used.has(id))continue;used.add(id);
   if(kind==='prop'&&(!modelSections(game).some(([key])=>key===a.section)||!text(a.itemId,220)))continue;
@@ -88,7 +91,9 @@ export function normalizeProject(input){
  Object.assign(v,readFrame(w));
  for(const [k,a,b] of [['scale',.5,4],['angle',0,360],['patternScale',.25,5],['seed',0,9999],['blur',0,32],['dim',0,.9]])v[k]=num(w[k],a,b,v[k]);
  v.radial=!!w.radial;
- for(const [k,options] of [['quality',['draft','standard','high','ultra']],['background',['solid','gradient','pattern','photo','transparent']],['format',['png','jpeg']],['pattern',['ink','dot','checker','wave','stripe','grid']]])if(options.includes(w[k]))v[k]=w[k];
+ for(const [k,options] of [['quality',['draft','standard','high','ultra']],['background',['nso','solid','gradient','pattern','photo','transparent']],['format',['png','jpeg']],['pattern',['ink','dot','checker','wave','stripe','grid']]])if(options.includes(w[k]))v[k]=w[k];
+ if(presetName(w.nso))v.nso=w.nso;
+ else if(v.background==='nso')v.background='transparent';
  v.photo=text(w.photo,100)||null;
  // Old files may still contain authored keyframes. Preserve them on save only.
  const a=input.animation;

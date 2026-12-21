@@ -88,7 +88,7 @@ test('built pages and nested imports get content hashes including after a render
   const hash = name => createHash('sha256').update(load(name)).digest('hex').slice(0,12);
   // Exercise the real page graph without copying model binaries.
   cpSync(new URL('catalog/',src),file('catalog'),{recursive:true});
-  for (const folder of [...folders,'assets/','assets/spl2-solo/','rig/','vendor/']) {
+  for (const folder of [...folders,'assets/','assets/backgrounds/nso/','assets/spl2-solo/','rig/','vendor/']) {
     for (const entry of readdirSync(new URL(folder,src),{withFileTypes:true})) {
       if(entry.isFile() && /\.(css|html|m?js|json|ico|webp|png|blend\.gz)$/.test(entry.name)){
         const name = folder+entry.name;
@@ -110,6 +110,7 @@ test('built pages and nested imports get content hashes including after a render
   }
   assert.ok(load('customizer-credit.js').includes('credit-scatter.js?v='+hash('credit-scatter.js')));
   assert.ok(load('scene-builder/credit.mjs').includes('customizer-credit.js?v='+hash('customizer-credit.js')));
+  assert.ok(load('background-presets.mjs').includes('catalog.json?v='+hash('assets/backgrounds/nso/catalog.json')));
   const entry = 'scene-builder/studio.mjs';
   const render = 'scene-builder/render.mjs';
   const before = hash(entry);

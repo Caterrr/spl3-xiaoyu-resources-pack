@@ -2,6 +2,10 @@ import {Plane,Raycaster,Vector2,Vector3,MathUtils} from '../vendor/three/build/t
 import {rotationRings,pickRing,ringDrag} from './rotation-rings.mjs';
 import {beginPoseEdit,isRotatable} from './pose-rig.mjs';
 import {point,angle} from './limbs.mjs';
+import {jointChoice} from './joint-choice.mjs';
+import {rigText} from './rig-text.mjs';
+import {distance,layoutHandles,pickHandle} from './pose-handles.mjs';
+export {layoutHandles};
 
 const {clamp,radToDeg}=MathUtils;
 const svg=(tag,attrs={})=>{
@@ -10,7 +14,6 @@ const svg=(tag,attrs={})=>{
  return el;
 };
 const line=([x1,y1],[x2,y2],attrs)=>svg('line',{x1,y1,x2,y2,...attrs});
-const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 const sides=['L','R'];
 const limbs=sides.flatMap(side=>['Wrist_','Ankle_','Arm_2_','Leg_2_'].map(k=>k+side));
 const body=['Head','Spine_3','Skl_Root',...limbs];
@@ -20,58 +23,25 @@ const paths=[
  ...sides.flatMap(s=>[['Spine_3','Clavicle_'+s,'Arm_1_'+s,'Arm_2_'+s,'Wrist_'+s],
   ['Skl_Root','Leg_1_'+s,'Leg_2_'+s,'Ankle_'+s,'Toe_'+s]])
 ];
-const color=c=>c.group==='hair'?'hair':c.side||'center';
-
-// Separate crowded touch targets without changing the 3D pivots. Short leaders
-// connect displaced handles to the actual joints. Less important points are
-// available through the picker even if there is no room to draw them.
-export function layoutHandles(candidates,w,h,coarse){
- const gap=coarse?44:24,margin=coarse?17:12;
- const visible=[],bounds=p=>{
-  p[0]=clamp(p[0],margin,w-margin);p[1]=clamp(p[1],margin,h-margin);
- };
- for(const hit of candidates){
-  if(!hit||visible.some(v=>v.id===hit.id))continue;
-  const [x,y]=hit.pivot;
-  if(!Number.isFinite(x+y)||x<0||y<0||x>w||y>h)continue;
-  const at=[x,y];bounds(at);
-  if(hit.optional&&visible.some(p=>distance(p.at,at)<gap))continue;
-  visible.push({...hit,at});
- }
- // Relax both neighbors in screen space. Moving only the later one can put
- // an ankle above a knee on a short screen. Keep the actual bone as anchor.
- const limit=coarse?16:9;
- for(let pass=0;pass<12;pass++){
-  let overlap=false;
-  for(let i=0;i<visible.length;i++){
-   const a=visible[i];
-   for(let j=i+1;j<visible.length;j++){
-    const b=visible[j],d=distance(a.at,b.at);
-    if(d>=gap-.05)continue;
-    overlap=true;
-    const x=d>.001?(a.at[0]-b.at[0])/d:(a.side==='R'?-1:1);
-    const y=d>.001?(a.at[1]-b.at[1])/d:0;
-    const shift=(gap-d)*.5;
-    const share=a.id==='Head'?.15:b.id==='Head'?1.85:1;
-    a.at[0]+=x*shift*share;a.at[1]+=y*shift*share;
-    b.at[0]-=x*shift*(2-share);b.at[1]-=y*shift*(2-share);
-   }
-  }
-  if(!overlap)break;
-  for(const {id,at,pivot} of visible){
-   const scale=Math.max(1,distance(at,pivot)/(id==='Head'?4:limit));
-   for(let k=0;k<2;k++)at[k]=pivot[k]+(at[k]-pivot[k])/scale;
-   bounds(at);
-  }
- }
- return visible;
-}
+const color=c=>['hair','other'].includes(c.group)?c.group:c.side||'center';
 
 export function poseOverlay({canvas,surface,cam,current,draw,previewPose,select,commit,sample,zoom}){
  const layer=svg('svg',{class:'sb-joint-overlay','aria-hidden':'true'});layer.style.display='none';surface.append(layer);
- const ray=new Raycaster(),coarse=matchMedia('(pointer:coarse)');
+ const ray=new Raycaster(),coarse=matchMedia('(any-pointer:coarse)');
  let active=null,hits=[],rings=[],edit=null,pinch=null,options={id:'Head'};
  const touches=new Map();
+ const choose=id=>{if(current()?.puppet.controls.has(id))select?.(id);};
+ const choice=jointChoice(canvas,surface,choose);
+ function buttons(){
+  const stage=surface.closest('#stage-box');
+  if(!stage)return [];
+  const box=canvas.getBoundingClientRect(),blocked=[];
+  for(const b of stage.querySelectorAll('.sb-frame-actions button,.sb-rig-hud button')){
+   const r=b.getBoundingClientRect();
+   if(r.width&&r.height)blocked.push([r.left-box.left,r.top-box.top,r.right-box.left,r.bottom-box.top]);
+  }
+  return blocked;
+ }
  const local=e=>{const box=canvas.getBoundingClientRect();return [e.clientX-box.left,e.clientY-box.top];};
  function project(node,w,h){
   if(!node)return;
@@ -81,65 +51,69 @@ export function poseOverlay({canvas,surface,cam,current,draw,previewPose,select,
  function paint(){
   const entry=current(),rig=entry?.puppet,w=canvas.clientWidth,h=canvas.clientHeight;
   const control=rig?.controls.get(options.id)??rig?.controls.get('Head');
-  layer.style.display=control&&w&&h?'':'none';hits=[];rings=[];active=control;
-  if(!control||!w||!h)return;
-  const {group,id}=control,coarseUI=coarse.matches||w<460;
+  hits=[];rings=[];active=control;
+  if(!control||!w||!h){
+   if(layer.style.display!=='none'){
+    layer.style.display='none';layer.replaceChildren();
+    canvas.removeAttribute('aria-description');choice.close();
+   }
+   return;
+  }
+  const {id}=control,coarseUI=coarse.matches||w<460;
+  const rotate=options.rotate&&isRotatable(control);
+  const obstacles=buttons();
+  layer.style.display='';
+  canvas.setAttribute('aria-description',rigText('keys',options.lang));
   layer.setAttribute('viewBox','0 0 '+w+' '+h);
   const nodes=[],lines=[],markers=[],seen=new Map();
   const at=k=>{if(!seen.has(k))seen.set(k,project(rig.get(k),w,h));return seen.get(k);};
-  const add=(key,optional=false)=>{
+  const added=new Set();
+  const add=(key,optional=true)=>{
    const c=rig.controls.get(key);
-   let pivot=c&&at(c.type==='grip'?'Wrist_'+c.side:key);
+   if(!c||c.type==='gaze'||added.has(key))return;
+   added.add(key);
+   let pivot=at(c.type==='grip'?'Wrist_'+c.side:key);
    if(key==='Mouth_Joe'){
     const chin=at('Head'),l=at('Mouth_Corner_L'),r=at('Mouth_Corner_R');
     if(chin&&l&&r)pivot=chin.map((v,i)=>v*.68+(l[i]+r[i])*.16);
    }
-   if(c?.anchor){
+   if(c.anchor){
     const v=c.bone.localToWorld(c.anchor.clone()).project(cam);
+    if(v.z< -1||v.z>1)return;
     pivot=[(v.x+1)*w*.5,(1-v.y)*h*.5];
    }
-   if(c&&pivot)nodes.push({id:key,pivot,side:c.side,optional});
-  };
-  if(group==='body'){
-   const span=at('Head')&&at('Skl_Root')?distance(at('Head'),at('Skl_Root')):Infinity;
-   const compact=span<(coarseUI?50:30);
-   if(!body.includes(id)||compact)add(id);
-   for(const k of body){
-    if(k==='Skl_Root'&&['Spine_1','Waist'].includes(id))continue;
-    if(!compact||k!=='Spine_3')add(k,span<34&&/^(Leg|Arm)_2/.test(k));
+   if(!pivot)return;
+   nodes.push({id:key,pivot,side:c.side,optional});
+   if((c.group==='hair'||c.digit)&&c.bone.parent?.isBone&&c.bone.parent!==rig.get('Head')){
+    const from=project(c.bone.parent,w,h);
+    if(from&&distance(from,pivot)>4)lines.push(line(from,pivot,{'data-link':''}));
    }
-   detail.forEach(k=>add(k,true));
+  };
+  if(!rotate){
+   for(const k of body)add(k,false);
    for(const path of paths)for(let i=1;i<path.length;i++){
     const a=at(path[i-1]),b=at(path[i]);if(a&&b)lines.push(line(a,b));
    }
-  }else if(group==='face'){
    const eyes=rig.gaze?.controls.map(c=>c.project(cam,w,h)).filter(Boolean)||[];
-   if(eyes.length===2&&id!=='Gaze_L'&&id!=='Gaze_R'){
+   if(eyes.length===2){
     const [a,b]=eyes.map(e=>e.at);
-    const pivot=[(a[0]+b[0])/2,(a[1]+b[1])/2];
-    nodes.push({id:'Gaze',eyes,pivot});
-    lines.push(line(a,b,{'data-eye-link':''}));
-    for(const [cx,cy] of [a,b])lines.push(svg('circle',{cx,cy,r:5,'data-eye':''}));
-   }else for(const e of eyes)nodes.push({id:e.spec[0],pivot:e.at,eyes:[e]});
-   if(control.type!=='gaze')add(id);
-   for(const c of rig.controls.values())if(c.group===group&&c.type!=='gaze')add(c.id,/Ear|Cheek|Mouth_Joe|mouth00|eyebrow/i.test(c.id));
-  }else{
-   add(id);
-   if(group!=='other')for(const c of rig.controls.values()){
-    if(c.group!==group||group==='fingers'&&c.side!==control.side)continue;
-    add(c.id,true);
-    const p=c.bone.parent;
-    if(c.type!=='grip'&&p?.isBone&&p!==rig.get('Head')&&nodes.at(-1)?.id===c.id){
-     const a=project(p,w,h),b=at(c.id);if(a&&b)lines.push(line(a,b));
-    }
+    nodes.push({id:'Gaze',eyes,pivot:[(a[0]+b[0])/2,(a[1]+b[1])/2],optional:true});
+    if(id==='Gaze')lines.push(line(a,b,{'data-eye-link':''}));
    }
+   for(const e of eyes){
+    const key=e.spec[0];
+    nodes.push({id:key,pivot:e.at,eyes:[e],side:key.at(-1),optional:true});
+   }
+   for(const k of detail)add(k);
+   for(const c of rig.controls.values())if(c.group!=='other')add(c.id);
+   for(const c of rig.controls.values())if(c.group==='other')add(c.id);
   }
-  if(options.rotate&&isRotatable(control)&&at(id)){
+  if(rotate&&at(id)){
    const center=at(id),orientation=cam.quaternion.clone().invert().multiply(angle(control.bone));
    const radius=clamp(Math.min(w,h)*.19,coarseUI?58:48,76);
    const obstacles=[[30,h-30],[w-30,h-30],[30,30],[w-30,30],[68,30],[w-68,30]];
    rings=edit?.rings||rotationRings(center,orientation,radius,obstacles,w,h,coarseUI);
-   nodes.splice(0);add(id);
+   add(id,false);
    lines.length=0;
    for(const back of [true,false])for(const ring of rings){
     const pts=back?ring.points.slice(32):ring.points.slice(0,33);
@@ -159,24 +133,27 @@ export function poseOverlay({canvas,surface,cam,current,draw,previewPose,select,
     readout.textContent=edit.ring.axis+' '+edit.degrees+'°';markers.push(readout);
    }
   }
-  hits=layoutHandles(nodes,w,h,coarseUI);
+  hits=layoutHandles(nodes,w,h,coarseUI,rotate?[]:obstacles);
   for(const hit of hits){
-   const c=rig.controls.get(hit.id),chosen=c===control,[cx,cy]=hit.at;
+   // Selection never reorders the surrounding handles or moves a shared target.
+   const picked=hit.members.find(m=>m.id===id);
+   if(picked){hit.id=id;hit.pivot=picked.pivot;hit.eyes=picked.eyes;}
+   const c=rig.controls.get(hit.id),chosen=!!picked,[cx,cy]=hit.at;
+   const crowded=hit.members.length>1;
    if(distance(hit.at,hit.pivot)>3)lines.push(line(hit.pivot,hit.at,{'data-leader':''}));
-   const r=(coarseUI?7:5.5)+(chosen?1.5:0);
+   const r=(coarseUI?8:6.5)+(chosen?1.5:0);
    if(chosen)markers.push(svg('circle',{cx,cy,r:r+4,'data-halo':'',...(hit.eyes?{'data-eye-halo':''}:{})}));
    markers.push(svg('circle',{cx,cy,r,'data-joint':hit.id,'data-zone':color(c),
-    ...(chosen?{'data-active':''}:{}),...(hit.eyes?{'data-eye':''}:{})}));
+    ...(chosen?{'data-active':''}:{}),...(hit.eyes?{'data-eye':''}:{}),
+    ...(crowded?{'data-nearby':hit.members.map(m=>m.id).join(' ')}:{})}));
+   if(crowded)markers.push(svg('path',{'data-plus-mark':'',...(hit.eyes?{'data-eye-mark':''}:{}),
+    d:'M'+(cx-3.1)+' '+cy+'h6.2 M'+cx+' '+(cy-3.1)+'v6.2'}));
   }
   layer.toggleAttribute('data-dragging',!!edit?.next);layer.replaceChildren(...lines,...markers);
  }
  function pick(p,touch){
-  let best=touch?24:14,hit;
-  for(const h of hits){
-   const d=h.eyes?.length===2?Math.min(distance(p,h.at),...h.eyes.map(e=>distance(p,e.at))):distance(p,h.at);
-   if(d<best){best=d;hit=h;}
-  }
-  if(rings.length&&(!hit||best>(touch?15:9))){
+  const hit=pickHandle(hits,p,touch);
+  if(rings.length&&(!hit||distance(p,hit.at)>(touch?15:9))){
    const ring=pickRing(rings,p,touch);
    if(ring)return {id:active.id,ring};
   }
@@ -188,6 +165,7 @@ export function poseOverlay({canvas,surface,cam,current,draw,previewPose,select,
   return ray.ray.intersectPlane(plane,new Vector3());
  }
  function cancel(){
+  choice.close();
   if(!edit)return;
   const g=edit;edit=null;
   if(g.next){g.operation.restore();sample?.(g.entry.spec.joints);}
@@ -209,7 +187,7 @@ export function poseOverlay({canvas,surface,cam,current,draw,previewPose,select,
   if(edit){stop(e);return;}
   const hit=pick(p,e.pointerType==='touch'),c=hit&&entry.puppet.controls.get(hit.id);
   if(!c)return;
-  const {spec,puppet}=entry;
+  const {puppet}=entry;
   const g={entry,puppet,id:e.pointerId,p,hit,c,ring:hit.ring};
   if(hit.ring){g.rings=rings;g.angle=ringDrag(hit.ring,p);}
   else if(c.type!=='gaze'){
@@ -217,9 +195,10 @@ export function poseOverlay({canvas,surface,cam,current,draw,previewPose,select,
    g.start=intersection(p,g.plane);if(!g.start)return;
   }
   stop(e);canvas.setPointerCapture(e.pointerId);
-  if(options.id!==c.id){options={...options,id:c.id};select?.(c.id);}
-  g.operation=beginPoseEdit(puppet,c,spec.joints,spec.hands,options);
-  edit=g;draw();
+  choice.hideTip();
+  // Wait for a real drag before changing the active joint. A tap, a pinch or
+  // a cancelled contact must never move a neighboring bone.
+  edit=g;
  }
  function move(e){
   const p=local(e);
@@ -230,12 +209,20 @@ export function poseOverlay({canvas,surface,cam,current,draw,previewPose,select,
    return;
   }
   if(!edit){
-   canvas.toggleAttribute('data-over-joint',!!(current()&&pick(p,false)));return;
+   const entry=current(),hit=entry&&pick(p,false);
+   canvas.toggleAttribute('data-over-joint',!!hit);
+   if(e.pointerType==='mouse'&&!e.buttons)choice.showTip(hit&&!hit.ring?hit:null,entry?.puppet,options.lang);
+   return;
   }
   const g=edit;if(g.id!==e.pointerId)return;
   stop(e);
-  if(!g.next&&distance(g.p,p)<(e.pointerType==='touch'?5:3))return;
+  if(!g.next&&distance(g.p,p)<(e.pointerType==='touch'?8:4))return;
   if(current()!==g.entry||g.entry.puppet!==g.puppet){cancel();return;}
+  if(!g.operation){
+   if(options.id!==g.c.id)choose(g.c.id);
+   const {joints,hands}=g.entry.spec;
+   g.operation=beginPoseEdit(g.puppet,g.c,joints,hands,options);
+  }
   const dx=p[0]-g.p[0],dy=p[1]-g.p[1];
   if(g.ring){
    const r=g.angle(p);g.degrees=Math.round(radToDeg(r));g.next=g.operation.ring(g.ring.unit,r);
@@ -262,21 +249,37 @@ export function poseOverlay({canvas,surface,cam,current,draw,previewPose,select,
   if(e.type!=='pointerup'||current()!==edit.entry){cancel();return;}
   const g=edit;edit=null;
   if(g.next)commit(g.entry,g.next);
+  else if(!g.ring&&!g.operation)choice.open(g.hit,g.puppet,options.lang,false,options.id);
   draw();
  }
- function key(e){if(e.key==='Escape'&&edit){e.preventDefault();cancel();}}
+ function key(e){
+  if(e.key==='Escape'&&(edit||choice.visible())){
+   e.preventDefault();e.stopPropagation();
+   if(choice.visible())choice.close(true);else cancel();
+   return;
+  }
+  if(e.target!==canvas||e.altKey||e.ctrlKey||e.metaKey||!hits.length||edit||rings.length)return;
+  const index=hits.findIndex(h=>h.id===options.id);
+  if(e.key==='Enter'||e.key===' '){
+   e.preventDefault();choice.open(hits[Math.max(0,index)],current().puppet,options.lang,true,options.id);
+  }else if(['ArrowUp','ArrowLeft','ArrowDown','ArrowRight'].includes(e.key)){
+   const step=e.key==='ArrowUp'||e.key==='ArrowLeft'?-1:1;
+   e.preventDefault();choose(hits[(index+step+hits.length)%hits.length].id);
+  }
+ }
  function blur(){cancel();touches.clear();pinch?.(null);pinch=null;canvas.removeAttribute('data-over-joint');}
  const events={pointerdown:down,pointermove:move,pointerup:finish,pointercancel:finish,lostpointercapture:finish};
  for(const [type,fn] of Object.entries(events))canvas.addEventListener(type,fn,true);
- window.addEventListener('keydown',key);
+ window.addEventListener('keydown',key,true);
  window.addEventListener('blur',blur);
  return {paint,cancel,configure(value){
-   const redraw=options.id!==value.id||options.rotate!==value.rotate;
+   const redraw=options.id!==value.id||options.rotate!==value.rotate||options.lang!==value.lang;
+   if(redraw)choice.close();
    options={...value};if(redraw)draw();
   },
   destroy(){
    for(const [type,fn] of Object.entries(events))canvas.removeEventListener(type,fn,true);
-   window.removeEventListener('keydown',key);window.removeEventListener('blur',blur);
-   layer.remove();
+   window.removeEventListener('keydown',key,true);window.removeEventListener('blur',blur);
+   choice.destroy();layer.remove();
   },layer};
 }

@@ -1,3 +1,5 @@
+import {catalogCache} from '../src/catalog-data.mjs';
+import {listedModel,groupModels} from '../src/catalog-visibility.mjs';
 import {formAsset,formOptions,shapeWeapon} from '../src/weapon-forms.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
@@ -25,8 +27,8 @@ function gallery({hasWebGL=true}={}){
  };
  const URLMock=class extends URL{static createObjectURL(){return 'blob:test';}static revokeObjectURL(){}};
  const context=vm.createContext({
-  loadingFailure,formOptions,formAsset,shapeWeapon,weaponLabel:key=>key, weaponDisplayNames:{}, bindCatalogLabel(){}, frameWeaponPoster(){},
-  document,window:{libraryGame:{key:'spl3',defaultSection:'weapons',sections:[['weapons','武器']]},addEventListener(){},Spl3Metrics:{previewStart:()=>({error:e=>events.push(e),ready:()=>events.push('ready'),cancel(){}})}},
+  catalogCache,listedModel,groupModels,interfaceText:s=>s,loadingFailure,formOptions,formAsset,shapeWeapon,weaponLabel:key=>key, weaponDisplayNames:{}, bindCatalogLabel(){}, frameWeaponPoster(){},
+  document,window:{libraryCatalogUrls:{'spl3:weapons':'/test.json'},libraryGame:{key:'spl3',defaultSection:'weapons',sections:[['weapons','武器']]},addEventListener(){},Spl3Metrics:{previewStart:()=>({error:e=>events.push(e),ready:()=>events.push('ready'),cancel(){}})}},
   location:{href:'https://example.test/library.html'},URL:URLMock,AbortController,setTimeout,requestAnimationFrame:fn=>fn(),
   customElements:{get:()=>({})}, runtimeModule:()=>{calls.runtime++;return Promise.resolve();},
   fileModule:Promise.resolve({loadModelFile:async (_item,format)=>{calls.transfers.push(format);return new Blob(['asset']);},saveModelFile(){}}),

@@ -29,3 +29,31 @@ test('a specific size or form selects its own poster without mutating the group'
  assert.equal(catalogResult('深海地铁 骑乘',duo).poster,'1.webp');
  assert.equal(catalogResult('骑乘',duo).poster,'0.webp');
 });
+
+test('localized form names stay on their own model, including regular and drop versions',()=>{
+ const regular={id:'a',name:'SprlA',poster:'a.png'};
+ const premium={id:'d',name:'SprlD',poster:'d.png',englishName:'Deluxe Bow'};
+ const drop={id:'drop',name:'DrpSprlD',poster:'drop.png'};
+ const group={...regular,mapDefaultVariantId:'a',mapVariants:[
+  {item:regular,label:'常规 · 装备'},{item:premium,label:'绝品 · 装备'},{item:drop,label:'绝品 · 掉落'}
+ ]};
+ const local=item=>[{a:'雪峰猎鱼弓',d:'绝品 雪峰猎鱼弓'}[item.id]];
+ for(const [term,target] of [['雪峰猎鱼弓',regular],['绝品 雪峰猎鱼弓',premium],['Deluxe Bow',premium],['雪峰猎鱼弓 绝品 掉落',drop]]){
+  const result=catalogResult(term,group,local);
+  assert.equal(result.mapDefaultVariantId,target.id);
+  assert.equal(result.poster,target.poster);
+  assert.equal(result.mapVariants,group.mapVariants);
+ }
+ assert.equal(group.mapDefaultVariantId,'a');
+});
+
+test('exact names outrank shared sources, and exact sources outrank a partial label',()=>{
+ const forms=[
+  {label:'A',item:{id:'v1',name:'Fig_ShareTex_01',source:'Fig'}},
+  {label:'B',item:{id:'v2',name:'Fig',source:'Fig'}},
+  {label:'C',item:{id:'v3',name:'Connector',source:'Obj_Connector_A_M'}}
+ ];
+ const group={...forms[0].item,mapVariants:forms,mapDefaultVariantId:'v1'};
+ assert.equal(catalogResult('Fig',group).mapDefaultVariantId,'v2');
+ assert.equal(catalogResult('Obj_Connector_A_M',group).mapDefaultVariantId,'v3');
+});

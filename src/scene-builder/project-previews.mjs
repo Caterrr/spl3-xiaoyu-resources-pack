@@ -1,4 +1,5 @@
 import {binary,normalizeProject} from './project.mjs';
+import {wallpaperImage} from './wallpaper-image.mjs';
 
 // Keep generated images out of the project JSON, undo history and localStorage.
 // Array keys cannot collide with the string IDs used for photos or imported GLBs.
@@ -53,10 +54,9 @@ export function createProjectPreviews({makeStage,drawBackground,currentStage,has
  async function paint(job){
   const {canvas,project:p,stamp}=job,ctx=canvas.getContext('2d'),w=p.wallpaper;
   let complete=true;
-  if(w.background==='photo'&&w.photo){
-   const blob=await binary(w.photo).catch(()=>null);
-   const img=blob&&await createImageBitmap(blob).catch(()=>null);
-   if(img){try{drawBackground(ctx,w,img);}finally{img.close();}}
+  if(w.background==='photo'||w.background==='nso'){
+   const img=await wallpaperImage(w).catch(()=>null);
+   if(img){try{drawBackground(ctx,w,img);}finally{img.close?.();}}
    else complete=false;
   }
   if(!active(job))return;

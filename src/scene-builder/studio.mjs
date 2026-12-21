@@ -20,6 +20,8 @@ import {createScenePreviews} from './look-previews.mjs';
 import {poseThumbnail} from '../pose-thumbnails.js';
 import {listWeapons,compatibleWeapon} from './weapons.mjs';
 import {saveModelFile,loadModelFile} from '../model-files.js';
+import {presetCatalog,presetThumbnail} from '../background-presets.mjs';
+import {wallpaperImage,wallpaperKey} from './wallpaper-image.mjs';
 import {imageSettings,modelFormats} from './output.mjs';
 import {makeStage,findItem,listModels,resource,drawBackground} from './render.mjs';
 import {actor,project,readProjects,saveProjects,normalizeProject,uuid,copy,outputSize,sizes,swapFrame,limits,lights,games,modelSections,binary,clamp,initialCamera} from './project.mjs';
@@ -59,11 +61,11 @@ if(carryToken){
 let workspace='create', view='character', tool='view', axis='free', busy=false, openLibVersion=0, uiVersion=0, started=hadSaved, stage, cachedImage=null, imageKey=null;
 let past=[],future=[],dragBase=null,lastCamera,saveTimer,backdropStamp,backdropImage;
 const selected=()=>doc.actors.find(a=>a.id===doc.selected)||null;
-let statusTimer,missingPhoto=null;
+let statusTimer,missingImage=false,imageRequest=0;
 const note=(s,quiet=false)=>{
  clearTimeout(statusTimer);
  const el=$('status');el.textContent=s;el.dataset.quiet=String(quiet);
- if(s===t('started')||s==='模型下载已发起')statusTimer=setTimeout(()=>el.dataset.quiet='true',3500);
+ if(s===t('started'))statusTimer=setTimeout(()=>el.dataset.quiet='true',3500);
 };
 const error=e=>note(e?.message||String(e));
 const make=(tag,content='',attrs={})=>{const e=document.createElement(tag);if(content)e.textContent=content;for(const [k,v] of Object.entries(attrs))if(v!=null)e.setAttribute(k,v);return e;};
@@ -179,6 +181,7 @@ const copyByLang={
  alpha:['透明背景仅支持 PNG','Transparency requires PNG','透過背景は PNG のみ','투명 배경은 PNG만 지원'],
  limit:['已按画布上限调整尺寸','Size reduced to fit the canvas limit','キャンバスの上限に合わせて縮小しました','캔버스 한도에 맞게 크기가 조정되었어요'],
  noContent:['在「场景」添加或显示模型，或更换背景。','Add or show a model in Scene, or choose a background.','「シーン」でモデルを追加・表示するか、背景を選んでください。','장면에서 모델을 추가하거나 표시하거나, 배경을 선택하세요.'],
+ presetFailed:['背景加载失败，请重新选择。','Background unavailable. Select it to retry.','背景を読み込めません。もう一度選択してください。','배경을 불러올 수 없습니다. 다시 선택해 주세요.'],
  noPhoto:['请先选择背景照片。','Choose a background photo first.','背景写真を選んでください。','배경 사진을 먼저 선택하세요.']
 };
 let langIndex=0;
@@ -335,7 +338,7 @@ async function buildScene({fit=false}={}){
  if(r.stale||v!==buildVersion||pid!==projectChange){syncDownload();return;}
  if((fit||first)&&doc.actors.length&&!r.errors.length){started=true;stage.frame();}else if(!r.errors.length&&doc.actors.length)started=true;
  $('retry-scene').hidden=!r.errors.length;note(r.errors.length?r.errors.join('；'):t(doc.actors.length?'sceneReady':'emptyScene'),!r.errors.length);
- if(missingPhoto&&missingPhoto===doc.wallpaper.photo&&doc.wallpaper.background==='photo'&&!r.errors.length)note(pt('missingPhoto'));
+ if(missingImage&&doc.wallpaper.background==='photo'&&!r.errors.length)note(pt('missingPhoto'));
  updateVisual();modelDownloads();buttons();
  projectPreviews.refresh(doc);
  // The actor panel may need newly loaded skeleton/pose options.
@@ -369,16 +372,17 @@ function resize(){
  }
 }
 function updateWallpaper(){
- const w=doc.wallpaper;
- if(imageKey!==w.photo){
-  imageKey=w.photo;missingPhoto=null;cachedImage?.close?.();cachedImage=null;
-  const wanted=imageKey;
-  if(wanted)binary(wanted).then(b=>b?createImageBitmap(b):null).then(img=>{
-   if(wanted!==imageKey){img?.close?.();return;}
-   cachedImage=img;
-   if(!img&&doc.wallpaper.background==='photo'){missingPhoto=wanted;note(pt('missingPhoto'));}
+ const w=doc.wallpaper,key=wallpaperKey(w);
+ if(imageKey!==key){
+  const request=++imageRequest;
+  imageKey=key;missingImage=false;cachedImage?.close?.();cachedImage=null;
+  if(key)wallpaperImage(w).catch(()=>null).then(img=>{
+   if(request!==imageRequest){img?.close?.();return;}
+   cachedImage=img;missingImage=!img;
+   if(!img&&w.background==='photo')note(pt('missingPhoto'));
    resize();syncDownload();
-  }).catch(e=>{if(wanted===imageKey){missingPhoto=wanted;syncDownload();error(e);}});
+  });
+  syncDownload();
  }
  resize();
 }
@@ -436,9 +440,8 @@ function library(){
   try{
    const list=await listModels(game,section);if(version!==openLibVersion||!dlg.open||!grid.isConnected)return;
    const weapons=section==='weapons';
-   const rows=groupModels(list).map(it=>weapons&&query
-    ?catalogResult(query,it,weaponTitle(it,game,false),weaponTitle(it,game,true))
-    :catalogResult(query,it)).filter(Boolean);
+   const aliases=(item,label)=>[label&&interfaceText(label),weapons&&weaponTitle(item,game,false),weapons&&weaponTitle(item,game,true)];
+   const rows=groupModels(list).map(it=>catalogResult(query,it,aliases)).filter(Boolean);
    stateText.textContent='共 '+rows.length+' 件模型';
    showList(grid,rows,30,group=>{
     const card=make('article','',{class:'sb-model-card'}),title=weapons?weaponTitle(group,game):group.name||group.id;
@@ -448,7 +451,7 @@ function library(){
     let current;
     function choose(id){
      const form=forms.find(v=>v.item.id===id);
-     current=form?{...form.item,name:title+' · '+form.label}:group;
+     current=form?{...form.item,name:title+' · '+interfaceText(form.label)}:group;
      img.hidden=!current.poster;
      if(current.poster)img.src=resource(current.poster);
     }
@@ -466,13 +469,18 @@ function library(){
     },{class:'sb-add-prop'}));
     for(const [format,label] of [['glb','GLB'],['blend','Blender']])if(current[format])card.append(btn(label,async()=>{
      const item=current;
-     note('正在准备 '+label+' 下载…');
+     note(t('downloading'));
      saveModelFile(await loadModelFile(item,format),safeName(item.name||title)+'.'+format);
-     note('模型下载已发起');
+     note(t('started'));
     }));
     return card;
    });
-  }catch(e){if(version===openLibVersion)stateText.textContent=e.message;}
+  }catch{
+   if(version===openLibVersion&&grid.isConnected){
+    stateText.textContent=interfaceText('模型列表加载失败。');
+    grid.append(btn(t('retry'),draw));
+   }
+  }
  }
  void draw();
 }
@@ -778,7 +786,7 @@ function wardrobe(parent,a,profile,n){
   showFilters(gear.editing);
   syncGear();
   for(const b of category.children)b.setAttribute('aria-pressed',String(b.dataset.wearKind===wearSelect));
-  showList(grid,records,20,it=>wearChoice(it,n,wearSelect,()=>equip({[wearSelect]:it.id}),{disabled:blocked?'':null}),outfitRows,count=>outfitRows=count);
+  showList(grid,records,20,it=>wearChoice(it,n,wearSelect,()=>equip({[wearSelect]:it.id}),{disabled:blocked?'':null}),{initial:outfitRows,onCount:count=>outfitRows=count});
   if(!records.length)grid.append(help(['没有匹配项','No matches','見つかりません','검색 결과 없음'][langIndex]));
  }
  category.append(...categories.map(k=>btn(categoryLocale(k),()=>{wearSelect=k;outfitRows=20;outfitQuery='';search.reset();choices();},{'data-wear-kind':k})));
@@ -828,7 +836,7 @@ function poses(parent,a,core){
    else {const preview=make('span','',{class:'sb-pose-preview'});el.append(preview);
     previews.observe(preview,{game:a.game,state:{...a.state,pose:p.id,weapon:''}},'pose');}
    el.append(make('span',caption,{class:'sb-choice-label'}));return el;
-  },poseRows,count=>poseRows=count);
+  },{initial:poseRows,onCount:count=>poseRows=count});
   if(!ps.length)grid.append(help('没有匹配项'));
  }
  grid.addEventListener('keydown',e=>{
@@ -1045,6 +1053,7 @@ function canvasSettings(){
 function backgroundSettings(){
  const w=doc.wallpaper,set=patch=>change(()=>Object.assign(w,patch));
  const names={
+  nso:['预设','Presets','プリセット','프리셋'],spl3:['喷3','Splatoon 3','スプラトゥーン3','스플래툰 3'],raiders:['涂击队','Raiders','レイダース','레이더스'],
   background:['背景','Background','背景','배경'],solid:['纯色','Solid','単色','단색'],gradient:['渐变','Gradient','グラデーション','그라데이션'],
   pattern:['图案','Pattern','パターン','패턴'],photo:['照片','Photo','写真','사진'],transparent:['透明','Clear','透明','투명'],
   ink:['墨点','Ink','インク','잉크'],dot:['波点','Dots','ドット','도트'],stripe:['斜条纹','Stripes','斜め縞','사선'],
@@ -1057,7 +1066,48 @@ function backgroundSettings(){
   e.append(...options.map(k=>btn(label(k),()=>fn(k),{'aria-pressed':String(k===value),'data-bg-option':k})));return e;
  };
  const bg=group(null);bg.className='sb-backdrop-settings';
- bg.append(chips('sb-backdrop-tabs','background',['solid','gradient','pattern','photo','transparent'],w.background,v=>set({background:v})));
+ let attempt=0;
+ const failure=make('p',t('presetFailed'),{class:'sb-help',role:'alert'});
+ bg.append(chips('sb-backdrop-tabs','background',['nso','solid','gradient','pattern','photo','transparent'],w.background,async v=>{
+  const ticket=++attempt;failure.remove();
+  if(v!=='nso'){if(v!==w.background)set({background:v});return;}
+  if(w.background==='nso'){if(missingImage){imageKey=null;updateWallpaper();}return;}
+  try{
+   const catalog=await presetCatalog();
+   if(ticket!==attempt||!bg.isConnected||w!==doc.wallpaper)return;
+   const first=selected()?.game==='raiders'?'raiders':'spl3';
+   set({background:v,nso:w.nso||catalog[first][0]});
+  }catch{if(ticket===attempt)bg.firstElementChild.after(failure);}
+ }));
+ if(w.background==='nso'){
+  const grid=make('div','',{class:'sb-nso-grid',role:'group','aria-label':label('nso')});
+  bg.append(grid);
+  const fill=async()=>{
+   let catalog;
+   try{catalog=await presetCatalog();}
+   catch{grid.replaceChildren(btn(t('retry'),fill));return;}
+   if(!bg.isConnected)return;
+   const first=catalog.raiders.includes(w.nso)?'raiders':'spl3';
+   const group=chips('sb-segment','nso',['spl3','raiders'],first,draw);
+   grid.before(group);
+   function draw(game){
+    for(const b of group.children)b.setAttribute('aria-pressed',String(b.dataset.bgOption===game));
+    const list=catalog[game];
+    showList(grid,list,6,name=>{
+     const button=btn('',()=>{
+      if(w.nso===name&&!missingImage)return;
+      if(missingImage)imageKey=null;
+      if(w.nso!==name)change(()=>w.nso=name,{redraw:false});else updateWallpaper();
+      grid.querySelector('[aria-pressed=true]')?.setAttribute('aria-pressed','false');
+      button.setAttribute('aria-pressed','true');
+     },{'data-nso':name,'aria-label':label(game)+' · '+(list.indexOf(name)+1),'aria-pressed':String(name===w.nso)});
+     presetThumbnail(button,name);return button;
+    },{initial:Math.max(12,list.indexOf(w.nso)+1),preload:{rootMargin:'64px 0px'}});
+   };
+   draw(first);
+  };
+  void fill();
+ }
  const card=(key,...elements)=>{const el=group(label(key),...elements);el.className='sb-backdrop-card';return el;};
  if(w.background==='solid')bg.append(card('colors',swatch(label('baseColor'),w.solid,v=>set({solid:v}))));
  if(w.background==='gradient'){
@@ -1115,9 +1165,8 @@ async function imageExport(pass='color'){
  if(!stage)return;
  if(stage.hasMissing())throw Error('场景仍有未加载的物件。重试或移除该物件后再导出。');
  const w=imageSettings(doc.wallpaper,pass);
- const blobPhoto=w.background==='photo'&&w.photo?await binary(w.photo):null;
- if(w.background==='photo'&&!blobPhoto)throw Error(t('noPhoto'));
- const canvas=await stage.capture(w,{pass,blobPhoto});
+ if(awaitingBackground(w))throw Error(t(w.background==='nso'?'presetFailed':'noPhoto'));
+ const canvas=await stage.capture(w,{pass,photo:cachedImage});
  const name=safeName(doc.name)+(pass==='color'?'':'-'+pass)+(w.format==='jpeg'?'.jpg':'.png');
  const blob=await canvasBlob(canvas,mimeOf(w.format));
  saveModelFile(blob,name);
@@ -1145,10 +1194,13 @@ async function modelExport(a,format){
  }
  const b=buffer instanceof Blob?buffer:new Blob([buffer],{type:'application/octet-stream'});saveModelFile(b,safeName(a.name)+'.'+format);
 }
+function awaitingBackground(w){
+ return (w.background==='photo'||w.background==='nso')&&(!cachedImage||imageKey!==wallpaperKey(w));
+}
 function syncDownload(){
  if(workspace!=='export')return;
  const w=doc.wallpaper,size=outputSize(w),format=imageSettings(w).format.toUpperCase();
- const needsPhoto=w.background==='photo'&&(!w.photo||imageKey!==w.photo||!cachedImage);
+ const needsImage=awaitingBackground(w);
  const empty=!doc.actors.some(a=>!a.hidden);
  const pending=!stage||stage.loading()||stage.hasMissing();
  const label=t('download').replace('{type}',format);
@@ -1156,9 +1208,10 @@ function syncDownload(){
  if($('output-size').textContent!==dims)$('output-size').textContent=dims;
  const buttonLabel=busy?t('downloading'):label;
  if($('download-label').textContent!==buttonLabel)$('download-label').textContent=buttonLabel;
- $('download').disabled=busy||pending||needsPhoto||(empty&&w.background==='transparent');
+ $('download').disabled=busy||pending||needsImage||(empty&&w.background==='transparent');
  $('download').setAttribute('aria-busy',String(busy));
- const message=empty&&w.background==='transparent'?t('noContent'):needsPhoto&&(!w.photo||missingPhoto===w.photo)?t('noPhoto'):'';
+ const message=empty&&w.background==='transparent'?t('noContent'):needsImage&&(!wallpaperKey(w)||missingImage)?
+  t(w.background==='nso'?'presetFailed':'noPhoto'):'';
  if($('output-problem').textContent!==message)$('output-problem').textContent=message;
  $('output-problem').hidden=!message;
  $('reference-exports').hidden=empty;
@@ -1235,7 +1288,7 @@ try{
    if(end&&patch.joints&&view==='pose')rigPanel.sample(a.joints,true);
    else if(end&&view==='actor')void inspector();
   },
-  id=>rigPanel.select(id,true),values=>rigPanel.sample(values));
+  rigPanel.select,values=>rigPanel.sample(values));
  stage.setCamera(doc.camera);
  const resizeObserver=new ResizeObserver(resize);resizeObserver.observe($('stage-box'));
 }catch(e){note('当前浏览器无法开启 WebGL。请在支持硬件加速的浏览器中重试，项目和设置仍可打开。');}

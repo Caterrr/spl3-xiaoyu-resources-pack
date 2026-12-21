@@ -8,6 +8,7 @@ import {weaponType, weaponTypeIcon, weaponTypeLabels} from './weapon-types.js';
 import {createGearBrandFilter} from './gear-brand-filter.js';
 import {loadingFailure} from './loading-failure.js';
 import {listedModel,groupModels} from './catalog-visibility.mjs';
+import {catalogCache} from './catalog-data.mjs';
 import {siteModelUrls} from './site-model-urls.mjs';
 const resourceBase=document.querySelector('meta[name=resource-base]')?.content||'';
 const resourceUrl=path=>new URL(path,resourceBase||location.href).href;
@@ -38,7 +39,19 @@ function completeGallery(rows,section,isSpl2){
  }
  return groups;
 }
-const catalogs=new Map();
+const galleryCatalog=catalogCache(async(key,section)=>{
+ const early=window.libraryCatalogRequest;
+ let data;
+ if(early?.game===key&&early.section===section){
+  window.libraryCatalogRequest=null;
+  data=await early.promise;
+ }else{
+  const response=await fetch(window.libraryCatalogUrls[key+':'+section]);
+  if(!response.ok)throw Error(response.status);
+  data=await response.json();
+ }
+ return completeGallery(data.items,section,key==='spl2');
+});
 let renderVersion=0;
 let pageObserver;
 const fileRuntime=import('./model-files.js');
@@ -384,16 +397,12 @@ async function renderSection(){
  const label=game.sections.find(([key])=>key===section)?.[1]||'模型库';
  content.setAttribute('aria-label',label);document.title=label+' · '+game.name+'模型库';
  content.replaceChildren();
- const status=document.createElement('p');status.className='library-status';status.setAttribute('role','status');status.textContent='加载中';content.append(status);
+ const status=document.createElement('p');status.className='library-status';status.setAttribute('role','status');status.textContent=interfaceText('加载中');content.append(status);
  try{
   const searchable=game.key==='spl2'||searchableSections.has(section);
-  if(!catalogs.has(section)){
-   const early=window.libraryCatalogRequest;
-   const data=early?.game===game.key&&early.section===section?await early.promise:await fetch(window.libraryCatalogUrls[game.key+':'+section]).then(response=>{if(!response.ok)throw Error(response.status);return response.json();});
-   catalogs.set(section,{...data,items:completeGallery(data.items,section,game.key==='spl2')});
-  }
+  const rows=await galleryCatalog(game.key,section);
   if(version!==renderVersion)return;
-  const data=catalogs.get(section);status.remove();
+  status.remove();
   const gallery=document.createElement('div');gallery.className='model-list';gallery.setAttribute('role','list');content.append(gallery);
   const sentinel=document.createElement('div');sentinel.className='load-sentinel';sentinel.setAttribute('aria-hidden','true');
   let items=[];
@@ -431,14 +440,14 @@ async function renderSection(){
     else while(cursor<items.length)addPage();
    }
   }
-  if(!data.items.length){status.textContent=game.emptyMessage||'暂无模型';content.append(status);return;}
+  if(!rows.length){status.textContent=game.emptyMessage||'暂无模型';content.append(status);return;}
   let search;
   const refreshFilter=()=>{
    if(version!==renderVersion)return;
-   const filtered=filter?filter.filter(data.items,section):data.items;
+   const filtered=filter?filter.filter(rows,section):rows;
    const query=search?.query()||'';
-   const visible=query?filtered.map(x=>catalogResult(query,x,weaponDisplayNames[game.key+'/'+x.name],catalogEnglish(x,game.key),
-    x.variants?.map?.(v=>weaponDisplayNames[game.key+'/'+v.name]))).filter(Boolean):filtered;
+   const aliases=(item,label)=>[weaponDisplayNames[game.key+'/'+item.name],catalogEnglish(item,game.key),label&&interfaceText(label)];
+   const visible=query?filtered.map(x=>catalogResult(query,x,aliases)).filter(Boolean):filtered;
    search?.report(visible.length);drawItems(visible);
   };
   const filter=section==='weapons'?createCatalogFilter({
@@ -451,7 +460,14 @@ async function renderSection(){
    if(filter)tools.append(filter.select);tools.append(search.wrapper);gallery.before(tools,search.status);
   }else if(filter)gallery.before(filter.select);
   refreshFilter();
- }catch(error){if(version===renderVersion)status.textContent=loadingFailure('模型列表加载失败。');}
+ }catch{
+  if(version!==renderVersion)return;
+  const retry=document.createElement('button');
+  retry.type='button';retry.textContent=interfaceText('重试');
+  retry.addEventListener('click',renderSection,{once:true});
+  status.replaceChildren(interfaceText('模型列表加载失败。'),retry);
+  content.replaceChildren(status);
+ }
 }
 const closeModel=()=>window.modelMotion?window.modelMotion.close():modelDialog.close();
 document.querySelector('#model-close').addEventListener('click',closeModel);

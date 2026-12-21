@@ -128,3 +128,18 @@ test('every rendered contact menu gains one X link with the right destination, w
   assert.equal(readFileSync(join(dir,'plain.html'),'utf8'),'<main>Plain</main>');
  }finally{rmSync(dir,{force:true,recursive:true});}
 });
+
+test('Octo Expansion stays a single Splatoon 2 model and existing scenes keep their placement',()=>{
+ const id='agent8-octo-expansion';
+ const catalog=game=>JSON.parse(readFileSync(new URL('../src/catalog/'+game+'/characters.json',import.meta.url))).items;
+ assert.equal(catalog('spl3').filter(v=>v.id===id).length,0);
+ const items=catalog('spl2').filter(v=>v.id===id);
+ assert.equal(items.length,1);
+ for(const k of ['glb','blend','poster'])assert.ok(items[0][k].startsWith('./character-assemblies/spl2-'+id+'/'));
+ const old={...actor('spl3','8号'),kind:'prop',section:'characters',itemId:id,x:2,rotation:42};
+ const current=normalizeProject({actors:[old]});
+ const [model]=current.actors;
+ assert.equal(model.game,'spl2');assert.equal(model.id,old.id);assert.equal(model.itemId,id);
+ assert.equal(model.x,2);assert.equal(model.rotation,42);
+ assert.deepEqual(normalizeProject(current),current);
+});

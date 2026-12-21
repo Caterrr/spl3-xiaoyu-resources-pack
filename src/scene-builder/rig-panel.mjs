@@ -19,7 +19,7 @@ export function createRigPanel({make,btn,menu,disclosure,lang,text,stage,selecte
   options.rotate=!options.rotate;stage().configurePose(options);refresh();
  },{id:'rig-rotate'});
  focus.innerHTML=magnifier;rotate.innerHTML=orbit;
- const current=make('span'),mode=make('span');
+ const current=make('span','',{'aria-live':'polite'}),mode=make('span');
  focus.append(current);rotate.append(mode);hud.append(focus,rotate);
  document.getElementById('stage-box').append(hud);
 
@@ -27,20 +27,11 @@ export function createRigPanel({make,btn,menu,disclosure,lang,text,stage,selecte
   cancelInput?.();
   stage()?.cancelPose();
  }
- function select(id,fromStage=false){
-  if(!fromStage){cancel();activate();}
-  const editor=stage(),controls=editor?.entry(selected()?.id)?.puppet?.controls;
-  const from=controls?.get(options.id),to=controls?.get(id);
-  options.id=id;options.rotate=false;
-  if(!fromStage&&to){
-   // Detail targets can be smaller than a fingertip in a full-body view.
-   // Don't zoom again for each knuckle or override a manual orbit.
-   const detail=c=>['face','hair','fingers'].includes(c?.group);
-   if(from?.group!==to.group&&detail(to))editor.zoomJoint(id,true);
-   else if(!detail(to)&&detail(from))editor.unfocus();
-   else if(editor.focused()&&(!detail(to)||to.group==='fingers'&&from?.side!==to.side))editor.zoomJoint(id,true);
-  }
-  editor?.configurePose(options);refresh();
+ function select(id){
+  const editor=stage();
+  if(!editor?.entry(selected()?.id)?.puppet?.controls.has(id))return;
+  cancelInput?.();options.id=id;options.rotate=false;
+  editor.configurePose(options);refresh();
  }
  function hide(){hud.hidden=dock.hidden=true;dock.replaceChildren();sync=()=>{};}
  function fullscreen(value){
@@ -129,13 +120,9 @@ export function createRigPanel({make,btn,menu,disclosure,lang,text,stage,selecte
   if(!c)return;
   options.id=c.id;
   if(!isRotatable(c))options.rotate=false;
-  stage().configurePose(options);
+  options.lang=lang();
   hud.hidden=!active;updateHUD(c);
-  const groups=['body','face','fingers','hair','other'].filter(k=>all.some(x=>x.group===k));
-  const selectors=make('div','',{class:'sb-rig-pickers'});
-  const group=menu(t('group'),groups.map(k=>[k,t(k)]),c.group,k=>select(all.find(x=>x.group===k).id));
-  const target=menu(text('joint'),all.filter(x=>x.group===c.group).map(x=>[x.id,name(x)]),c.id,select);
-  group.querySelector('select').id='rig-group';target.querySelector('select').id='rig-joint';
+  stage().configurePose(options);
   const clear=()=>resetJoint(rig,c,a.joints,options);
   const limb=fullReset(c,options.rotate);
   const label=limb?t(c.family==='leg'?'resetLeg':'resetArm'):t('reset');
@@ -148,13 +135,8 @@ export function createRigPanel({make,btn,menu,disclosure,lang,text,stage,selecte
   },{'data-pose-action':'reset-joint'});
   reset.title=limb?label:label+' · '+name(c);
   reset.setAttribute('aria-label',reset.title);
-  selectors.append(group,target,reset);
-  dock.hidden=!active||!full;
-  if(dock.hidden){dock.replaceChildren();parent.append(selectors);}
-  else dock.replaceChildren(selectors);
-
   const help=make('div','',{class:'sb-rig-actions'});
-  const hint=options.rotate?'ringHint':c.type==='grip'?'gripHint':c.type==='gaze'?'aim':c.type==='bend'?'bendHint':c.type==='rotate'?'turnHint':'drag';
+  const hint=options.rotate?'ringHint':c.type==='grip'?'gripHint':c.type==='gaze'?'aim':c.type==='bend'?'bendHint':'drag';
   if(!active)help.append(btn(t('mode'),()=>{activate();refresh();},{'data-pose-action':'activate'}));
   else if(c.id==='Gaze'){
    help.append(btn(t('camera'),()=>patch(a,{joints:rig.faceCamera(a.joints,stage().cameraPoint())}),{'data-rig-option':'camera'}),
@@ -163,7 +145,10 @@ export function createRigPanel({make,btn,menu,disclosure,lang,text,stage,selecte
   }else help.append(make('span',t(hint)));
   if(c.mate&&rig.controls.has(c.mate))help.append(setting('mirror'));
   if(c.type==='root')help.append(setting('pin'));
-  parent.append(help);
+  help.append(reset);
+  dock.hidden=!active||!full;
+  if(dock.hidden){dock.replaceChildren();parent.append(help);}
+  else dock.replaceChildren(help);
   const fields=make('div','',{class:'sb-rig-fields'}),extra=make('div','',{class:'sb-rig-fields'});
   const displays=new Map();
   for(const field of poseFields(rig,c,a.joints,options.rotate,a.hands)){
@@ -186,7 +171,7 @@ export function createRigPanel({make,btn,menu,disclosure,lang,text,stage,selecte
   }
   syncActions();parent.append(clearAll);
   sync=(values,committed)=>{
-   if(!selectors.isConnected)return;
+   if(!help.isConnected)return;
    if(!values)updateHUD(c);
    if(committed)syncActions();
    if(values)for(const f of poseFields(rig,c,values,options.rotate,a.hands))displays.get(f.name)?.(f.value);

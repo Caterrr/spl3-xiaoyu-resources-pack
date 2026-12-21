@@ -69,10 +69,11 @@ html[data-game=spl3] [data-edition=spl3],html[data-game=raiders] [data-edition=r
 .identity-options input:checked + span {border-color:var(--editor-active);color:var(--site-accent-text,var(--editor-active));background:var(--site-accent-surface)}
 .identity-options input:focus-visible + span {outline:2px solid var(--editor-active);outline-offset:1px}
 .tab-toolbar {position:sticky;z-index:2;top:0;background:var(--editor-bg)}
-.editor-tabs {display:flex;gap:4px;border-bottom:1px solid var(--editor-edge)}
+.editor-tabs {container-type:inline-size;display:flex;gap:4px;border-bottom:1px solid var(--editor-edge)}
 .editor-tabs button {
-  position:relative;flex:1;min-width:0;min-height:46px;padding:5px 3px;border:0;background:none;color:var(--editor-muted);
+  position:relative;flex:1 1 max-content;min-width:0;min-height:46px;padding:5px clamp(2px,1cqi,6px);border:0;background:none;color:var(--editor-muted);
 }
+.customizer-page #content .editor-tabs button {font-size:clamp(12px,4.55cqi,1rem)}
 .editor-tabs button[aria-selected=true] {color:#fff;font-weight:700}
 .editor-tabs button[aria-selected=true]::after {
   content:"";position:absolute;inset:auto 20% -1px;height:3px;border-radius:3px;background:var(--editor-active);
@@ -172,13 +173,6 @@ html[data-game=spl3] [data-edition=spl3],html[data-game=raiders] [data-edition=r
 
 @media (min-width: 701px) and (max-width: 980px) {
   .customizer-page:lang(en) .site-header .category-navigation {flex:1}
-}
-
-.editor-tabs button {flex:1 1 0;min-width:0;padding-inline:6px}
-@media (max-width: 520px) {
-  .editor-tabs {gap:2px}
-  .editor-tabs button {font-size:13px;padding-inline:4px}
-  html[lang="en"] #tab-hair {flex-grow:1.25}
 }
 
 /* 角色 tab: identity first, then face and hair. */

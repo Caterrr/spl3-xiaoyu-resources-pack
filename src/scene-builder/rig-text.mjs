@@ -1,6 +1,20 @@
 const labels={
- group:['部位','Area','部位','부위'],body:['身体','Body','体','몸'],face:['表情','Face','表情','표정'],
- fingers:['指节','Fingers','指','손가락'],hair:['头发','Hair','髪','머리카락'],other:['其他骨骼','Other bones','その他のボーン','기타 본'],
+ nearby:['选择关节','Choose a joint','関節を選択','관절 선택'],
+ keys:['方向键选择关节，回车选择重叠的关节','Use arrows to move between joints and Enter to choose overlapping joints','矢印キーで関節を移動、Enterで重なる関節を選択','방향키로 관절을 이동하고 Enter로 겹친 관절 선택'],
+ Root:['根骨骼','Root','ルート','루트'],nw4f_root:['全局根骨骼','Scene root','全体ルート','전체 루트'],
+ Spawner_Root:['生成点','Spawn point','出現位置','생성 위치'],Root_Model:['模型根骨骼','Model root','モデルルート','모델 루트'],
+ Head_Root:['头部根骨骼','Head root','頭のルート','머리 루트'],Tank_Root:['墨罐','Ink tank','インクタンク','잉크 탱크'],
+ Weapon:['武器','Weapon','ブキ','무기'],mouthPart:['嘴部模型','Mouth','口モデル','입 모델'],
+ Elbow:['肘部辅助','Elbow helper','ひじ補助','팔꿈치 보조'],Knee:['膝盖辅助','Knee helper','ひざ補助','무릎 보조'],
+ Arm_Assist:['手臂辅助','Arm helper','腕補助','팔 보조'],Wrist_Assist:['手腕辅助','Wrist helper','手首補助','손목 보조'],
+ Leg_Assist:['腿部辅助','Leg helper','脚補助','다리 보조'],Ankle_Assist:['脚踝辅助','Ankle helper','足首補助','발목 보조'],
+ Head_Intercostal:['头部辅助 1','Head helper 1','頭補助 1','머리 보조 1'],Head_Intercostal_1:['头部辅助 2','Head helper 2','頭補助 2','머리 보조 2'],
+ Hair_Mount:['头发挂点','Hair mount','髪の取付点','머리 연결점'],crotch:['髋关节','Hip joint','股関節','고관절'],
+ Leg_1_sub:['大腿辅助','Thigh helper','太もも補助','허벅지 보조'],Leg_2_sub:['小腿辅助','Shin helper','すね補助','종아리 보조'],
+ Arm_1_sub:['上臂辅助','Upper arm helper','上腕補助','위팔 보조'],Arm_2_sub:['前臂辅助','Forearm helper','前腕補助','아래팔 보조'],
+ eye_sqd:['眼部辅助','Eye helper','目の補助','눈 보조'],Glove_Root:['手套','Glove','グローブ','장갑'],
+ Assist_Charm:['挂饰','Charm','チャーム','장식'],Teeth_Lower:['下牙','Lower teeth','下の歯','아랫니'],Teeth_Upper:['上牙','Upper teeth','上の歯','윗니'],
+ Pouch:['腰包','Pouch','ポーチ','파우치'],Z_Pouch:['腰包末端','Pouch tip','ポーチ先端','파우치 끝'],Assist_Pouch:['腰包辅助','Pouch helper','ポーチ補助','파우치 보조'],
  Head:['头部','Head','頭','머리'],Neck:['颈部','Neck','首','목'],Spine_3:['胸部','Chest','胸','가슴'],
  Spine_2:['躯干','Torso','胴体','몸통'],Spine_1:['腰部','Lower back','腰','허리'],
  Skl_Root:['骨盆','Pelvis','骨盤','골반'],Waist:['胯部','Hips','股関節','엉덩이'],
@@ -10,7 +24,7 @@ const labels={
  Gaze:['双眼','Both eyes','両目','두 눈'],eye:['眼','Eye','目','눈'],Ear:['耳朵','Ear','耳','귀'],
  Head_Eyeblow:['眉毛','Brow','眉','눈썹'],Head_Cheek:['脸颊','Cheek','頬','볼'],Mouth_Corner:['嘴角','Mouth corner','口角','입꼬리'],
  Mouth_Joe:['下巴','Chin','あご','턱'],mouth00:['嘴巴','Mouth','口','입'],
- HairRoot:['整体','All hair','髪全体','전체 머리'],front:['刘海','Bangs','前髪','앞머리'],nape:['后颈','Nape','襟足','뒷목'],
+ HairRoot:['全部头发','All hair','髪全体','전체 머리'],front:['刘海','Bangs','前髪','앞머리'],nape:['后颈','Nape','襟足','뒷목'],
  back:['后发','Back','後ろ髪','뒷머리'],strand:['发束','Lock','毛束','머리 다발'],side:['侧发','Side','横髪','옆머리'],
  center:['中束','Center','中央','가운데'],tip:['发梢','Tip','毛先','머리끝'],scaler:['发量','Volume','ボリューム','볼륨'],
  top:['头顶','Crown','頭頂','정수리'],under:['下层','Lower hair','内側','안쪽 머리'],bottom:['底部','Base','下部','아래쪽'],
@@ -36,9 +50,8 @@ const labels={
  rings:['旋转环','Rotate','回転','회전'],mode:['在画面中调整','Edit on canvas','画面で調整','화면에서 조절'],
  fixed:['固定视线','Lock gaze','視線を固定','시선 고정'],camera:['看镜头','Look at camera','カメラを見る','카메라 보기'],
  bendHint:['横拖调方向，竖拖调弯曲','Drag sideways to swivel, up to bend','左右で向き、上下で曲げる','좌우로 방향, 위아래로 굽힘'],
- drag:['拖动圆点摆姿势','Drag a point to pose','点をドラッグして調整','점을 끌어 자세 조정'],
+ drag:['拖动调整，点 ＋ 选关节','Drag to pose. Tap + to choose.','ドラッグで調整、＋で選択','끌어서 조절하고 ＋로 선택'],
  aim:['拖动眼圈调整视线','Drag the eyes to aim','目をドラッグして視線を調整','눈을 끌어 시선 조절'],
- turnHint:['拖动圆点转动关节','Drag a point to turn','点をドラッグして回転','점을 끌어 회전'],
  ringHint:['沿彩环拖动旋转','Drag a colored ring to rotate','色の輪に沿って回転','컬러 고리를 끌어 회전'],
 };
 export const rigText=(key,lang)=>labels[key]?.[lang]??key;
@@ -46,7 +59,15 @@ export function jointName(c,lang){
  const t=k=>rigText(k,lang);
  const {id,side,digit}=c;
  const prefix=side?t(side):'';
- if(c.group==='other')return id;
+ if(c.group==='other'){
+  const key=side?id.slice(0,-2):id;
+  const mouth=/^mouth(\d+)(?:_Model)?$/i.exec(key);
+  if(mouth)return t('mouthPart')+' '+mouth[1];
+  const pouch=/^Assist_Pouch_(\d+)$/.exec(key);
+  if(pouch)return prefix+t('Assist_Pouch')+' '+pouch[1];
+  const name=({root:'Root',weapon:'Weapon',tank_root:'Tank_Root'})[key]||key;
+  return labels[name]?prefix+t(name):id;
+ }
  if(digit)return prefix+t(digit.index===2&&id.startsWith('finger')?'combined':'digit'+digit.index)+' '+digit.segment;
  if(c.group==='hair'&&id!=='HairRoot'){
   const key=id.replace(/_\d{4}$/,'');

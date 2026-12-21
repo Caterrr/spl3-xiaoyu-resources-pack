@@ -6,9 +6,12 @@ export function matchesCatalog(query, ...values) {
   return words.every(word=>fields.some(field=>field.includes(word)||field.replace(/ /g,'').includes(word)));
 }
 // Keep one card per item, but show the form the visitor searched for.
-export function catalogResult(query, group, ...aliases) {
+export function catalogResult(query, group, aliases) {
   if (!query) return group;
-  const names = [group.name, group.id, group.source, group.englishName, aliases];
+  // Localized names belong to individual forms. Flattening them onto the card
+  // makes a search for a special edition select the regular model instead.
+  const fields = (item,label) => [item.name,item.englishName,...(aliases?.(item,label)??[])];
+  const names = [group.id,group.source,...fields(group)];
   const common = matchesCatalog(query, names);
   const forms = group.mapVariants;
   if (!forms?.length) return common ? group : null;
@@ -16,11 +19,18 @@ export function catalogResult(query, group, ...aliases) {
   let hit, best = 0;
   for (const form of forms) {
     const {item, label} = form;
-    if (!matchesCatalog(query, names, label, item.name, item.id, item.source)) continue;
+    const own = fields(item,label);
+    if (!matchesCatalog(query, names, label, item.id, item.source, own)) continue;
     if (term === ascii(item.id)) { hit = item; break; }
     const text = ascii(label);
-    const score = text && (' ' + term + ' ').includes(' ' + text + ' ') ? text.length + 1 : common ? 0 : 1;
-    if (score > best) { best = score; hit = item; }
+    // An exact model name outranks a shared package, then the longest label wins.
+    const score = term && own.some(v=>ascii(v)===term) ? term.length + 3
+      : term && ascii(item.source)===term ? term.length + 2
+      : text && (' ' + term + ' ').includes(' ' + text + ' ') ? text.length + 1
+      : common ? 0 : 1;
+    if (score > best || (score && score === best && item.id === group.mapDefaultVariantId)) {
+      best = score; hit = item;
+    }
   }
   if (!hit) return common ? group : null;
   return {...group, mapDefaultVariantId: hit.id, poster: hit.poster || group.poster};

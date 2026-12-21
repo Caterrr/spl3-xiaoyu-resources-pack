@@ -15,23 +15,16 @@ import {loadModelFile} from '../model-files.js';
 import {createWeaponMount} from '../pose-weapons.js';
 import {binary,camera,clamp,outputSize,transform} from './project.mjs';
 import {sceneModelIndex} from '../catalog-visibility.mjs';
-import {siteModelUrls} from '../site-model-urls.mjs';
+import {catalogCache,catalogData} from '../catalog-data.mjs';
 const base=document.querySelector('meta[name=resource-base]').content;
-const records=new Map();
 const rads=x=>T.MathUtils.degToRad(x);
 const nextFrame=()=>new Promise(r=>requestAnimationFrame(r));
 export const resource=path=>new URL(path,path?.startsWith('/spl3-xiaoyu-resources-pack/')?location.href:base).href;
-async function catalog(game,section){
- const key=game+':'+section;
- if(!records.has(key))records.set(key,(async()=>{
-  const part=(game==='spl3'||game==='spl2')&&section==='skills'?'sub-special':section;
-  const response=await fetch(new URL('../catalog/'+game+'/'+part+'.json',import.meta.url),{cache:'no-cache'});
-  if(!response.ok)throw Error('该模型分类暂时无法加载');
-  const {items=[]}=await response.json();
-  return sceneModelIndex(game==='spl2'?items.map(siteModelUrls):items);
- })().catch(e=>{records.delete(key);throw e;}));
- return records.get(key);
-}
+const catalog=catalogCache(async(game,section)=>{
+ const part=(game==='spl3'||game==='spl2')&&section==='skills'?'sub-special':section;
+ const {items}=await catalogData(game,part);
+ return sceneModelIndex(items);
+});
 export async function listModels(game,section){return (await catalog(game,section)).choices;}
 export async function findItem(a){const item=(await catalog(a.game,a.section)).byId.get(a.itemId);if(!item)throw Error('资源库里找不到这个模型');return item;}
 function fitOnGround(root,size,center=true){
@@ -427,12 +420,11 @@ export function makeStage(surface,onCamera,onSelect,onTransform,onJoint,onSample
   event.preventDefault();const patch={scale:clamp(e.spec.scale*Math.exp(-event.deltaY*.0015),.03,20)};
   e.spec={...e.spec,...patch};apply(e,e.spec);onTransform(e.spec.id,patch,true);draw();
  },{passive:false});
- async function capture(w,{pass='color',blobPhoto=null}={}){
+ async function capture(w,{pass='color',photo=null}={}){
   if(loading)throw Error('请等模型加载完成');
   const {width,height}=outputSize(w);
   const dst=document.createElement('canvas');dst.width=width;dst.height=height;
   const ctx=dst.getContext('2d');if(!ctx)throw Error('浏览器没有可用的画布');
-  const photo=blobPhoto?await createImageBitmap(blobPhoto):null;
   drawBackground(ctx,w,photo);
   const view=cam.clone();view.aspect=width/height;view.updateProjectionMatrix();const s=renderer.getSize(new T.Vector2()),ratio=renderer.getPixelRatio();
   const former=selectedBox.visible;selectedBox.visible=false;gizmo.visible=false;overlay.layer.style.display='none';exporting=true;
@@ -463,7 +455,7 @@ export function makeStage(surface,onCamera,onSelect,onTransform,onJoint,onSample
    return dst;
   }finally{
    for(const [o,e] of edges){o.remove(e);e.geometry.dispose();e.material.dispose();}
-   if(scene.overrideMaterial!==old)scene.overrideMaterial?.dispose();scene.overrideMaterial=old;floor.visible=shadow;renderer.setPixelRatio(ratio);renderer.setSize(s.x,s.y,false);selectedBox.visible=former;exporting=false;photo?.close();canvas.hidden=false;still.remove();draw();
+   if(scene.overrideMaterial!==old)scene.overrideMaterial?.dispose();scene.overrideMaterial=old;floor.visible=shadow;renderer.setPixelRatio(ratio);renderer.setSize(s.x,s.y,false);selectedBox.visible=former;exporting=false;canvas.hidden=false;still.remove();draw();
   }
  }
  // Use the saved lens at the card's aspect ratio without moving the editor
@@ -524,12 +516,18 @@ function paintInk(ctx,w,h,scale,seed){
 export function drawBackground(ctx,w,photo){
  const {width:a,height:b}=ctx.canvas;ctx.clearRect(0,0,a,b);
  if(w.background==='transparent')return;
- if(w.background==='photo'&&photo){
-  const scale=Math.max(a/photo.width,b/photo.height);const x=(a-photo.width*scale)/2,y=(b-photo.height*scale)/2;
-  ctx.save();ctx.filter='blur('+w.blur*a/700+'px)';ctx.drawImage(photo,x,y,photo.width*scale,photo.height*scale);ctx.restore();
-  ctx.fillStyle='rgba(0,0,0,'+w.dim+')';ctx.fillRect(0,0,a,b);return;
+ if(w.background==='photo'||w.background==='nso'){
+  if(!photo){ctx.fillStyle=w.solid;ctx.fillRect(0,0,a,b);return;}
+  const width=photo.naturalWidth||photo.width,height=photo.naturalHeight||photo.height;
+  const scale=Math.max(a/width,b/height);
+  ctx.save();
+  if(w.background==='photo'&&w.blur)ctx.filter='blur('+w.blur*a/700+'px)';
+  ctx.drawImage(photo,(a-width*scale)/2,(b-height*scale)/2,width*scale,height*scale);
+  ctx.restore();
+  if(w.background==='photo'&&w.dim){ctx.fillStyle='rgba(0,0,0,'+w.dim+')';ctx.fillRect(0,0,a,b);}
+  return;
  }
- if(w.background==='solid'||w.background==='photo'){ctx.fillStyle=w.solid;ctx.fillRect(0,0,a,b);return;}
+ if(w.background==='solid'){ctx.fillStyle=w.solid;ctx.fillRect(0,0,a,b);return;}
  if(w.background==='gradient'){
   const angle=rads(w.angle-90),d=Math.abs(a*Math.cos(angle))+Math.abs(b*Math.sin(angle));
   const grad=w.radial?ctx.createRadialGradient(a/2,b/2,0,a/2,b/2,Math.hypot(a,b)/2):ctx.createLinearGradient((a-d*Math.cos(angle))/2,(b-d*Math.sin(angle))/2,(a+d*Math.cos(angle))/2,(b+d*Math.sin(angle))/2);

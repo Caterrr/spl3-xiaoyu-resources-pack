@@ -1,3 +1,4 @@
+import {catalogData} from './catalog-data.mjs';
 import * as THREE from './vendor/three/build/three.module.min.js';
 import {arrangeMesh} from './hair-arrange-mesh.js';
 import {clone} from './vendor/three/examples/jsm/utils/SkeletonUtils.js';
@@ -34,15 +35,7 @@ export function normalize(input, catalog) {
     hairTipColor:normalizeHairTip(input?.hairTipColor), ...normalizeHairGradient(input), ...normalizeSkinSelection(input)};
 }
 export async function expandCatalog(data) {
-  const catalogs = await Promise.all(sections.map(async section => {
-    const response = await fetch(new URL('./catalog/spl2/' + section + '.json', import.meta.url));
-    if (!response.ok) throw Error('喷2搭配目录加载失败');
-    const catalog = await response.json();
-    for (const item of catalog.items) {
-      if (item.poster) item.poster = new URL(item.poster,import.meta.url).href;
-    }
-    return catalog;
-  }));
+  const catalogs = await Promise.all(sections.map(section=>catalogData('spl2',section)));
   return buildCatalog(data, catalogs);
 }
 

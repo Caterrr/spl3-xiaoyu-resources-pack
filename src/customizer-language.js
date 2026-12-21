@@ -123,6 +123,9 @@ H3卷管枪D|H-3 Nozzlenose D
 关于|About
 搜索武器|Search weapons
 搜索服装|Search gear
+分类|Category
+找不到符合的项目|No results
+正在读取目录…|Loading models…
 清除搜索|Clear search
 留言板|Guestbook
 武器|Weapons
@@ -885,6 +888,15 @@ Octa 版|Octa
 独立警示牌|Standalone warning sign
 深海 6500 潜水艇|Shinkai 6500 submersible
 机械臂可调|Articulated arms
+大型款|Large
+手牌|Hand of cards
+单卡|Single card
+瓶身|Bottle
+屏障|Screen
+弹体|Projectile
+发射筒|Launcher
+左手|Left hand
+右手|Right hand
 固定版|Fixed
 混沌祭典旗组|Chaos festival banners
 鸽子|Pigeon
@@ -1322,6 +1334,13 @@ function translate(source, element) {
   }
   return source.split('\n').map(line => {
     const text = line.trim();
+    const count=/^(?:找到 (\d+) 项|共 (\d+) 件模型)$/.exec(text);
+    if (count) {
+      const n=count[1] || count[2];
+      if (language==='en') return n + (count[1]?' result':' model') + (n==='1'?'':'s');
+      if (language==='ja') return count[1] ? n+' 件' : 'モデル '+n+' 件';
+      if (language==='ko') return count[1] ? '검색 결과 '+n+'개' : '모델 '+n+'개';
+    }
     return text ? line.replace(text, () => localize(text, element)) : line;
   }).join('\n');
 }

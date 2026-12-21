@@ -9,11 +9,12 @@ import {dispose, tint} from './customizer-core.js';
 import displayNames from './weapon-display-names.js';
 import {formAsset,resolveForm,selection,shapeWeapon,weaponControls,weaponFill,weaponKey} from './weapon-forms.js';
 
+import {catalogCache,catalogData} from './catalog-data.mjs';
+import {listedModel} from './catalog-visibility.mjs';
 import {siteModelUrls} from './site-model-urls.mjs';
 import {compatibleWeapon, poseClass, weaponHand} from './weapon-poses.js';
 export {compatibleWeapon};
 const games = {spl2:'喷2', spl3:'喷3', phantom:'秩序', raiders:'涂击队'};
-const catalogs = new Map();
 const assetBase = document.querySelector('meta[name=resource-base]')?.content || 'https://ink-armory-aisaka-1010.cater-dcy.chatgpt.site/';
 
 export async function weaponEntry(key) {
@@ -21,23 +22,16 @@ export async function weaponEntry(key) {
   if (!Object.hasOwn(games, game)) return;
   return (await catalog(game)).find(item => item.key === key);
 }
-function catalog(game) {
-  if (!catalogs.has(game)) {
-    const url = new URL('./catalog/' + game + '/weapons.json', import.meta.url);
-    catalogs.set(game, fetch(url, {cache:'no-cache'}).then(async response => {
-      if (!response.ok) throw Error('武器目录加载失败');
-      const {items} = await response.json();
-      return items.map(entry => {
-        const item = game === 'spl2' || entry.glb?.startsWith('./verified-downloads/') ? siteModelUrls(entry) : entry;
-        const family = weaponType(item);
-        return {...item, label:displayNames[game+'/'+item.name] || item.name, blend:new URL(item.blend,assetBase).href, glb:new URL(item.glb,assetBase).href,
-          poster:item.poster && new URL(item.poster,assetBase).href,
-          family, game, key:[family, game, item.id].join('/')};
-      });
-    }).catch(error => { catalogs.delete(game); throw error; }));
-  }
-  return catalogs.get(game);
-}
+const catalog = catalogCache(async game => {
+  const {items} = await catalogData(game,'weapons');
+  return items.map(entry => {
+    const item = entry.glb?.startsWith('./verified-downloads/') ? siteModelUrls(entry) : entry;
+    const family = weaponType(item);
+    return {...item, label:displayNames[game+'/'+item.name] || item.name, blend:new URL(item.blend,assetBase).href, glb:new URL(item.glb,assetBase).href,
+      poster:item.poster && new URL(item.poster,assetBase).href,
+      family, game, key:[family, game, item.id].join('/')};
+  });
+});
 
 // Paired GLBs retain the game's two meshes, plus translations for library display.
 // Splatoon 3 groups its two instances. The other exporters bake the display translation
@@ -208,7 +202,7 @@ export function setupWeaponPicker(panel, onChoose, {filter, color, preview}) {
     try {
       const items = await catalog(game);
       if (ticket !== revision) return;
-      const choices = items.filter(item => item.family === family && matchesCatalog(search.query(),item.label,item.name,item.id,item.source));
+      const choices = items.filter(item => listedModel(item) && item.family === family && matchesCatalog(search.query(),item.label,item.name,item.id,item.source));
       search.report(choices.length);
       grid.replaceChildren(...choices.map(choice));
       if (!choices.length&&!search.query()) grid.textContent = '这个来源暂无同类武器';
