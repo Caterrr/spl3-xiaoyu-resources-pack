@@ -467,3 +467,26 @@ test('salt crystals use both source vertex masks without multiplying the fallbac
   material.dispose();
   assert.equal(released.length, 2);
 });
+
+for (const covered of [true, false]) {
+  test('backlight coverage follows the ' + (covered ? 'film mask' : 'backlight texture'), async t => {
+    const {material, scene, released} = gear(t, {
+      film: {tint: [0, 0, 0], rate: .82, power: .5, surfaceOnly: true, smooth: true},
+      transmission: {tint: [1, 1, 1], rate: .543, scatter: .4, edge: 0, covered},
+      views: {original: 0, light: 0, back: 0}
+    });
+    material.alphaTest = .5;
+    const stop = new AbortController();
+    await applyShowcase(scene, data, stop.signal);
+    const shader = {fragmentShader: ShaderLib.physical.fragmentShader, uniforms: {}};
+    material.onBeforeCompile(shader);
+    assert.ok(material.customProgramCacheKey().includes(covered ? '-covered' : '-back'));
+    assert.ok(shader.fragmentShader.includes(covered ? 'gearSample.a *= 1.0 - filmWeight;' :
+      'gearSample.a = gearSample.r * (1.0 - filmWeight);'));
+    assert.equal(shader.uniforms.gearBack.value.colorSpace, SRGBColorSpace);
+    assert.equal(material.alphaTest, .5);
+    stop.abort();
+    material.dispose();
+    assert.equal(released.length, 3);
+  });
+}

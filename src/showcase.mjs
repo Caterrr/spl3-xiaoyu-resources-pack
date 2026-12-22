@@ -150,8 +150,10 @@ function textile(shader, surface, textures) {
     if (textures.back) {
       definitions.push('uniform sampler2D gearBack;');
       shader.uniforms.gearBack = {value: textures.back};
+      // On coated straps the tint and the coverage come from separate maps.
       after.push('gearSample.rgb = texture2D(gearBack, vMapUv).rgb;',
-        'gearSample.a = gearSample.r * (1.0 - filmWeight);');
+        transmission.covered ? 'gearSample.a *= 1.0 - filmWeight;' :
+          'gearSample.a = gearSample.r * (1.0 - filmWeight);');
     }
     after.push(
       '#if defined(USE_COLOR) || defined(USE_COLOR_ALPHA)',
@@ -647,7 +649,7 @@ export async function applyShowcase(target, data, signal) {
       const variant = gear ? ['transmission', 'edge', 'film', 'fabric', 'scatterTint'].filter(k => surface[k]).join('-') :
         textures.lens ? 'lens' : surface.transmission ? 'backlight' : textures.glow ? 'glow' : mask ? 'mask' : '';
       const key = cacheKey.call(material) + '|showcase-' + surface.kind + (variant ? '-' + variant : '') +
-        (textures.thickness ? '-thickness' : '') + (textures.direct ? '-direct' : '') + (surface.film?.surfaceOnly ? '-surface' : surface.film?.diffuse ? '-gel' : surface.film?.paintable ? '-brush' : surface.film?.multiply ? '-multiply' : '') + (textures.back ? '-back' : '') +
+        (textures.thickness ? '-thickness' : '') + (textures.direct ? '-direct' : '') + (surface.film?.surfaceOnly ? '-surface' : surface.film?.diffuse ? '-gel' : surface.film?.paintable ? '-brush' : surface.film?.multiply ? '-multiply' : '') + (textures.back ? (surface.transmission?.covered ? '-covered' : '-back') : '') +
         (surface.transmission?.inkSample ? '-ink' : '') + (surface.transmission?.unmasked ? '-full' : '') +
         (surface.film?.smooth ? '-smooth' : '') + (surface.transmission?.pigment ? '-pigment' : '') +
         (surface.enamel ? '-enamel' : '') +
