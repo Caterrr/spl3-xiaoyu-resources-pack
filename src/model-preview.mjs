@@ -84,9 +84,63 @@ export async function slicedPreview(source,signal,activeMaps) {
   }catch(error){release();throw error;}
 }
 
-// Keep the number of in-flight texture decodes bounded in the editor, too.
-export async function parsePreview(loader,source,item,section,signal) {
+// All large catalog props in an editor share a decode budget, including
+// projects which open several different maps at once.
+const slots=Array(16).fill(Promise.resolve());
+function queueImage(load){
+  const task=slots.shift().then(load);
+  slots.push(task.then(()=>{},()=>{}));
+  return task;
+}
+
+// Only release the CPU copy if this exact texture can be reused for every
+// binding. Three clones transformed UVs and can share pixels across samplers.
+function uploadable({textures,materials}){
+  const colors=new Map(),samplers=new Map(),skip=new Set();
+  for(const {source,sampler} of textures){
+    if(samplers.has(source)&&samplers.get(source)!==sampler)skip.add(source);
+    samplers.set(source,sampler);
+  }
+  for(const m of materials){
+    const p=m.pbrMetallicRoughness||{};
+    for(const [def,srgb] of [[p.baseColorTexture,true],[m.emissiveTexture,true],
+      [p.metallicRoughnessTexture,false],[m.normalTexture,false],[m.occlusionTexture,false]]){
+      if(!def)continue;
+      const {source}=textures[def.index];
+      if(def.texCoord||def.extensions||colors.has(source)&&colors.get(source)!==srgb)skip.add(source);
+      colors.set(source,srgb);
+    }
+  }
+  for(const id of skip)colors.delete(id);
+  return colors;
+}
+
+function mapImages(parser,signal,renderer,uploaded,done){
+  const g=parser.json;
+  const colors=renderer&&parser.textureLoader?.isImageBitmapLoader&&g.materials&&g.textures&&
+    !g.extensionsUsed?.some(k=>k!=='KHR_materials_emissive_strength'&&k!=='KHR_texture_transform')
+    ?uploadable(g):null;
+  return {name:'mapImages',loadTexture(index){
+    return queueImage(async()=>{
+      if(signal.aborted||done.aborted)return null;
+      const t=await parser.loadTexture(index);
+      if(!colors||!t||signal.aborted||done.aborted)return t;
+      const id=g.textures[index].source;
+      if(!colors.has(id)||!(t.image instanceof ImageBitmap)||!t.image.width||renderer.getContext().isContextLost())return t;
+      // assignTexture will set the same color space after this loader returns.
+      if(colors.get(id))t.colorSpace='srgb';
+      uploaded.add(t);
+      renderer.initTexture(t);
+      t.image.close();
+      return t;
+    });
+  }};
+}
+
+
+export async function parsePreview(loader,source,item,section,signal,renderer) {
   signal.throwIfAborted();
+  const uploaded=new Set();
   const slices=useSlices(item,section)?new AbortController():null;
   try{
     const preview=slices?await slicedPreview(source,slices.signal):source;
@@ -94,19 +148,20 @@ export async function parsePreview(loader,source,item,section,signal) {
     const data=await preview.arrayBuffer();
     signal.throwIfAborted();
     if(preview!==source){
-      loader.register(parser=>{
-        const slots=Array(16).fill(Promise.resolve());
-        return {name:'mapImages',loadTexture(index){
-          const task=slots.shift().then(()=>signal.aborted?null:parser.loadTexture(index));
-          slots.push(task.then(()=>{},()=>{}));
-          return task;
-        }};
-      });
+      loader.register(parser=>mapImages(parser,signal,renderer,uploaded,slices.signal));
     }
     const asset=await loader.parseAsync(data,'');
-    return {asset,data:preview!==source&&item.surfaceProfile?source:data};
+    const streamed=uploaded.size>0;
+    if(streamed)asset.scene.traverse(node=>{
+      for(const m of [].concat(node.material||[])){
+        for(const t of Object.values(m))uploaded.delete(t);
+      }
+    });
+    return {asset,streamed,data:preview!==source&&item.surfaceProfile?source:data};
   }finally{
     slices?.abort();
+    // A failed parse or an unused glTF scene may have no owner to dispose these.
+    for(const t of uploaded)t.dispose();
   }
 }
 

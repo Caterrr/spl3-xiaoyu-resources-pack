@@ -1,6 +1,6 @@
 import {propPool} from './prop-pool.mjs';
 import {clone as cloneProp} from '../vendor/three/examples/jsm/utils/SkeletonUtils.js';
-import {parsePreview} from '../model-preview.mjs';
+import {parsePreview,useSlices} from '../model-preview.mjs';
 import {frameDistance} from './framing.mjs';
 import {disposeModel as dispose} from '../model-disposal.mjs';
 import {studioShadows} from '../studio-shadows.mjs';
@@ -38,11 +38,30 @@ function fitOnGround(root,size,center=true){
  if(center)root.position.x-=point.x,root.position.z-=point.z;
  root.position.y-=b.min.y*factor;
 }
-export function makeStage(surface,onCamera,onSelect,onTransform,onJoint,onSample){
+export function makeStage(surface,onCamera,onSelect,onTransform,onJoint,onSample,onRestore){
  const renderer=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});
  renderer.setClearColor(0,0);renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;
  const canvas=renderer.domElement;canvas.setAttribute('aria-label','三维场景，可用视图工具旋转或移动物件');canvas.tabIndex=0;surface.append(canvas);
  const borrowProp=propPool(cloneProp,dispose);
+ // Retain only the verified compressed source for active streamed props.
+ // Rebuild from it without a network request if the GPU loses its context.
+ const streams=new Map();
+ let contextVersion=0;
+ function lost(){
+  contextVersion++;
+  for(const e of current.values()){
+   const backup=streams.get(e.loadingKey)||streams.get(e.item?.glbSha256);
+   if(!backup)continue;
+   e.backup=backup;
+   e.abort?.abort();releaseContents(e);e.code=null;e.ready=false;
+  }
+ }
+ function restore(){
+  if(onRestore)void onRestore();
+  else void sync([...current.values()].map(e=>e.spec));
+ }
+ canvas.addEventListener('webglcontextlost',lost);
+ canvas.addEventListener('webglcontextrestored',restore);
  const scene=new T.Scene(),root=new T.Group(),current=new Map();scene.add(root);
  const cam=new T.PerspectiveCamera(34,1,.01,2000);cam.position.set(.25,1.03,3.8);
  const orbit=new OrbitControls(cam,canvas);orbit.target.set(0,.65,0);orbit.enableDamping=false;orbit.minDistance=.05;orbit.maxDistance=800;
@@ -66,7 +85,7 @@ export function makeStage(surface,onCamera,onSelect,onTransform,onJoint,onSample
   return count;
  }
  const draw=()=>{
-  if(exporting)return;
+  if(exporting||renderer.getContext().isContextLost())return;
   const entry=current.get(selected);
   if(selectedBox.visible)selectedBox.update();
   gizmo.visible=!!entry?.ready&&entry.wrapper.visible&&!entry.spec.anchored&&tool==='move';
@@ -163,7 +182,8 @@ export function makeStage(surface,onCamera,onSelect,onTransform,onJoint,onSample
  }
  async function build(e,a){
   ++e.gen;e.abort?.abort();e.abort=new AbortController();
-  const signal=e.abort.signal;
+  const signal=e.abort.signal,backup=e.backup;
+  e.backup=null;
   let weaponAsset,actual,shared,made,held,item,profile,pose,puppet,installed=false;
   try{
    if(a.kind==='character'){
@@ -195,9 +215,17 @@ export function makeStage(surface,onCamera,onSelect,onTransform,onJoint,onSample
       file=weaponAsset.blob;
      }else if(a.kind==='prop'&&item.glbSha256&&!item.nativeBombMotions&&!item.studioReflection&&
               !item.surfaceProfile&&!item.eyeProfile&&!item.rasterProfile){
+      e.loadingKey=item.glbSha256;
       shared=await borrowProp(item.glbSha256,signal,async sharedSignal=>{
-       const blob=await loadModelFile(item,'glb',{signal:sharedSignal});
-       const {asset}=await parsePreview(new GLTFLoader(),blob,item,a.section,sharedSignal);
+       const key=item.glbSha256;
+       const blob=backup?.key===key?backup.blob:await loadModelFile(item,'glb',{signal:sharedSignal});
+       sharedSignal.throwIfAborted();
+       if(useSlices(item,a.section)){
+        streams.set(key,{key,blob});
+        sharedSignal.addEventListener('abort',()=>streams.delete(key),{once:true});
+       }
+       const {asset,streamed}=await parsePreview(new GLTFLoader(),blob,item,a.section,sharedSignal,renderer);
+       if(!streamed&&!sharedSignal.aborted)streams.delete(key);
        return asset.scene;
       });
      }else file=await loadModelFile(item,'glb',{signal});
@@ -240,6 +268,7 @@ export function makeStage(surface,onCamera,onSelect,onTransform,onJoint,onSample
   }catch(err){
    if(!signal.aborted)e.error=err.message||'模型加载失败';
   }finally{
+   if(e.abort.signal===signal)e.loadingKey=null;
    if(!installed){
     if(e.abort.signal===signal)e.abort.abort();
     held?.clear();puppet?.gaze?.blink?.dispose();
@@ -473,6 +502,11 @@ export function makeStage(surface,onCamera,onSelect,onTransform,onJoint,onSample
   e.spec={...e.spec,...patch};apply(e,e.spec);onTransform(e.spec.id,patch,true);draw();
  },{passive:false});
  async function capture(w,{pass='color',photo=null}={}){
+  const version=contextVersion;
+  const checkContext=()=>{
+   if(version!==contextVersion||renderer.getContext().isContextLost())throw Error('图形设备已重置，请重试导出');
+  };
+  checkContext();
   if(loading())throw Error('请等模型加载完成');
   const {width,height}=outputSize(w);
   const dst=document.createElement('canvas');dst.width=width;dst.height=height;
@@ -502,7 +536,7 @@ export function makeStage(surface,onCamera,onSelect,onTransform,onJoint,onSample
     const tw=Math.min(step,width-x),th=Math.min(step,height-y);
     view.setViewOffset(width,height,x,y,tw,th);renderer.setSize(Math.round(tw*ss),Math.round(th*ss),false);renderer.render(scene,view);
     ctx.drawImage(canvas,x,y,tw,th);
-    await nextFrame();
+    await nextFrame();checkContext();
    }
    return dst;
   }finally{
@@ -530,6 +564,8 @@ export function makeStage(surface,onCamera,onSelect,onTransform,onJoint,onSample
  function destroy(){
   window.removeEventListener('site-theme-change',updateSelectionColor);
   for(const e of current.values())remove(e);
+  canvas.removeEventListener('webglcontextlost',lost);
+  canvas.removeEventListener('webglcontextrestored',restore);
   generation++;current.clear();orbit.dispose();key.shadow.dispose();
   dispose(scene);renderer.dispose();renderer.forceContextLoss();
   if(moveFrame!=null)cancelAnimationFrame(moveFrame);

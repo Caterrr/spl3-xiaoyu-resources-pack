@@ -159,3 +159,62 @@ test('a far horizon does not clip nearby map details and closing the viewer stop
   move(1);
   assert.equal(count,2);
 });
+
+test('two simultaneous map previews share the editor image budget',async()=>{
+  let active=0,peak=0,finished=0;
+  const run=()=>{
+    let register;
+    const loader={register(fn){register=fn},async parseAsync(){
+      const plugin=register({async loadTexture(){
+        peak=Math.max(++active,peak);
+        await new Promise(resolve=>setImmediate(resolve));
+        active--;finished++;
+      }});
+      await Promise.all(Array.from({length:45},(_,i)=>plugin.loadTexture(i)));
+      return {};
+    }};
+    return parsePreview(loader,fixture(),{glbBytes:30*1024*1024},'maps',new AbortController().signal);
+  };
+  await Promise.all([run(),run()]);
+  assert.equal(finished,90);
+  assert.equal(peak,16);
+});
+
+test('editor uploads unambiguous textures before closing, keeping shared pixels when required',async t=>{
+  const previous=globalThis.ImageBitmap;
+  globalThis.ImageBitmap=class {
+    width=8;
+    close(){this.width=0;}
+  };
+  t.after(()=>{if(previous)globalThis.ImageBitmap=previous;else delete globalThis.ImageBitmap;});
+  const run=async({other,ext,samplers=[0],def={},contextLost=false,fail=false,omit=false}={})=>{
+    const json={textures:samplers.map(sampler=>({source:0,sampler})),
+      materials:[{pbrMetallicRoughness:{baseColorTexture:{index:0,...def}},...other}]};
+    const file=fixture(ext||'KHR_texture_transform',json),events=[];
+    const tex={image:new ImageBitmap(),dispose(){events.push('dispose')}};
+    const renderer={getContext:()=>({isContextLost:()=>contextLost}),initTexture(v){
+      assert.equal(v.image.width,8);events.push(v.colorSpace);
+    }};
+    let register;
+    const loader={register(fn){register=fn},async parseAsync(bytes){
+      const parser={json:JSON.parse(new TextDecoder().decode(bytes)),textureLoader:{isImageBitmapLoader:true},
+        async loadTexture(){return tex}};
+      const plugin=register(parser);
+      for(const i of samplers.keys())await plugin.loadTexture(i);
+      if(fail)throw Error('parse failed');
+      return {scene:{traverse(fn){fn({material:omit?{}:{map:tex}})}}};
+    }};
+    const task=parsePreview(loader,file,{glbBytes:80*1024*1024},'maps',new AbortController().signal,renderer);
+    if(fail)await assert.rejects(task,/parse failed/);
+    else assert.equal((await task).streamed,!tex.image.width);
+    if(tex.image.width)assert.equal(events.length,0);
+    return events;
+  };
+  assert.deepEqual(await run({samplers:[0,0],other:{emissiveTexture:{index:1}}}),['srgb']);
+  assert.deepEqual(await run({fail:true}),['srgb','dispose']);
+  assert.deepEqual(await run({omit:true}),['srgb','dispose']);
+  for(const sample of [{ext:'KHR_materials_specular'},{samplers:[0,1]},{contextLost:true},
+    {other:{normalTexture:{index:0}}},{def:{texCoord:1}},{def:{extensions:{KHR_texture_transform:{}}}}]){
+    assert.deepEqual(await run(sample),[]);
+  }
+});

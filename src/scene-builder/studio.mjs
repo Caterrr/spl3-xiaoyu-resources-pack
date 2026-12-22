@@ -1287,7 +1287,7 @@ try{
    if(end&&patch.joints&&view==='pose')rigPanel.sample(a.joints,true);
    else if(end&&view==='actor')void inspector();
   },
-  rigPanel.select,values=>rigPanel.sample(values));
+  rigPanel.select,values=>rigPanel.sample(values),buildScene);
  stage.setCamera(doc.camera);
  const resizeObserver=new ResizeObserver(resize);resizeObserver.observe($('stage-box'));
 }catch(e){note('当前浏览器无法开启 WebGL。请在支持硬件加速的浏览器中重试，项目和设置仍可打开。');}
