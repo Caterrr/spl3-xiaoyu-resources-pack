@@ -98,7 +98,10 @@ function textile(shader, surface, textures) {
     const mask = film.paintable ? '' : 'gearSample.a * ';
     before.push('float filmWeight = ' + mask + 'saturate(filmParams.x * pow(gearFacing, filmParams.y));');
     if (film.paintable) before.push('gearSample.a *= 1.0 - filmWeight;');
-    if (film.diffuse) {
+    if (film.surfaceOnly) {
+      // The undercoat affects diffuse color without changing the Fresnel or rim masks.
+      diffuse.push('material.diffuseColor = mix(material.diffuseColor, filmTint, filmWeight);');
+    } else if (film.diffuse) {
       // Gel tints the diffuse layer without tinting the reflection.
       diffuse.push(
         'material.diffuseColor = mix(material.diffuseColor, diffuseColor.rgb * filmTint, filmWeight);',
@@ -108,6 +111,18 @@ function textile(shader, surface, textures) {
       before.push(film.multiply ? 'diffuseColor.rgb *= mix(vec3(1.0), filmTint, filmWeight);' :
         'diffuseColor.rgb = mix(diffuseColor.rgb, filmTint, filmWeight);');
     }
+  }
+  if (surface.scatterTint) {
+    shader.uniforms.scatterTint = {value: new Vector3(...surface.scatterTint)};
+    definitions.push('uniform vec3 scatterTint;');
+    // The skin mask tints the diffuse part of each direct light at grazing angles.
+    shader.fragmentShader = shader.fragmentShader.replace('#include <lights_fragment_begin>', [
+      '#undef RE_Direct',
+      '#define RE_Direct(l,p,n,v,c,m,r) RE_Direct_Physical(l,p,n,v,c,m,r); r.directDiffuse -= gearSample.a * saturate(dot(l.direction,n)) * l.color * BRDF_Lambert(m.diffuseColor) * (1.0 - saturate(dot(l.direction,n) + scatterTint))',
+      '#include <lights_fragment_begin>',
+      '#undef RE_Direct',
+      '#define RE_Direct RE_Direct_Physical'
+    ].join('\n'));
   }
   if (edge) {
     definitions.push('uniform vec3 gearEdge;', 'uniform float gearPower;');
@@ -162,14 +177,21 @@ function salt(shader, surface, textures) {
 
 function glass(shader, surface, textures) {
   // Thin glass uses the underlying scene color. Only the thick rim offsets that sample.
+  if (textures.lens) {
+    // The GLB fallback combines reflected and transmitted tints in one base map.
+    shader.uniforms.lensColor = {value: textures.lens};
+    shader.fragmentShader = 'uniform sampler2D lensColor;\n' + shader.fragmentShader
+      .replace('#include <map_fragment>', 'diffuseColor *= texture2D(lensColor, vMapUv);');
+  }
+  shader.uniforms.paneDensity = {value: surface.densityScale ?? 1};
   shader.uniforms.paneRefraction = {value: surface.refraction || 0};
   shader.uniforms.paneOpacity = {value: textures.density};
   shader.uniforms.glassProfile = {value: new Vector3(surface.limit, surface.boost, surface.shift)};
-  shader.fragmentShader = 'uniform sampler2D paneOpacity; uniform vec3 glassProfile; uniform float paneRefraction;\n' + shader.fragmentShader.replace('#include <transmission_fragment>', [
+  shader.fragmentShader = 'uniform sampler2D paneOpacity; uniform vec3 glassProfile; uniform float paneRefraction, paneDensity;\n' + shader.fragmentShader.replace('#include <transmission_fragment>', [
     '#ifdef USE_TRANSMISSION',
     '  float facing = saturate(dot(normal, geometryViewDir));',
     '  float rim = 1.0 - step(glassProfile.x, facing);',
-    '  float through = 1.0 - texture2D(paneOpacity, vMapUv).r;',
+    '  float through = 1.0 - texture2D(paneOpacity, vMapUv).r * paneDensity;',
     '  material.transmission = saturate(through - rim * glassProfile.y);',
     '  vec4 pane = projectionMatrix * viewMatrix * vec4(vWorldPosition, 1.0);',
     '  vec2 screenUV = pane.xy / pane.w * 0.5 + 0.5;',
@@ -416,9 +438,9 @@ export async function applyShowcase(target, data, signal) {
     try {
       for (const [name, index] of Object.entries(surface.views || {})) {
         const jelly = surface.kind === 'jelly' || surface.kind === 'jelly-light';
-        const color = (gear && name !== 'direct' && name !== 'rampMask') || name === 'crystal' ||
+        const color = (gear && name !== 'direct' && name !== 'rampMask') || name === 'crystal' || name === 'lens' ||
           (jelly ? name !== 'dots' && name !== 'thickness' : name === 'print');
-        const sampler = jelly && surface.samplers?.[name];
+        const sampler = surface.samplers?.[name];
         // Instances may share pixels but have different wrap or mip settings.
         const key = sampler && [index, color, ...sampler].join('/');
         let handle = shared.get(key);
@@ -454,10 +476,10 @@ export async function applyShowcase(target, data, signal) {
         material.depthWrite = order.size > 0;
       }
       if (edge) material.sheen = 0;
-      const variant = gear ? ['transmission', 'edge', 'film', 'fabric'].filter(k => surface[k]).join('-') :
-        surface.transmission ? 'backlight' : textures.glow ? 'glow' : mask ? 'mask' : '';
+      const variant = gear ? ['transmission', 'edge', 'film', 'fabric', 'scatterTint'].filter(k => surface[k]).join('-') :
+        textures.lens ? 'lens' : surface.transmission ? 'backlight' : textures.glow ? 'glow' : mask ? 'mask' : '';
       const key = cacheKey.call(material) + '|showcase-' + surface.kind + (variant ? '-' + variant : '') +
-        (textures.thickness ? '-thickness' : '') + (textures.direct ? '-direct' : '') + (surface.film?.diffuse ? '-gel' : surface.film?.paintable ? '-brush' : surface.film?.multiply ? '-multiply' : '') + (textures.back ? '-back' : '') +
+        (textures.thickness ? '-thickness' : '') + (textures.direct ? '-direct' : '') + (surface.film?.surfaceOnly ? '-surface' : surface.film?.diffuse ? '-gel' : surface.film?.paintable ? '-brush' : surface.film?.multiply ? '-multiply' : '') + (textures.back ? '-back' : '') +
         (surface.reflector ? '-reflector' : '') + (surface.textured ? '-textured' : '') +
         (textures.viewRamp ? '-ramp' : '') + (textures.rampMask ? '-masked' : '') + (surface.edge?.backTint ? '-tinted' : '');
       material.onBeforeCompile = function(shader, renderer) {

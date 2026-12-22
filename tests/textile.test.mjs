@@ -292,3 +292,43 @@ test('closing a projected preview during texture loading releases late results e
   scene.material.dispose();
   assert.equal(released.length,1);
 });
+
+test('thin tinted lenses use the source opacity and restore GLB transmission on close', async t => {
+  const clamp = [33071, 33071, 9985];
+  const {material, scene, released} = gear(t, {
+    kind: 'glass', limit: 0, boost: 0, shift: 0, densityScale: .6,
+    views: {lens: 0, density: 0}, samplers: {lens: clamp, density: clamp}
+  });
+  material.transmission = .4;
+  await applyShowcase(scene, data);
+  const shader = {fragmentShader: ShaderLib.physical.fragmentShader, uniforms: {}};
+  material.onBeforeCompile(shader);
+  const {paneDensity, paneOpacity, lensColor} = shader.uniforms;
+  assert.equal(paneDensity.value, .6);
+  assert.equal(lensColor.value.wrapS, ClampToEdgeWrapping);
+  assert.equal(lensColor.value.colorSpace, SRGBColorSpace);
+  assert.notEqual(paneOpacity.value.colorSpace, SRGBColorSpace);
+  assert.match(shader.fragmentShader, /texture2D\(paneOpacity, vMapUv\).r \* paneDensity/);
+  assert.equal(material.transmission, 1);
+  material.dispose();
+  assert.equal(material.transmission, .4);
+  assert.equal(released.length, 2);
+});
+
+test('the undercoat changes diffuse lighting and retains the independent edge mask', async t => {
+  const scatterTint = [.1, .08, .55];
+  const {material, scene, released} = gear(t, {
+    edge, film: {...edge, surfaceOnly: true}, scatterTint,
+    views: {light: 0, original: 0, direct: 0}, samplers: {direct: [33071,33071,9985]}
+  });
+  await applyShowcase(scene, data);
+  const shader = {fragmentShader: ShaderLib.physical.fragmentShader, uniforms: {}};
+  material.onBeforeCompile(shader);
+  assert.deepEqual(shader.uniforms.scatterTint.value.toArray(), scatterTint);
+  assert.equal(shader.uniforms.directLightMask.value.wrapT, ClampToEdgeWrapping);
+  assert.match(shader.fragmentShader, /mix\(material.diffuseColor, filmTint, filmWeight\)/);
+  assert.doesNotMatch(shader.fragmentShader, /gearSample.a \*=/);
+  assert.match(material.customProgramCacheKey(), /scatterTint-direct-surface/);
+  material.dispose();
+  assert.equal(released.length, 3);
+});
