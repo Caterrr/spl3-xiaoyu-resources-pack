@@ -513,3 +513,28 @@ test('tank foil follows the original UVs and replaces the static GLB contributio
   assert.equal(new Set(released).size, 2);
   assert.equal(released.length, 2);
 });
+
+test('jelly backlighting replaces the portable sheen only while the original coat is active', async t => {
+  const tint = [.3, .92, .81];
+  const {material, scene, released} = gear(t, {
+    kind: 'jelly', tint, power: .3, strength: 1, opacity: .8,
+    views: {base: 0, coat: 0},
+    transmission: {tint, rate: .6, scatter: .85, edge: .1}
+  });
+  const fallback = material.sheenColorMap = new Texture();
+  const controller = new AbortController();
+  const key = material.customProgramCacheKey();
+  await applyShowcase(scene, data, controller.signal);
+  assert.equal(material.sheen, 0);
+  const shader = {uniforms: {}, fragmentShader: ShaderLib.physical.fragmentShader, vertexShader: ShaderLib.physical.vertexShader};
+  material.onBeforeCompile(shader);
+  assert.ok(shader.fragmentShader.includes('texture2D(jellyCoat, jellyProjection)'));
+  assert.equal(material.customProgramCacheKey(), key + '|showcase-jelly-backlight');
+  controller.abort();
+  assert.equal(material.sheen, .6);
+  assert.equal(material.sheenColorMap, fallback);
+  assert.equal(material.customProgramCacheKey(), key);
+  assert.equal(released.length, 2);
+  material.dispose();
+  fallback.dispose();
+});

@@ -587,7 +587,8 @@ export async function applyShowcase(target, data, signal) {
     const transmission = material.transmission;
     // GLB viewers use the sheen fallback. Reuse its mask and avoid adding both effects.
     const gear = surface.kind === 'textile';
-    const edge = surface.kind === 'edge' || surface.kind === 'saltCoat' || (gear && !!surface.edge);
+    const edge = surface.kind === 'edge' || surface.kind === 'saltCoat' || (gear && !!surface.edge) ||
+      (surface.kind === 'jelly' && !!material.sheenColorMap);
     const sheen = material.sheen;
     const mask = surface.kind === 'edge' && material.sheenColorMap;
     const order = new Map();
