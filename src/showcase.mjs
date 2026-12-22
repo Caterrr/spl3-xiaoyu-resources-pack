@@ -149,7 +149,9 @@ function textile(shader, surface, textures) {
       '  gearSample.rgb *= vColor.rgb;',
       '#endif',
     );
-    backlight(shader, transmission, definitions, after, film?.diffuse);
+    // Some materials mask only the rim. Light passes through the whole shell.
+    if (transmission.unmasked) after.push('gearSample.a = 1.0;');
+    backlight(shader, transmission, definitions, after, film?.diffuse || transmission.unmasked);
   }
   shader.fragmentShader = definitions.join('\n') + '\n' + shader.fragmentShader
     .replace('#include <lights_physical_fragment>', before.concat('#include <lights_physical_fragment>', diffuse).join('\n'))
@@ -181,7 +183,55 @@ function salt(shader, surface, textures) {
     .replace('#include <lights_fragment_end>', ['#include <lights_fragment_end>', ...after].join('\n'));
 }
 
+// An inward-facing enamel layer reads the opaque scene beneath it.
+// Keep the transmission tint independent of the angular coat and metal mask.
+function enamel(shader, {film, fabric, edge, height, f0, transmission}, metal) {
+  const declarations = [
+    'uniform sampler2D enamelMetal;',
+    'uniform vec3 enamelF0, enamelFilm, enamelFabric, enamelPeak, enamelEdge;',
+    'uniform vec2 enamelSlope, enamelUnder;',
+    'uniform float enamelHeight, enamelPower;'
+  ];
+  const color = values => ({value: new Vector3(...values)});
+  Object.assign(shader.uniforms, {
+    enamelMetal: {value: metal}, enamelF0: color(f0), enamelHeight: {value: height},
+    enamelFilm: color(film.tint), enamelUnder: {value: new Float32Array([film.rate, film.power])},
+    enamelFabric: color(fabric.tint), enamelPeak: color(fabric.peak),
+    enamelSlope: {value: new Float32Array([fabric.gain, fabric.bias])},
+    enamelEdge: color(edge.tint.map(c => c * edge.rate)), enamelPower: {value: edge.power}
+  });
+  const after = [];
+  backlight(shader, transmission, declarations, after, true);
+  // Green stores the share of environment light visible through the outer shell.
+  after.push('reflectedLight.indirectSpecular *= coating.g;', 'reflectedLight.indirectDiffuse *= coating.g;');
+  shader.fragmentShader = declarations.join('\n') + '\n' + shader.fragmentShader
+    .replace('#include <normal_fragment_maps>', [
+      '#ifdef USE_NORMALMAP_TANGENTSPACE',
+      '  vec3 sight = isOrthographic ? vec3(0., 0., 1.) : normalize(vViewPosition);',
+      '  vec2 ray = vec2(dot(tbn[0], sight), dot(tbn[1], sight));',
+      '  vec3 mapped = texture2D(normalMap, vNormalMapUv - enamelHeight * ray).xyz * 2.0 - 1.0;',
+      '  normal = normalize(tbn * vec3(mapped.xy * normalScale, mapped.z));',
+      '#endif'
+    ].join('\n'))
+    .replace('#include <lights_physical_fragment>', [
+      '#include <lights_physical_fragment>',
+      'float gearFacing = saturate(dot(normal, isOrthographic ? vec3(0., 0., 1.) : normalize(vViewPosition)));',
+      'float under = saturate(enamelUnder.x * pow(max(0.001, gearFacing), enamelUnder.y));',
+      'float side = 1.0 - gearFacing;',
+      'float facingCoat = saturate(enamelSlope.y + side * enamelSlope.x +',
+      '    enamelPeak.z * exp(-enamelPeak.y * pow2(side - enamelPeak.x)));',
+      'vec2 coating = texture2D(enamelMetal, vMapUv).rg;',
+      'vec3 paint = diffuseColor.rgb * (1.0 - coating.r);',
+      'material.diffuseColor = mix(paint, enamelFilm, under) * mix(enamelFabric, vec3(1.0), facingCoat);',
+      'material.diffuseColor += enamelEdge * pow(1.0 - facingCoat, enamelPower);',
+      'material.specularColor = enamelF0;',
+      'vec4 gearSample = vec4(1.0, 1.0, 1.0, 1.0 - under);'
+    ].join('\n'))
+    .replace('#include <lights_fragment_end>', ['#include <lights_fragment_end>', ...after].join('\n'));
+}
+
 function glass(shader, surface, textures) {
+  if (surface.enamel) enamel(shader, surface.enamel, textures.metal);
   // Thin glass uses the underlying scene color. Only the thick rim offsets that sample.
   if (textures.lens) {
     // The GLB fallback combines reflected and transmitted tints in one base map.
@@ -486,7 +536,8 @@ export async function applyShowcase(target, data, signal) {
         textures.lens ? 'lens' : surface.transmission ? 'backlight' : textures.glow ? 'glow' : mask ? 'mask' : '';
       const key = cacheKey.call(material) + '|showcase-' + surface.kind + (variant ? '-' + variant : '') +
         (textures.thickness ? '-thickness' : '') + (textures.direct ? '-direct' : '') + (surface.film?.surfaceOnly ? '-surface' : surface.film?.diffuse ? '-gel' : surface.film?.paintable ? '-brush' : surface.film?.multiply ? '-multiply' : '') + (textures.back ? '-back' : '') +
-        (surface.transmission?.inkSample ? '-ink' : '') +
+        (surface.transmission?.inkSample ? '-ink' : '') + (surface.transmission?.unmasked ? '-full' : '') +
+        (surface.enamel ? '-enamel' : '') +
         (surface.reflector ? '-reflector' : '') + (surface.textured ? '-textured' : '') +
         (textures.viewRamp ? '-ramp' : '') + (textures.rampMask ? '-masked' : '') + (surface.edge?.backTint ? '-tinted' : '');
       material.onBeforeCompile = function(shader, renderer) {

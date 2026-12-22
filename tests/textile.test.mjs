@@ -345,3 +345,48 @@ test('painted trim takes its transmitted tint from the editable map', async (t) 
   material.dispose();
   assert.equal(released.length, 1);
 });
+
+test('an inward lens keeps its metal mask linear and restores the portable alpha material', async t => {
+  const {material, scene, released} = gear(t, {
+    kind: 'glass', limit: 0, boost: 0, shift: 0, densityScale: .24,
+    views: {lens: 0, density: 0, metal: 0},
+    enamel: {
+      film: edge, fabric: {tint: [.24, 0, 0], gain: .4, bias: .5, peak: [.97, 100, -1]},
+      edge, height: -.02, f0: [.43, .34, 0], transmission: {...edge, scatter: .23, edge: 0}
+    }
+  });
+  material.transparent = true;
+  material.opacity = .24;
+  material.depthWrite = false;
+  const controller = new AbortController();
+  await applyShowcase(scene, data, controller.signal);
+  const shader = {fragmentShader: ShaderLib.physical.fragmentShader, uniforms: {}};
+  material.onBeforeCompile(shader);
+  assert.equal(shader.uniforms.lensColor.value.colorSpace, SRGBColorSpace);
+  assert.notEqual(shader.uniforms.enamelMetal.value.colorSpace, SRGBColorSpace);
+  assert.equal(shader.uniforms.enamelHeight.value, -.02);
+  assert.match(shader.fragmentShader, /indirectSpecular \*= coating\.g/);
+  assert.match(shader.fragmentShader, /material.specularColor = enamelF0/);
+  assert.match(shader.fragmentShader, /behind.rgb \* sqrt\(diffuseColor.rgb\)/);
+  assert.equal(material.transparent, false);
+  assert.equal(material.transmission, 1);
+  controller.abort();
+  material.dispose();
+  assert.equal(material.transmission, 0);
+  assert.equal(material.transparent, true);
+  assert.equal(material.depthWrite, false);
+  assert.equal(material.opacity, .24);
+  assert.equal(released.length, 3);
+});
+
+test('the outer shell masks the rim independently of its backlight', async t => {
+  const {material, scene} = gear(t, {
+    edge, transmission: {...edge, scatter: .5, edge: 0, unmasked: true}
+  });
+  await applyShowcase(scene, data);
+  const shader = {fragmentShader: ShaderLib.physical.fragmentShader, uniforms: {}};
+  material.onBeforeCompile(shader);
+  assert.match(shader.fragmentShader, /gearSample\.a \* pow\(1\.0 - gearFacing, gearPower\)/);
+  assert.match(shader.fragmentShader, /gearSample\.a = 1\.0;[\s\S]*float backWeight = gearSample\.a \* backParams\.x;/);
+  material.dispose();
+});
