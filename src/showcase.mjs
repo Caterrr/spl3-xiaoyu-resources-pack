@@ -83,6 +83,24 @@ function textile(shader, surface, textures) {
     // The stored base color contains the front-on view for ordinary GLB readers.
     shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', 'diffuseColor *= texture2D(gearBase, vMapUv);');
   }
+  if (surface.inkLayer) {
+    // The moving ink mask shares the normal map's UVs, independent of the face and its glow.
+    definitions.push('uniform sampler2D inkMask, inkCap;', 'uniform vec3 inkTint;');
+    shader.uniforms.inkMask = {value: textures.rampMask};
+    shader.uniforms.inkCap = {value: textures.matcap};
+    shader.uniforms.inkTint = {value: new Vector3(...surface.inkLayer)};
+    before.push(
+      'diffuseColor.rgb = mix(diffuseColor.rgb, inkTint, texture2D(inkMask, vNormalMapUv).r);',
+      'vec3 inkView = isOrthographic ? vec3(0., 0., 1.) : normalize(vViewPosition);',
+      'vec3 inkRight = normalize(vec3(inkView.z, 0., -inkView.x));',
+      'vec2 inkUV = vec2(dot(inkRight, normal), -dot(cross(inkView, inkRight), normal)) * 0.5 + 0.5;'
+    );
+  }
+  if (surface.fronds) {
+    // Restore the original albedo at the cutout, then apply the backlight once.
+    before.push('diffuseColor.rgb = diffuse * gearSample.rgb;', 'gearSample.rgb = vec3(1.0);');
+    diffuse.push('material.specularColor = vec3(0.04);', 'material.specularF90 = 1.0;');
+  }
   if (fabric) {
     const {tint, inverse, tone, noise, gain, bias, peak} = fabric;
     definitions.push('uniform vec3 clothTint, clothPeak;', 'uniform vec4 clothParams;', 'uniform bool clothInverse;');
@@ -149,6 +167,7 @@ function textile(shader, surface, textures) {
     after.push('totalEmissiveRadiance += ' + mask + ' * pow(1.0 - gearFacing, gearPower) * gearEdge * (irradiance + iblIrradiance) * RECIPROCAL_PI;');
   }
   if (transmission) {
+    if (surface.inkLayer) after.push('gearSample.a = texture2D(inkCap, inkUV).r * (1.0 - filmWeight);');
     if (transmission.pigment) {
       // This material binds the same mask to pigment and transmission.
       after.push('gearSample.rgb = diffuseColor.rgb * gearSample.a;',
@@ -660,7 +679,7 @@ export async function applyShowcase(target, data, signal) {
         material.depthWrite = order.size > 0;
       }
       if (edge) material.sheen = 0;
-      const variant = gear ? ['transmission', 'edge', 'film', 'fabric', 'scatterTint', 'polish'].filter(k => surface[k]).join('-') :
+      const variant = gear ? ['transmission', 'edge', 'film', 'fabric', 'scatterTint', 'polish', 'inkLayer', 'fronds'].filter(k => surface[k]).join('-') :
         textures.lens ? 'lens' : surface.transmission ? 'backlight' : textures.glow ? 'glow' : mask ? 'mask' : '';
       const key = cacheKey.call(material) + '|showcase-' + surface.kind + (variant ? '-' + variant : '') +
         (textures.thickness ? '-thickness' : '') + (textures.direct ? '-direct' : '') + (surface.film?.surfaceOnly ? '-surface' : surface.film?.diffuse ? '-gel' : surface.film?.paintable ? '-brush' : surface.film?.multiply ? '-multiply' : '') + (textures.back ? (surface.transmission?.covered ? '-covered' : '-back') : '') +

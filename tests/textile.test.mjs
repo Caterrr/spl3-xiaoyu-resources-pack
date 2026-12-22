@@ -538,3 +538,47 @@ test('jelly backlighting replaces the portable sheen only while the original coa
   material.dispose();
   fallback.dispose();
 });
+
+test('ink masks follow the moving normal UV, keeping the face and rim separate', async t => {
+  const views = {light: 0, original: 0, matcap: 0, rampMask: 0};
+  const inkLayer = [.001, .13, .07];
+  const {material, released, scene} = gear(t, {
+    edge, inkLayer, views, film: {...edge, surfaceOnly: true, smooth: true},
+    transmission: {tint: edge.tint, rate: .115, scatter: .1, edge: .01}
+  });
+  const controller = new AbortController();
+  await applyShowcase(scene, data, controller.signal);
+  const shader = {fragmentShader: ShaderLib.physical.fragmentShader, uniforms: {}};
+  material.onBeforeCompile(shader);
+  assert.match(material.customProgramCacheKey(), /-inkLayer/);
+  assert.deepEqual(shader.uniforms.inkTint.value.toArray(), inkLayer);
+  assert.notEqual(shader.uniforms.inkMask.value.colorSpace, SRGBColorSpace);
+  assert.equal(shader.uniforms.inkCap.value.colorSpace, SRGBColorSpace);
+  assert.match(shader.fragmentShader, /texture2D\(inkMask, vNormalMapUv\)/);
+  assert.match(shader.fragmentShader, /texture2D\(inkCap, inkUV\).r \* \(1.0 - filmWeight\)/);
+  assert.ok(shader.fragmentShader.indexOf('gearPower) * gearEdge') < shader.fragmentShader.indexOf('texture2D(inkCap'));
+  controller.abort();
+  material.dispose();
+  assert.equal(new Set(released).size, 4);
+  assert.equal(released.length, 4);
+});
+
+
+test('fin cutouts keep the texture alpha and use their own backlight mask', async t => {
+  const {material, released, scene} = gear(t, {
+    edge: {...edge, backTint: true}, fronds: true,
+    transmission: {tint: [.83, .05, .06], rate: .7, scatter: 1, edge: 1.5}
+  });
+  material.alphaTest = .5;
+  const controller = new AbortController();
+  await applyShowcase(scene, data, controller.signal);
+  const shader = {fragmentShader: ShaderLib.physical.fragmentShader, uniforms: {}};
+  material.onBeforeCompile(shader);
+  assert.match(material.customProgramCacheKey(), /-fronds/);
+  assert.match(shader.fragmentShader, /diffuseColor.rgb = diffuse \* gearSample.rgb;/);
+  assert.match(shader.fragmentShader, /#include <alphatest_fragment>/);
+  assert.equal(material.alphaTest, .5);
+  material.dispose();
+  controller.abort();
+  assert.equal(released.length, 1);
+});
