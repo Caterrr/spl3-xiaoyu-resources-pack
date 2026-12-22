@@ -1,4 +1,4 @@
-import {useSlices} from '../src/model-preview.mjs';
+import {useSlices,mapDepth} from '../src/model-preview.mjs';
 import {catalogCache} from '../src/catalog-data.mjs';
 import {listedModel,groupModels} from '../src/catalog-visibility.mjs';
 import {formAsset,formOptions,shapeWeapon} from '../src/weapon-forms.js';
@@ -29,7 +29,7 @@ function gallery({hasWebGL=true}={}){
  };
  const URLMock=class extends URL{static createObjectURL(){return 'blob:test';}static revokeObjectURL(url){calls.revoked.push(url);}};
  const context=vm.createContext({
-  useSlices,catalogCache,listedModel,groupModels,interfaceText:s=>s,loadingFailure,formOptions,formAsset,shapeWeapon,weaponLabel:key=>key, weaponDisplayNames:{}, bindCatalogLabel(){}, frameWeaponPoster(){},
+  useSlices,mapDepth,catalogCache,listedModel,groupModels,interfaceText:s=>s,loadingFailure,formOptions,formAsset,shapeWeapon,weaponLabel:key=>key, weaponDisplayNames:{}, bindCatalogLabel(){}, frameWeaponPoster(){},
   document,window:{libraryCatalogUrls:{'spl3:weapons':'/test.json'},libraryGame:{key:'spl3',defaultSection:'weapons',sections:[['weapons','武器']]},addEventListener(){},Spl3Metrics:{previewStart:()=>({error:e=>events.push(e),ready:()=>events.push('ready'),cancel(){}})}},
   location:{href:'https://example.test/library.html'},URL:URLMock,AbortController,setTimeout,requestAnimationFrame:fn=>fn(),
   customElements:{get:()=>({})}, runtimeModule:()=>{calls.runtime++;return Promise.resolve();},
@@ -37,7 +37,7 @@ function gallery({hasWebGL=true}={}){
   fetch:async()=>({ok:true,json:async()=>({items:[]})})
  });
  vm.runInContext(source.replace(/^import .* from .*;$/gm,'').replace("import('./model-files.js')",'fileModule').replace("import('./vendor/model-viewer.min.js')",'runtimeModule()'),context);
- return {calls,events,read:src=>vm.runInContext(src,context),get:key=>document.querySelector(key),select:()=>{context.item=item;return vm.runInContext('activeGroup=item; selectModelVariant();',context);},setWebGL:v=>{hasWebGL=v;}};
+ return {calls,events,read:src=>vm.runInContext(src,context),get:key=>document.querySelector(key),select:(model=item)=>{context.item=model;return vm.runInContext('activeGroup=item; selectModelVariant();',context);},setWebGL:v=>{hasWebGL=v;}};
 }
 
 test('unsupported WebGL shows the correct poster and keeps both formats downloadable',async()=>{
@@ -76,6 +76,28 @@ test('retry after WebGL becomes available keeps the regular interactive 3D path'
  assert.deepEqual(app.events,['viewer','ready']);
  assert.deepEqual(app.calls.transfers,['glb']);
  assert.equal(app.calls.released,1);
+});
+
+test('ordinary maps and scenes adjust their near plane without a custom shader',async()=>{
+ for(const section of ['maps','scenes','props']){
+  const app=gallery();
+  await app.select({...item,section});
+  await new Promise(r=>setTimeout(r,15));
+  const viewer=app.get('#model-stage').children[0];
+  const camera={near:7.2,far:7200,updateProjectionMatrix(){}};
+  let radius=17;
+  viewer[Symbol('scene')]={camera};
+  viewer.getCameraOrbit=()=>({radius});
+  viewer.dispatchEvent(new Event('load'));
+  assert.equal(camera.near,section==='props'?7.2:1.02);
+  radius=1;
+  viewer.dispatchEvent(new Event('camera-change'));
+  assert.equal(camera.near,section==='props'?7.2:.06);
+  app.get('#model-dialog').dispatchEvent(new Event('close'));
+  radius=300;
+  viewer.dispatchEvent(new Event('camera-change'));
+  assert.equal(camera.near,section==='props'?7.2:.06);
+ }
 });
 
 test('close releases the viewer, file and material references even when load finishes late',async()=>{

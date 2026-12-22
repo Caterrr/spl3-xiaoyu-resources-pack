@@ -268,12 +268,10 @@ async function loadModel(item){
   viewer.addEventListener('load',async()=>{
    if(signal.aborted||version!==modelVersion){viewer.src=null;return;}
    if(item.nativeBombMotions)import('./bomb-motion.mjs').then(m=>m.mountMotion(viewer,signal,item.nativeBombMotions));
+   if(section==='maps'||section==='scenes')mapDepth(viewer,signal);
    if(effects){
     try{
-     if(showcase){
-      if(section==='maps'||section==='scenes')mapDepth(viewer,signal);
-      await effects.applyShowcase(viewer,blob,signal);
-     }
+     if(showcase)await effects.applyShowcase(viewer,blob,signal);
      else if(eyes)await effects.applyNpcEyes(effects.viewerEyeMaterials(viewer),await blob.arrayBuffer(),signal);
      else effects.applyViewerLayoutBlend(viewer);
      if(signal.aborted||version!==modelVersion||!modelDialog.open)return;
