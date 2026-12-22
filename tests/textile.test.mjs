@@ -390,3 +390,37 @@ test('the outer shell masks the rim independently of its backlight', async t => 
   assert.match(shader.fragmentShader, /gearSample\.a = 1\.0;[\s\S]*float backWeight = gearSample\.a \* backParams\.x;/);
   material.dispose();
 });
+
+test('inflated layer softens normals before lighting and uses the pigment mask twice', async t => {
+  const {material, scene, released} = gear(t, {
+    edge: {...edge, backTint: true}, film: {...edge, surfaceOnly: true, smooth: true},
+    transmission: {...edge, scatter: 1, edge: 0, pigment: true}
+  });
+  const controller = new AbortController();
+  await applyShowcase(scene, data, controller.signal);
+  assert.match(material.customProgramCacheKey(), /-surface-smooth-pigment-tinted$/);
+  const shader = {fragmentShader: ShaderLib.physical.fragmentShader, uniforms: {}};
+  material.onBeforeCompile(shader);
+  assert.match(shader.fragmentShader, /normal = normalize\(mix\(normal, nonPerturbedNormal, filmWeight\)\);[\s\S]*#include <lights_fragment_begin>/);
+  assert.match(shader.fragmentShader, /gearSample\.rgb = diffuseColor\.rgb \* gearSample\.a;[\s\S]*gearSample\.a \*= 1\.0 - filmWeight;[\s\S]*float backWeight/);
+  assert.equal(material.sheen, 0);
+  controller.abort();
+  material.dispose();
+  assert.equal(released.length, 2);
+  assert.equal(material.sheen, .6);
+});
+
+test('an opaque film can soften normals independently of backlighting', async t => {
+  const {material, scene} = gear(t, {
+    edge: {...edge, backTint: true}, film: {...edge, surfaceOnly: true, smooth: true}
+  });
+  material.alphaTest = .5;
+  await applyShowcase(scene, data);
+  assert.match(material.customProgramCacheKey(), /-surface-smooth-tinted$/);
+  const shader = {fragmentShader: ShaderLib.physical.fragmentShader, uniforms: {}};
+  material.onBeforeCompile(shader);
+  assert.match(shader.fragmentShader, /material\.diffuseColor = mix\(material\.diffuseColor, filmTint, filmWeight\);/);
+  assert.doesNotMatch(shader.fragmentShader, /backWeight/);
+  assert.equal(material.alphaTest, .5);
+  material.dispose();
+});

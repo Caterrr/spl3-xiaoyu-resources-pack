@@ -97,6 +97,10 @@ function textile(shader, surface, textures) {
     // controls backlighting independently of the viewing-angle tint.
     const mask = film.paintable ? '' : 'gearSample.a * ';
     before.push('float filmWeight = ' + mask + 'saturate(filmParams.x * pow(gearFacing, filmParams.y));');
+    if (film.smooth) {
+      // A thicker film softens the normal map on the inflated surface.
+      diffuse.push('normal = normalize(mix(normal, nonPerturbedNormal, filmWeight));');
+    }
     if (film.paintable) before.push('gearSample.a *= 1.0 - filmWeight;');
     if (film.surfaceOnly) {
       // The undercoat affects diffuse color without changing the Fresnel or rim masks.
@@ -132,6 +136,11 @@ function textile(shader, surface, textures) {
     after.push('totalEmissiveRadiance += ' + mask + ' * pow(1.0 - gearFacing, gearPower) * gearEdge * (irradiance + iblIrradiance) * RECIPROCAL_PI;');
   }
   if (transmission) {
+    if (transmission.pigment) {
+      // This material binds the same mask to pigment and transmission.
+      after.push('gearSample.rgb = diffuseColor.rgb * gearSample.a;',
+        'gearSample.a *= 1.0 - filmWeight;');
+    }
     if (transmission.inkSample) {
       // Sample a fully painted texel at full resolution, including after live ink edits.
       definitions.push('uniform vec2 inkSample;');
@@ -537,6 +546,7 @@ export async function applyShowcase(target, data, signal) {
       const key = cacheKey.call(material) + '|showcase-' + surface.kind + (variant ? '-' + variant : '') +
         (textures.thickness ? '-thickness' : '') + (textures.direct ? '-direct' : '') + (surface.film?.surfaceOnly ? '-surface' : surface.film?.diffuse ? '-gel' : surface.film?.paintable ? '-brush' : surface.film?.multiply ? '-multiply' : '') + (textures.back ? '-back' : '') +
         (surface.transmission?.inkSample ? '-ink' : '') + (surface.transmission?.unmasked ? '-full' : '') +
+        (surface.film?.smooth ? '-smooth' : '') + (surface.transmission?.pigment ? '-pigment' : '') +
         (surface.enamel ? '-enamel' : '') +
         (surface.reflector ? '-reflector' : '') + (surface.textured ? '-textured' : '') +
         (textures.viewRamp ? '-ramp' : '') + (textures.rampMask ? '-masked' : '') + (surface.edge?.backTint ? '-tinted' : '');
