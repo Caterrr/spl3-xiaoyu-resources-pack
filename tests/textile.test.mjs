@@ -582,3 +582,27 @@ test('fin cutouts keep the texture alpha and use their own backlight mask', asyn
   controller.abort();
   assert.equal(released.length, 1);
 });
+
+test('viewer and editor send the same coating to their respective lighting inputs', async t => {
+  const {readFile} = await import('node:fs/promises');
+  const viewer = await readFile(new URL('../src/vendor/model-viewer.min.js', import.meta.url), 'utf8');
+  const {ShaderChunk} = await import('../src/vendor/three/build/three.module.min.js');
+  assert.match(viewer, /material\.diffuseContribution = diffuseColor\.rgb/);
+  assert.match(ShaderChunk.lights_physical_fragment, /material\.diffuseColor = diffuseColor\.rgb/);
+
+  const film = {rate: .5, power: 6, tint: [.47, .71, .47], surfaceOnly: true};
+  const {material, released, scene} = gear(t, {film});
+  const facade = {model: {materials: [{[Symbol('correlatedObjects')]: new Set([material])}]}};
+  for (const target of [facade, scene]) {
+    const ac = new AbortController();
+    await applyShowcase(target, data, ac.signal);
+    const shader = {fragmentShader: ShaderLib.physical.fragmentShader, uniforms: {}};
+    material.onBeforeCompile(shader);
+    const input = target === facade ? 'diffuseContribution' : 'diffuseColor';
+    assert.ok(shader.fragmentShader.includes('material.' + input + ' = mix(material.' + input + ', filmTint, filmWeight)'));
+    ac.abort();
+  }
+  material.dispose();
+  assert.equal(new Set(released).size, 4);
+});
+

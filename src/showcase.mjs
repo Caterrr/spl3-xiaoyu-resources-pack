@@ -691,6 +691,11 @@ export async function applyShowcase(target, data, signal) {
       material.onBeforeCompile = function(shader, renderer) {
         original.call(this, shader, renderer);
         project(shader, surface, textures, mask);
+        // model-viewer separates the diffuse term from the metallic reflection.
+        // The editor's Three.js still uses diffuseColor for this term.
+        if (!target.isObject3D && (surface.film || surface.enamel)) {
+          shader.fragmentShader = shader.fragmentShader.replaceAll('material.diffuseColor', 'material.diffuseContribution');
+        }
       };
       material.customProgramCacheKey = () => key;
       if (textures.original && material.userData.spl2Ink) clothMaps.set(material, textures.original);
