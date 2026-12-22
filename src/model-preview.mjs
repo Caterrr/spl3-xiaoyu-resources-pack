@@ -176,12 +176,48 @@ export async function parsePreview(loader,source,item,section,signal,renderer) {
   }
 }
 
+// For distant horizons the viewer ties each zoom step to the full camera range.
+// Scale the visible span instead. Use optical zoom only inside the nearest orbit.
+function mapZoom(controls,signal) {
+  if(!controls?.options||!controls.goalSpherical||!Number.isFinite(controls.goalLogFov)||
+     !['adjustOrbit','resetRadius','setOrbit','setFieldOfView'].every(k=>typeof controls[k]==='function')||
+     Object.hasOwn(controls,'adjustOrbit')||Object.hasOwn(controls,'resetRadius'))return;
+  const native=controls.adjustOrbit,reset=controls.resetRadius;
+  let pinch=0;
+  // Re-centering on a new surface at finger lift changes the next zoom's pivot.
+  // Keep ordinary pans and taps native, including two-finger pans.
+  const recenter=()=>{
+    const zoomed=controls.pointers?.length===1&&Math.abs(pinch)>.02;
+    pinch=0;
+    if(!zoomed)reset.call(controls);
+  };
+  const adjust=(x,y,delta)=>{
+    const {minimumRadius:min,maximumRadius:max,maximumFieldOfView:fov}=controls.options;
+    if(!delta||!(min>0&&max>32*min&&fov>0&&fov<180))return native.call(controls,x,y,delta);
+    if(controls.pointers?.length===2)pinch+=delta;
+    if(x||y)native.call(controls,x,y,0);
+    const half=Math.PI/360;
+    const scale=Math.exp(Math.max(-.5,Math.min(.5,delta*1.6)));
+    const span=controls.goalSpherical.radius*Math.tan(Math.exp(controls.goalLogFov)*half)*scale;
+    const radius=Math.max(min,span/Math.tan(fov*half));
+    controls.setOrbit(undefined,undefined,radius);
+    controls.setFieldOfView(radius===min?Math.atan(span/min)/half:fov);
+  };
+  controls.adjustOrbit=adjust;
+  controls.resetRadius=recenter;
+  signal.addEventListener('abort',()=>{
+    if(controls.adjustOrbit===adjust)delete controls.adjustOrbit;
+    if(controls.resetRadius===recenter)delete controls.resetRadius;
+  },{once:true});
+}
+
 // Distant scenery makes the default near plane cut through nearby objects.
 // Keep the original depth range in the overview and tighten it when zooming in.
 export function mapDepth(viewer,signal) {
-  const scene=Object.getOwnPropertySymbols(viewer).find(key=>key.description==='scene');
-  const camera=viewer[scene]?.camera;
+  const keys=Object.getOwnPropertySymbols(viewer);
+  const camera=viewer[keys.find(key=>key.description==='scene')]?.camera;
   if(!camera||signal.aborted)return;
+  mapZoom(viewer[keys.find(key=>key.description==='controls')],signal);
   const adjust=()=>{
     const radius=viewer.getCameraOrbit().radius;
     const near=Math.min(camera.far/1000,Math.max(.02,radius*.06));

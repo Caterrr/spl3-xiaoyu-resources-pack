@@ -160,6 +160,67 @@ test('a far horizon does not clip nearby map details and closing the viewer stop
   assert.equal(count,2);
 });
 
+test('wide map zoom is reversible at close range, including the optical limit',()=>{
+  const viewer=new EventTarget(),ctrl=new AbortController();
+  const camera={near:1,far:7200,updateProjectionMatrix(){}};
+  const native=[];
+  let resets=0;
+  class Orbit {
+    options={minimumRadius:.8,maximumRadius:3600,maximumFieldOfView:45};
+    goalSpherical={radius:17};
+    goalLogFov=Math.log(45);
+    resetRadius(){resets++;}
+    adjustOrbit(x,y,d){native.push([x,y,d]);}
+    setOrbit(x,y,r){
+      assert.equal(x,undefined);
+      assert.equal(y,undefined);
+      this.goalSpherical.radius=Math.min(this.options.maximumRadius,Math.max(this.options.minimumRadius,r));
+    }
+    setFieldOfView(f){this.goalLogFov=Math.log(Math.min(45,Math.max(12,f)));}
+  }
+  const orbit=new Orbit();
+  viewer[Symbol('scene')]={camera};
+  viewer[Symbol('controls')]=orbit;
+  viewer.getCameraOrbit=()=>orbit.goalSpherical;
+  const span=()=>orbit.goalSpherical.radius*Math.tan(Math.exp(orbit.goalLogFov)*Math.PI/360);
+  const zoom=(d,n=1)=>{for(let i=0;i<n;i++)orbit.adjustOrbit(0,0,d);};
+  mapDepth(viewer,ctrl.signal);
+  const original=span();
+  zoom(-.07,5);
+  assert(span()<original*.8&&span()>original*.45);
+  zoom(.07,5);
+  assert(Math.abs(span()-original)<1e-6);
+  zoom(-.07,30);
+  assert.equal(orbit.goalSpherical.radius,.8);
+  assert(Math.exp(orbit.goalLogFov)<40);
+  zoom(.07,30);
+  assert(Math.abs(span()-original)<1e-6);
+  zoom(100);
+  assert(span()<original*2);
+  zoom(-100);
+  assert(Math.abs(span()-original)<1e-6);
+  orbit.adjustOrbit(2,3,0);
+  orbit.adjustOrbit(-1,1,.01);
+  // Lifting one finger after pinching keeps the original pivot. A pan still
+  // re-centers when both contacts move the same distance in the same direction.
+  orbit.pointers=[{},{}];
+  zoom(.12);
+  orbit.pointers.pop();
+  orbit.resetRadius();
+  assert.equal(resets,0);
+  orbit.pointers.push({});
+  zoom(.05);zoom(-.05);
+  orbit.pointers.pop();
+  orbit.resetRadius();
+  assert.equal(resets,1);
+  orbit.options.maximumRadius=12;
+  zoom(.05);
+  ctrl.abort();
+  assert.equal(orbit.adjustOrbit,Orbit.prototype.adjustOrbit);
+  assert.equal(orbit.resetRadius,Orbit.prototype.resetRadius);
+  assert.deepEqual(native,[[2,3,0],[-1,1,0],[0,0,.05]]);
+});
+
 test('two simultaneous map previews share the editor image budget',async()=>{
   let active=0,peak=0,finished=0;
   const run=()=>{
