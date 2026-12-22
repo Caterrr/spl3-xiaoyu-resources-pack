@@ -1,6 +1,9 @@
 const labels={
+ zonebody:['身体','Body','体','몸'],zoneface:['表情','Face','表情','표정'],zonehair:['头发','Hair','髪','머리'],
+ zoneL:['左手','L hand','左手','왼손'],zoneR:['右手','R hand','右手','오른손'],
+ freeDrag:['拖动','Drag','ドラッグ','드래그'],
  nearby:['选择关节','Choose a joint','関節を選択','관절 선택'],
- keys:['方向键选择关节，回车选择重叠的关节','Use arrows to move between joints and Enter to choose overlapping joints','矢印キーで関節を移動、Enterで重なる関節を選択','방향키로 관절을 이동하고 Enter로 겹친 관절 선택'],
+ keys:['方向键选择关节，回车选择重叠的关节，G 拖动，R 旋转','Arrow keys select joints, Enter opens overlapping joints, G to drag, R to rotate','矢印キーで関節を移動、Enterで重なる関節を選択、Gで移動、Rで回転','방향키로 관절을 이동하고 Enter로 겹친 관절 선택, G로 이동, R로 회전'],
  Root:['根骨骼','Root','ルート','루트'],nw4f_root:['全局根骨骼','Scene root','全体ルート','전체 루트'],
  Spawner_Root:['生成点','Spawn point','出現位置','생성 위치'],Root_Model:['模型根骨骼','Model root','モデルルート','모델 루트'],
  Head_Root:['头部根骨骼','Head root','頭のルート','머리 루트'],Tank_Root:['墨罐','Ink tank','インクタンク','잉크 탱크'],
@@ -37,22 +40,19 @@ const labels={
  digit0:['拇指','Thumb','親指','엄지'],digit1:['食指','Index','人差し指','검지'],digit2:['中指','Middle','中指','중지'],
  digit3:['无名指','Ring','薬指','약지'],digit4:['小指','Pinky','小指','소지'],combined:['其余三指','Last three','残りの3本','나머지 세 손가락'],
  horizontal:['左右','Horizontal','左右','좌우'],vertical:['上下','Vertical','上下','상하'],depth:['前后','Depth','前後','앞뒤'],
- blink:['闭眼','Close eyes','閉じる','눈 감기'],turn:['转向','Turn','回す','회전'],tilt:['侧倾','Tilt','傾ける','기울기'],
+ Blink:['眨眼','Blink','まばたき','눈 깜빡임'],blink:['闭眼','Close eyes','閉じる','눈 감기'],turn:['转向','Turn','回す','회전'],tilt:['侧倾','Tilt','傾ける','기울기'],
  nod:['俯仰','Pitch','前後に傾ける','숙이기'],bend:['弯曲','Bend','曲げる','굽힘'],swivel:['弯曲方向','Bend direction','曲げる方向','굽힘 방향'],
  upperTwist:['上段扭转','Upper twist','上部のひねり','위쪽 비틀기'],lowerTwist:['下段扭转','Lower twist','下部のひねり','아래쪽 비틀기'],
  roll:['脚掌滚动','Foot roll','足のロール','발 굴리기'],rolls:['弯曲与扭转','Bend and twist','曲げとひねり','굽힘 및 비틀기'],
- Grip:['手握拳','hand grip','手の握り','주먹'],gripHint:['向下拖动握拳，向上松开','Drag down to close, up to open','下にドラッグで握る、上で開く','아래로 끌면 쥐고 위로 끌면 펴요'],
+ Grip:['手握拳','hand grip','手の握り','주먹'],
  twist:['扭转','Twist','ひねり','비틀기'],grip:['握紧','Grip','握る','쥐기'],custom:['手动','Custom','手動','수동'],
  curl:['手指弯曲','Finger curl','指の曲げ','손가락 굽힘'],mirror:['左右镜像','Mirror','左右対称','좌우 대칭'],
  pin:['固定双脚','Plant feet','足を固定','양발 고정'],reset:['还原','Reset','戻す','초기화'],
+ resetRotation:['还原旋转','Reset rotation','回転を戻す','회전 초기화'],
  resetArm:['还原手臂','Reset arm','腕を戻す','팔 초기화'],resetLeg:['还原腿部','Reset leg','脚を戻す','다리 초기화'],
  focus:['放大查看','Zoom in on','拡大','확대'],unfocus:['恢复取景','Restore view','元の視点','시점 복원'],
- rings:['旋转环','Rotate','回転','회전'],mode:['在画面中调整','Edit on canvas','画面で調整','화면에서 조절'],
+ rings:['旋转','Rotate','回転','회전'],mode:['在画面中调整','Edit on canvas','画面で調整','화면에서 조절'],
  fixed:['固定视线','Lock gaze','視線を固定','시선 고정'],camera:['看镜头','Look at camera','カメラを見る','카메라 보기'],
- bendHint:['横拖调方向，竖拖调弯曲','Drag sideways to swivel, up to bend','左右で向き、上下で曲げる','좌우로 방향, 위아래로 굽힘'],
- drag:['拖动调整，点 ＋ 选关节','Drag to pose. Tap + to choose.','ドラッグで調整、＋で選択','끌어서 조절하고 ＋로 선택'],
- aim:['拖动眼圈调整视线','Drag the eyes to aim','目をドラッグして視線を調整','눈을 끌어 시선 조절'],
- ringHint:['沿彩环拖动旋转','Drag a colored ring to rotate','色の輪に沿って回転','컬러 고리를 끌어 회전'],
 };
 export const rigText=(key,lang)=>labels[key]?.[lang]??key;
 export function jointName(c,lang){
@@ -68,7 +68,7 @@ export function jointName(c,lang){
   const name=({root:'Root',weapon:'Weapon',tank_root:'Tank_Root'})[key]||key;
   return labels[name]?prefix+t(name):id;
  }
- if(digit)return prefix+t(digit.index===2&&id.startsWith('finger')?'combined':'digit'+digit.index)+' '+digit.segment;
+ if(digit)return prefix+t(digit.index===2&&id.startsWith('finger')?'combined':'digit'+digit.index);
  if(c.group==='hair'&&id!=='HairRoot'){
   const key=id.replace(/_\d{4}$/,'');
   const clean=side?key.replace(/_?[LR]$/i,''):key;

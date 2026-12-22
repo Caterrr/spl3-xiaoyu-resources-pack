@@ -885,7 +885,7 @@ async function inspector(){
  if(view!=='style')adjustingHeadgear=null;
  const version=++uiVersion,active=selected(), f=document.createDocumentFragment();
  const focused=document.activeElement;
- const focusAttr=panel.contains(focused)?['data-scene-pose','data-pose-area','data-pose-action','data-scene-wear','data-output','data-bg-option','data-ink-preset','data-ink-shuffle','aria-label'].find(k=>focused.hasAttribute(k)):null;
+ const focusAttr=panel.contains(focused)?['data-scene-pose','data-pose-area','data-rig-zone','data-pose-action','data-scene-wear','data-output','data-bg-option','data-ink-preset','data-ink-shuffle','aria-label'].find(k=>focused.hasAttribute(k)):null;
  const finish=()=>{
   if(version!==uiVersion)return;
   const keepFocus=focusAttr&&document.activeElement===focused;

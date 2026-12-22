@@ -40,9 +40,8 @@ export function jointChoice(canvas,surface,select){
    const b=document.createElement('button');
    b.type='button';b.dataset.chooseJoint=c.id;
    b.textContent=names.indexOf(names[i])!==names.lastIndexOf(names[i])?names[i]+' · '+c.id:names[i];
-   b.title=c.id;
+   b.title=b.textContent;
    b.setAttribute('aria-pressed',String(c.id===selected));
-   if(c.group==='other')b.className='sb-joint-aux';
    // Some mobile browsers send the opening tap's synthetic click to
    // a newly painted button. A real pointer choice must start on that button.
    let armed=false;

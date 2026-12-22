@@ -1,26 +1,30 @@
-import {beginPoseEdit,clearFingers,curlFingers,isRotatable,poseFields,resetJoint} from './pose-rig.mjs';
+import {beginPoseEdit,clearFingers,isRotatable,poseFields,poseTargets,resetJoint} from './pose-rig.mjs';
 import {rigText,jointName} from './rig-text.mjs';
 
 const svg=path=>'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+path+'</svg>';
 const magnifier=svg('<circle cx="10" cy="10" r="7"/><path d="M15 15l6 6M7 10h6"/><path data-plus="" d="M10 7v6"/>');
-const orbit=svg('<ellipse cx="12" cy="12" rx="10" ry="4.5" transform="rotate(-30 12 12)"/><ellipse cx="12" cy="12" rx="4.5" ry="10" transform="rotate(-30 12 12)"/>');
 const format=v=>String(+v.toFixed(2));
 const fullReset=(c,rotate)=>!rotate&&['bend','reach'].includes(c.type);
 
 export function createRigPanel({make,btn,menu,disclosure,lang,text,stage,selected,refresh,patch,activate}){
  const t=k=>rigText(k,lang()),name=c=>jointName(c,lang());
- const options={id:'Head',mirror:false,rotate:false,pin:false};
+ const defaults={id:'Head',zone:'body',mirror:false,rotate:false,pin:false};
+ const options={...defaults};
  let sync=()=>{},cancelInput,full=false;
  const dock=make('div','',{class:'sb-fields sb-rig-dock',hidden:''});
  document.querySelector('.sb-stagebar').prepend(dock);
  const hud=make('div','',{class:'sb-rig-hud',hidden:''});
  const focus=btn('',()=>stage()?.zoomJoint(options.id),{id:'rig-focus'});
- const rotate=btn('',()=>{
-  options.rotate=!options.rotate;stage().configurePose(options);refresh();
- },{id:'rig-rotate'});
- focus.innerHTML=magnifier;rotate.innerHTML=orbit;
- const current=make('span','',{'aria-live':'polite'}),mode=make('span');
- focus.append(current);rotate.append(mode);hud.append(focus,rotate);
+ const transform=make('div','',{class:'sb-rig-transform',role:'group'});
+ const modes=[false,true].map(rotate=>btn('',()=>{
+  if(rotate===options.rotate)return;
+  cancel();options.rotate=rotate;
+  if(!rotate)options.id=options.id.replace(/^Leg_1_/,'Leg_2_');
+  stage().configurePose(options);refresh();
+ },{id:rotate?'rig-rotate':'rig-drag','aria-keyshortcuts':rotate?'R':'G'}));
+ const current=make('span','',{'aria-live':'polite'});
+ focus.innerHTML=magnifier;
+ focus.append(current);transform.append(...modes);hud.append(focus,transform);
  document.getElementById('stage-box').append(hud);
 
  function cancel(){
@@ -30,16 +34,25 @@ export function createRigPanel({make,btn,menu,disclosure,lang,text,stage,selecte
  function select(id){
   const editor=stage();
   if(!editor?.entry(selected()?.id)?.puppet?.controls.has(id))return;
-  cancelInput?.();options.id=id;options.rotate=false;
+  const rig=editor.entry(selected().id).puppet;
+  if(!poseTargets(rig.controls,options.rotate)[options.zone]?.includes(id))return;
+  cancelInput?.();options.id=id;
+  const c=rig.controls.get(id);
+  if(!isRotatable(c))options.rotate=false;
+  // Selecting one eye always looks independently of mirrored eyelids.
+  if(c.type==='gaze')options.mirror=false;
   editor.configurePose(options);refresh();
  }
- function hide(){hud.hidden=dock.hidden=true;dock.replaceChildren();sync=()=>{};}
+ function hide(){
+  if(!hud.hidden)Object.assign(options,defaults);
+  hud.hidden=dock.hidden=true;dock.replaceChildren();sync=()=>{};
+ }
  function fullscreen(value){
   full=value;
   if(!hud.hidden)refresh();
  }
  function beginActor(){
-  cancel();options.rotate=false;options.id='Head';options.mirror=false;options.pin=false;hide();
+  cancel();Object.assign(options,defaults);hide();
  }
  function updateHUD(c){
   const zoomed=!!stage()?.focused();
@@ -47,9 +60,13 @@ export function createRigPanel({make,btn,menu,disclosure,lang,text,stage,selecte
   focus.title=zoomed?t('unfocus'):t('focus')+' · '+name(c);
   focus.setAttribute('aria-label',focus.title);
   current.textContent=name(c);
-  rotate.hidden=!isRotatable(c);
-  rotate.setAttribute('aria-pressed',String(options.rotate));
-  mode.textContent=t('rings');
+  transform.hidden=!isRotatable(c);
+  transform.setAttribute('aria-label',name(c));
+  for(const [i,b] of modes.entries()){
+   b.textContent=t(i?'rings':'freeDrag');
+   b.title=b.textContent+' ('+(i?'R':'G')+')';
+   b.setAttribute('aria-pressed',String(options.rotate===!!i));
+  }
  }
  function setting(key){
   const el=btn(t(key),()=>{
@@ -116,16 +133,39 @@ export function createRigPanel({make,btn,menu,disclosure,lang,text,stage,selecte
  function joints(parent,a,active){
   const entry=stage()?.entry(a.id),rig=entry?.puppet;
   if(!rig||entry.pending||entry.error||a.hidden){hide();return;}
-  const all=[...rig.controls.values()],c=rig.controls.get(options.id)??all[0];
-  if(!c)return;
-  options.id=c.id;
+  const zones=poseTargets(rig.controls,options.rotate);
+  const group=make('div','',{class:'sb-rig-zones',role:'group','aria-label':text('joints')});
+  if(!zones[options.zone].length){
+   Object.assign(options,defaults);
+   stage().unfocus();
+  }
+  const available=zones[options.zone];
+  if(!available.includes(options.id))options.id=available[0];
+  const c=rig.controls.get(options.id);
+  if(!c){hide();return;}
+  for(const [key,ids] of Object.entries(zones)){
+   if(!ids.length)continue;
+   group.append(btn(t('zone'+key),()=>{
+    if(key===options.zone&&active)return;
+    cancel();
+    if(!active)activate();
+    const previous=rig.controls.get(options.id);
+    // Changing hands keeps the same digit selected when the rig supplies it.
+    const id=ids.includes(previous?.mate)?previous.mate:ids[0];
+    Object.assign(options,{zone:key,id,rotate:false,mirror:false});
+    stage().configurePose(options);
+    if(key==='body')stage().unfocus();
+    else stage().zoomJoint(id,true);
+    refresh();
+   },{'data-rig-zone':key,'aria-pressed':String(key===options.zone)}));
+  }
   if(!isRotatable(c))options.rotate=false;
   options.lang=lang();
   hud.hidden=!active;updateHUD(c);
   stage().configurePose(options);
   const clear=()=>resetJoint(rig,c,a.joints,options);
   const limb=fullReset(c,options.rotate);
-  const label=limb?t(c.family==='leg'?'resetLeg':'resetArm'):t('reset');
+  const label=options.rotate?t('resetRotation'):limb?t(c.family==='leg'?'resetLeg':'resetArm'):t('reset');
   const reset=btn(label,()=>{
    const next=clear();
    if(options.pin&&c.type==='root'){
@@ -136,37 +176,36 @@ export function createRigPanel({make,btn,menu,disclosure,lang,text,stage,selecte
   reset.title=limb?label:label+' · '+name(c);
   reset.setAttribute('aria-label',reset.title);
   const help=make('div','',{class:'sb-rig-actions'});
-  const hint=options.rotate?'ringHint':c.type==='grip'?'gripHint':c.type==='gaze'?'aim':c.type==='bend'?'bendHint':'drag';
   if(!active)help.append(btn(t('mode'),()=>{activate();refresh();},{'data-pose-action':'activate'}));
   else if(c.id==='Gaze'){
    help.append(btn(t('camera'),()=>patch(a,{joints:rig.faceCamera(a.joints,stage().cameraPoint())}),{'data-rig-option':'camera'}),
     btn(t('fixed'),()=>patch(a,{joints:rig.setLook(rig.resolveLook(a.joints),!a.joints.Look_L)}),
      {'data-rig-option':'fixed','aria-pressed':String(!!a.joints.Look_L)}));
-  }else help.append(make('span',t(hint)));
-  if(c.mate&&rig.controls.has(c.mate))help.append(setting('mirror'));
+  }
+  if(c.type!=='gaze'&&c.mate&&rig.controls.has(c.mate))help.append(setting('mirror'));
   if(c.type==='root')help.append(setting('pin'));
   help.append(reset);
   dock.hidden=!active||!full;
-  if(dock.hidden){dock.replaceChildren();parent.append(help);}
-  else dock.replaceChildren(help);
-  const fields=make('div','',{class:'sb-rig-fields'}),extra=make('div','',{class:'sb-rig-fields'});
+  if(dock.hidden){dock.replaceChildren();parent.append(group);}
+  else dock.replaceChildren(group,help);
+  const fields=make('div','',{class:'sb-rig-fields'});
   const displays=new Map();
   for(const field of poseFields(rig,c,a.joints,options.rotate,a.hands)){
    const {name:key}=field;
+   if(['upperTwist','lowerTwist'].includes(key)||c.type==='reach'&&['bend','swivel'].includes(key))continue;
    const adjust=range(field,()=>transaction(entry,a,()=>{
     const edit=beginPoseEdit(rig,c,a.joints,a.hands,options);
     return v=>edit.field(key,v);
    }));
    displays.set(key,adjust.show);
-   const advanced=['upperTwist','lowerTwist'].includes(key)||c.type==='reach'&&['bend','swivel'].includes(key);
-   (advanced?extra:fields).append(adjust.wrap);
+   fields.append(adjust.wrap);
   }
   parent.append(fields);
-  if(extra.childElementCount)parent.append(disclosure('rig-'+c.type,t(c.type==='reach'?'rolls':'twist'),extra));
+  if(dock.hidden)parent.append(help);
   const clearAll=btn(text('clearJoints'),()=>patch(a,{joints:{}}),{'data-pose-action':'clear'});
   function syncActions(){
    const count=Object.keys(a.joints).length;
-   clearAll.disabled=!count;
+   clearAll.hidden=!count;
    reset.disabled=Object.keys(clear()).length===count;
   }
   syncActions();parent.append(clearAll);
@@ -202,7 +241,7 @@ export function createRigPanel({make,btn,menu,disclosure,lang,text,stage,selecte
    const values=levels,average=v=>Math.round(v.reduce((n,x)=>n+x,0)/v.length);
    const makeCurl=(index,label,initial)=>range({name:label,value:initial,min:0,max:100,step:1,unit:'%'},()=>transaction(entry,a,()=>{
     return value=>{
-     const next=curlFingers(a.joints,side,index,value,levels.length);
+     const next=rig.bendFingers(a.joints,a.hands,side,index,value);
      rig.apply(next,a.hands);return next;
     };
    }));

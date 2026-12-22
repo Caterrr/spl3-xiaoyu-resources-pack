@@ -9,7 +9,7 @@ import {propInk} from '../weapon-ink/character.mjs';
 import {readHeadgearAdjustment,hideHairIndex,hideEarsIndex} from '../customizer-headgear-adjustment.js';
 import {inkChanged} from '../hair-gradient-control.js';
 import * as T from 'three';
-import {createPoseRig} from './pose-rig.mjs';
+import {createPoseRig,poseTargets} from './pose-rig.mjs';
 import {poseOverlay} from './pose-overlay.mjs';
 import {OrbitControls} from '../vendor/three/examples/jsm/controls/OrbitControls.js';
 import {GLTFLoader} from '../vendor/three/examples/jsm/loaders/GLTFLoader.js';
@@ -84,6 +84,24 @@ export function makeStage(surface,onCamera,onSelect,onTransform,onJoint,onSample
   for(const e of current.values())if(e.pending)count++;
   return count;
  }
+ // Keep long tentacles out of the isolated hand view. The scene itself,
+ // project cards and downloads always use the selected outfit's visibility.
+ function renderEditor(){
+  const rig=focus?.hand&&current.get(selected)?.puppet;
+  const head=rig?.get?.('Head');
+  if(!head||!rig.hairMeshes.size){renderer.render(scene,cam);return;}
+  const size=rig.character.getWorldScale(new T.Vector3()).x;
+  const inView=head.getWorldPosition(new T.Vector3()).project(cam);
+  const zoomedOut=cam.position.distanceTo(orbit.target)*Math.tan(rads(cam.fov)/2)>.39*size;
+  if(zoomedOut||Math.max(Math.abs(inView.x),Math.abs(inView.y),Math.abs(inView.z))<=1.1){
+   renderer.render(scene,cam);return;
+  }
+  const visible=[...rig.hairMeshes].filter(m=>m.visible);
+  try{
+   for(const m of visible)m.visible=false;
+   renderer.render(scene,cam);
+  }finally{for(const m of visible)m.visible=true;}
+ }
  const draw=()=>{
   if(exporting||renderer.getContext().isContextLost())return;
   const entry=current.get(selected);
@@ -95,7 +113,7 @@ export function makeStage(surface,onCamera,onSelect,onTransform,onJoint,onSample
    const len=clamp(cam.position.distanceTo(gizmo.position)*.16,.25,24);
    for(const [k,arrow] of Object.entries(arrows)){arrow.visible=axis==='free'||axis===k;arrow.setLength(len,len*.27,len*.18);}
   }
-  renderer.render(scene,cam);overlay.paint();
+  renderEditor();overlay.paint();
  };
  function updateSelectionColor({detail}){
   selectedBox.material.color.set(detail.color);
@@ -109,15 +127,20 @@ export function makeStage(surface,onCamera,onSelect,onTransform,onJoint,onSample
  function setCamera(value,temporary=false){if(!temporary)focus=null;const a=camera(value);suppressed=true;cam.position.fromArray(a.position);orbit.target.fromArray(a.target);cam.fov=a.fov;cam.updateProjectionMatrix();locked=a.locked;orbit.enabled=!locked&&(tool==='pose'||tool==='view'&&['free','rotate'].includes(axis));orbit.update();suppressed=false;draw();}
  function resize(w,h){if(w<2||h<2)return;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();draw();}
  function mark(id,which=tool){
-  if(selected!==id){overlay.cancel();unfocus();}
+  const changed=selected!==id;
+  if(changed){overlay.cancel();unfocus();}
   selected=id;const entry=current.get(id);selectedBox.visible=!!entry?.ready&&entry.wrapper.visible&&which==='move';
-  if(selectedBox.visible)selectedBox.setFromObject(entry.wrapper);draw();
+  if(selectedBox.visible)selectedBox.setFromObject(entry.wrapper);
+  if(changed&&tool==='pose')frameJoints();
+  draw();
  }
  function mode(which,lane){
+  const entering=which==='pose'&&tool!=='pose';
   if(which!=='pose'){overlay.cancel();unfocus();canvas.removeAttribute('data-over-joint');}
   tool=which;axis=lane;surface.dataset.tool=tool;
   orbit.enabled=!locked&&(which==='pose'||which==='view'&&['free','rotate'].includes(axis));
   orbit.enableRotate=true;orbit.enablePan=axis==='free';orbit.enableZoom=axis==='free';mark(selected);
+  if(entering)frameJoints();
  }
  function bounds(id){
   const b=new T.Box3(), entry=id&&current.get(id);
@@ -359,22 +382,74 @@ export function makeStage(surface,onCamera,onSelect,onTransform,onJoint,onSample
   if(!focus)return;
   const prev=focus;focus=null;setCamera(prev);onSample?.();
  }
+ // In a group photo the active actor can be only a few pixels tall.
+ // Frame the body once on entry, without following the pointer while posing.
+ function frameJoints(){
+  const rig=editable()?.puppet;
+  if(!rig||focus||!canvas.clientWidth)return;
+  const size=rig.character.getWorldScale(new T.Vector3()).x;
+  const bones=poseTargets(rig.controls).body.map(k=>rig.get(k).getWorldPosition(new T.Vector3()));
+  if(!bones.length)return;
+  const box=new T.Box3().setFromPoints(bones);
+  const target=box.getCenter(new T.Vector3()),d=target.clone().applyMatrix4(cam.matrixWorldInverse);
+  const safe=Math.min(300,canvas.clientHeight*.71);
+  const tangent=Math.tan(rads(cam.fov)/2);
+  const small=1.5*size*canvas.clientHeight<safe*2*-d.z*tangent;
+  if(!small&&bones.some(v=>{
+   const p=v.clone().project(cam);
+   return Math.max(Math.abs(p.x),Math.abs(p.y),Math.abs(p.z))<1;
+  }))return;
+  const head=rig.get('Head');
+  if(head)box.expandByPoint(head.getWorldPosition(new T.Vector3()).add(new T.Vector3(0,.51,0).applyQuaternion(rig.headOrientation()).multiplyScalar(size)));
+  box.min.y-=.14*size;
+  box.getCenter(target);
+  const dir=cam.getWorldDirection(new T.Vector3()).negate();
+  const extent=box.getSize(new T.Vector3());
+  extent.x+=.32*size;
+  const dist=frameDistance(extent,cam);
+  focus=snapCamera();
+  setCamera({...focus,target:target.toArray(),position:dir.multiplyScalar(dist).add(target).toArray()},true);
+  onSample?.();
+ }
  function zoomJoint(id,retarget=false){
   const e=editable(),rig=e?.puppet,c=rig?.controls.get(id);if(!c)return;
   if(focus&&!retarget){unfocus();return;}
   const face=c.group==='face'||c.group==='hair'||id==='Head';
   const center=(face?rig.get('Head'):c.bone).getWorldPosition(new T.Vector3());
-  if(c.group==='fingers'){
-   const box=new T.Box3();
-   for(const digit of rig.controls.values())if(digit.digit&&digit.side===c.side)box.expandByPoint(digit.bone.getWorldPosition(new T.Vector3()));
-   box.getCenter(center);
-  }
   const size=rig.character.getWorldScale(new T.Vector3()).x;
-  if(face)center.add(new T.Vector3(0,.21,0).applyQuaternion(rig.headOrientation()).multiplyScalar(size));
-  const targetSize=(c.group==='fingers'?.43:face?.73:.78)*size;
+  const dir=focus?new T.Vector3().fromArray(focus.position).sub(new T.Vector3().fromArray(focus.target)).normalize():cam.position.clone().sub(orbit.target).normalize();
+  let targetSize=(face?(rig.s2?.64:.73):.78)*size;
+  if(face){
+   const forward=rig.headOrientation();
+   center.add(new T.Vector3(0,rig.s2?.18:.21,0).applyQuaternion(forward).multiplyScalar(size));
+   if(c.group==='face'||c.group==='hair')dir.set(0,0,1).applyQuaternion(forward);
+  }
+  if(c.group==='fingers'&&rig.get('Wrist_'+c.side)){
+   const point=b=>b.getWorldPosition(new T.Vector3());
+   const wrist=point(rig.get('Wrist_'+c.side)),box=new T.Box3().expandByPoint(wrist);
+   const tips=[];
+   for(const {bone,digit} of rig.controls.values())if(digit?.side===c.side){
+    const p=point(bone);
+    box.expandByPoint(p);
+    if(digit.segment===1)tips[digit.index]=p;
+   }
+   box.getCenter(center);
+   // Look at the back of the hand, not along a row of overlapping fingers.
+   const a=tips[1],b=tips.at(-1);
+   if(a&&b){
+    const normal=new T.Vector3().crossVectors(a.sub(wrist),b.sub(wrist));
+    if(normal.lengthSq()>1e-10){
+     normal.normalize();
+     const outside=wrist.clone().sub(point(rig.get('Skl_Root')||rig.character));
+     if(normal.dot(outside)<0)normal.negate();
+     // Tilt slightly toward the fingertips, away from long hair and sleeves.
+     dir.copy(normal).addScaledVector(center.clone().sub(wrist).normalize(),.48).normalize();
+    }
+   }
+   targetSize=Math.max(size*.26,box.getSize(new T.Vector3()).length()*.91);
+  }
   const dist=targetSize*.6/Math.tan(rads(cam.fov)/2)/Math.min(1,cam.aspect)+targetSize*.31;
-  const dir=cam.position.clone().sub(orbit.target).normalize();
-  focus??=snapCamera();
+  focus??=snapCamera();focus.hand=c.group==='fingers';
   setCamera({...focus,position:center.clone().addScaledVector(dir,dist).toArray(),target:center.toArray()},true);
   onSample?.();
  }
@@ -558,7 +633,7 @@ export function makeStage(surface,onCamera,onSelect,onTransform,onJoint,onSample
    return true;
   }finally{
    selectedBox.visible=box;gizmo.visible=axes;
-   if(canvas.isConnected)renderer.render(scene,cam);
+   if(canvas.isConnected)renderEditor();
   }
  }
  function destroy(){

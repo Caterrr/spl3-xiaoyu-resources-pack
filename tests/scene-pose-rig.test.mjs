@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Frustum,PerspectiveCamera,Bone,BufferGeometry,Float32BufferAttribute,Uint16BufferAttribute,Skeleton,SkinnedMesh,Euler,Group,Quaternion,Vector3,MathUtils} from '../src/vendor/three/build/three.module.min.js';
 import {limb,point,angle,mirrorRotation} from '../src/scene-builder/limbs.mjs';
-import {createPoseRig,beginPoseEdit,resetJoint,poseFields,digitOf,clearFingers} from '../src/scene-builder/pose-rig.mjs';
+import {createPoseRig,beginPoseEdit,resetJoint,poseFields,digitOf,clearFingers,poseTargets} from '../src/scene-builder/pose-rig.mjs';
 import {rotationRings,pickRing} from '../src/scene-builder/rotation-rings.mjs';
 import {jointName} from '../src/scene-builder/rig-text.mjs';
 import {layoutHandles} from '../src/scene-builder/pose-overlay.mjs';
@@ -281,7 +281,12 @@ test('Reparented hair uses only weighted descendants of its mount on a unified s
  assert.deepEqual([...rig.controls.values()].filter(c=>c.group==='hair').map(c=>c.id),['hair','front_L']);
  assert.equal(rig.controls.get('Wrist_L').group,'body');
  const j=beginPoseEdit(rig,rig.controls.get('front_L'),{},{}).field('vertical',2);
+ const c=rig.controls.get('front_L');
+ const turned=beginPoseEdit(rig,c,j,{},{rotate:true}).field('Z',14);
+ assert.deepEqual(resetJoint(rig,c,turned,{rotate:true}),j);
+ assert.deepEqual(poseTargets(rig.controls).hair,['hair','front_L']);
  rig.visibility(true,false);assert(!rig.controls.has('front_L'));
+ assert.deepEqual(poseTargets(rig.controls).hair,[]);
  rig.apply(j);rig.visibility(false,false);
  assert(rig.controls.has('front_L'));near(bones.front_L.position.y,.09);
 });
@@ -292,4 +297,63 @@ test('Alternate hair maps have readable labels without their internal asset suff
  assert.equal(name('Tail_2_L','L'),'左发辫 2');
  assert.equal(name('front_top_0103'),'前额上方');
  assert.equal(name('Hair_all_0002'),'全部发束');
+});
+
+test('Primary widgets leave hidden helpers and legacy poses intact',()=>{
+ for(const game of ['spl3','spl2','raiders']){
+  const {rig,bones}=setup(game,(_,b,bone)=>{
+   bone(b.Spine_3,'Neck');
+   if(game==='spl2')bone(b.Head,'eyebrow');
+   bone(b.Wrist_L,'Assist_Charm_L');
+   bone(b.Arm_2_L,'Arm_2_sub_L');
+   const index=game==='spl2'?'fingerA1_L':'Finger_B_1_L';
+   bone(b[index],game==='spl2'?'fingerA2_L':'Finger_B_2_L');
+  });
+  const targets=poseTargets(rig.controls),fk=poseTargets(rig.controls,true);
+  assert.equal(targets.body.length,13);
+  assert.deepEqual(fk.body.filter(k=>!targets.body.includes(k)),['Leg_1_L','Leg_1_R']);
+  assert(!targets.body.some(k=>/Neck|_sub_|Assist|Toe/.test(k)));
+  assert.deepEqual(targets.L,[game==='spl2'?'fingerA1_L':'Finger_B_1_L','Grip_L']);
+  assert.deepEqual(targets.face.sort(),game==='spl2'?['eyebrow']:['Head_Eyeblow_L','Head_Eyeblow_R']);
+  const before={Neck:[22,0,0],Arm_2_sub_L:[0,12,0]};
+  rig.apply(before);
+  const edited=beginPoseEdit(rig,rig.controls.get('Head'),before,{}).field('nod',16);
+  assert.deepEqual(resetJoint(rig,rig.controls.get('Head'),edited),before);
+  near(bones.Neck.rotation.x,MathUtils.degToRad(22));
+  near(bones.Arm_2_sub_L.rotation.y,MathUtils.degToRad(12));
+ }
+});
+
+test('Curling a finger retains its manual twist without accumulating rotations',()=>{
+ for(const game of ['spl3','spl2','raiders']){
+  const {rig}=setup(game),c=rig.controls.get(game==='spl2'?'fingerA1_L':'Finger_B_1_L');
+  const hands={left:'peace',right:'open'},start={Curl_1_L:[45,0,0],Head:[5,5,5]};
+  rig.apply(start,hands);
+  const changed=beginPoseEdit(rig,c,start,hands,{rotate:true}).field('X',-27);
+  const original=c.bone.quaternion.clone();
+  let j=changed;
+  for(const v of [90,25,0,19,100,45]){
+   j=rig.bendFingers(j,hands,'L',1,v);
+   rig.apply(j,hands);
+   assert.equal(poseFields(rig,c,j,true,hands).find(f=>f.name==='X').value,-27);
+   assert.equal(j.Curl_1_L[0],v);
+   assert.deepEqual(j.Head,start.Head);
+  }
+  equalRotation(c.bone.quaternion,original);
+  assert.deepEqual(resetJoint(rig,c,j,{rotate:true}),start);
+ }
+});
+
+test('Separate eyelid controls preserve the gaze and can mirror to the other eye',()=>{
+ const {rig}=setup();
+ for(const side of ['R','L']){
+  const id='Blink_'+side;
+  rig.controls.set(id,{id,side,group:'face',type:'blink',mate:side==='L'?'Blink_R':'Blink_L'});
+ }
+ const l=rig.controls.get('Blink_L'),j={Gaze_L:[.2,.15,0],Gaze_R:[-.2,.15,0],Blink_R:[25,0,0]};
+ const one=beginPoseEdit(rig,l,j,{}).swipe(21,40,new Quaternion());
+ assert.deepEqual(one,{...j,Blink_L:[60,0,0]});
+ assert.deepEqual(resetJoint(rig,l,one),j);
+ const both=beginPoseEdit(rig,l,j,{},{mirror:true}).field('blink',110);
+ assert.deepEqual(both,{...j,Blink_R:[100,0,0],Blink_L:[100,0,0]});
 });

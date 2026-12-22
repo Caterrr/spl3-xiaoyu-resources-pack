@@ -63,14 +63,21 @@ export function pickRing(rings,p,touch) {
     if(d<threshold){label=ring;threshold=d;}
   }
   if(label)return label;
-  let min=touch?11:6,hit=null;
-  for(const r of rings)for(let i=0;i<64;i++) {
+  let min=Infinity,second=Infinity,hit=null;
+  for(const r of rings){
+   let best=Infinity;
+   for(let i=0;i<64;i++) {
     const a=r.points[i],b=r.points[i+1],dx=b[0]-a[0],dy=b[1]-a[1];
     const t=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/(dx*dx+dy*dy)));
     const d=Math.hypot(p[0]-a[0]-dx*t,p[1]-a[1]-dy*t)+(i>=32?.65:0);
-    if(d<min){hit=r;min=d;}
+    best=Math.min(best,d);
+   }
+   if(best<min){second=min;min=best;hit=r;}
+   else second=Math.min(second,best);
   }
-  return hit;
+  // Ring crossings should never choose an axis by array order.
+  if(min>=(touch?11:6))return null;
+  return second-min<(touch?3:1.25)?undefined:hit;
 }
 
 // Freeze the drag frame on pointer-down. A nearly edge-on ellipse is better

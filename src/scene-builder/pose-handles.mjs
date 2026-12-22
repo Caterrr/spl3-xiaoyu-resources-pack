@@ -13,6 +13,7 @@ export function layoutHandles(candidates,w,h,coarse,obstacles=[]){
  if(!(w>0&&h>0))return [];
  const gap=coarse?44:26,margin=Math.min(gap/2,w/2,h/2),limit=coarse?16:9;
  const gap2=gap*gap;
+ const compact=coarse?clamp((268-h)/60,0,1):0;
  const used=new Set(),points=[],main=[],handles=[];
  const bounded=([x,y])=>[clamp(x,margin,w-margin),clamp(y,margin,h-margin)];
  function safe([x,y]){
@@ -25,9 +26,53 @@ export function layoutHandles(candidates,w,h,coarse,obstacles=[]){
   used.add(hit.id);
   const node={...hit,at:bounded(hit.pivot),priority:rank(hit.id),area:area(hit.id)};
   points.push(node);
-  if(!node.optional&&(!coarse||node.id!=='Spine_3'))main.push(node);
+  // On short touch screens the upper leg overlaps its knee. Share a
+  // picker only when they are close, keeping the other targets stable.
+  if(coarse&&h<270&&hit.id.startsWith('Leg_1_')){
+   const knee=candidates.find(c=>c?.id==='Leg_2_'+hit.side);
+   if(knee&&distance(knee.pivot,hit.pivot)<gap)node.knee=knee.id;
+  }
+  if(!node.optional&&!node.knee)main.push(node);
  }
- for(let pass=0;pass<20;pass++){
+ // Spread the two arms laterally on a phone before solving collisions.
+ // A shoulder should not jump above the head or swap with its elbow.
+ if(coarse){
+  const chest=main.find(p=>p.id==='Spine_3');
+  if(chest)for(const node of main){
+   if(!/^(?:Arm_[12]|Wrist)_/.test(node.id))continue;
+   const dx=node.at[0]-chest.at[0];
+   const side=Math.sign(dx)||(node.side==='R'?-1:1);
+   const room=node.id.startsWith('Wrist')?28:node.id.startsWith('Arm_2')?11:0;
+   node.at[0]+=side*clamp(gap+compact*room-Math.abs(dx),0,25+compact*room);
+  }
+ }
+ // In short landscapes seed the solver with two lanes on each side
+ // of the torso. Only nearby joints follow these slots: raised or crossed
+ // limbs keep their projected positions.
+ if(coarse&&h>=270&&h<334&&main.some(n=>n.id.startsWith('Leg_1_'))){
+  const hip=main.find(p=>p.id==='Skl_Root');
+  // Leave a clear lane for each thigh between its wrist and the waist.
+  const slots={Spine_3:[0,-45],Skl_Root:[0,0],Arm_1:[56,-52],Arm_2:[64,-8],Wrist:[81,34],Leg_1:[36,27],Leg_2:[30,71],Ankle:[30,116]};
+  if(hip)for(const {id,at,pivot} of main){
+   const slot=slots[id.replace(/_[LR]$/,'')];
+   if(!slot)continue;
+   const x=hip.pivot[0]+Math.sign(pivot[0]-hip.pivot[0])*slot[0],y=Math.min(h-139,hip.pivot[1])+slot[1];
+   if(distance([x,y],pivot)>56)continue;
+   at[0]=x;at[1]=y;
+  }
+ }
+ if(compact){
+  const center=main.find(p=>p.id==='Skl_Root');
+  const slots={Head:[0,24],Spine_3:[0,69],Skl_Root:[0,114],Arm_1:[46,60],Arm_2:[54,104],Wrist:[80,141],Leg_2:[35,146],Ankle:[32,192]};
+  if(center)for(const {id,at,pivot,side} of main){
+   const slot=slots[id.replace(/_[LR]$/,'')];
+   if(!slot)continue;
+   const x=center.pivot[0]+Math.sign(pivot[0]-center.pivot[0])*slot[0],y=slot[1]*h/214;
+   if(distance([x,y],pivot)>(side?61:33))continue;
+   at[0]+=(x-at[0])*compact;at[1]+=(y-at[1])*compact;
+  }
+ }
+ for(let pass=0;pass<36;pass++){
   let overlap=false;
   for(let i=0;i<main.length;i++){
    const a=main[i];
@@ -45,29 +90,30 @@ export function layoutHandles(candidates,w,h,coarse,obstacles=[]){
   if(!overlap)break;
   for(const node of main){
    const {id,at,pivot,side}=node;
-   const scale=Math.max(1,distance(at,pivot)/(id==='Head'?4:coarse&&side?33:id==='Skl_Root'?7:limit));
+   const scale=Math.max(1,distance(at,pivot)/(id==='Head'?6:coarse&&side?39+18*compact:id==='Skl_Root'?9+11*compact:coarse?19+10*compact:limit));
    node.at=bounded(at.map((x,k)=>pivot[k]+(x-pivot[k])/scale));
   }
  }
  const fits=at=>safe(at)&&handles.every(p=>(p.at[0]-at[0])**2+(p.at[1]-at[1])**2>=gap2);
  const pending=[];
- const spread=coarse?46:16;
+ const spread=coarse?46+compact*12:16;
  // On compact screens look in a small radius around the joint before
  // sharing a handle. Hands, feet and the center line get first choice.
  if(coarse)points.sort((a,b)=>a.priority-b.priority);
  const locate=node=>{
-  const {pivot:[x,y],priority}=node;
+  const {at:[x,y],priority}=node;
   const s=node.side==='R'?-1:1;
-  const max=priority===7?0:priority<=10?spread:node.optional?0:18;
+  const max=priority===7?16+compact*13:priority<=10?spread:node.optional?0:coarse?38+compact*13:18;
   for(let r=0;r<=max;r+=3){
    for(let i=0;i<(r?16:1);i++){
     const angle=(i%2?i+1:-i)*Math.PI/16;
     const at=bounded([x+s*r*Math.cos(angle),y+r*Math.sin(angle)]);
-    if(fits(at))return at;
+    if(distance(at,node.pivot)<=max+gap*.2&&fits(at))return at;
    }
   }
  };
  for(const node of points){
+  if(node.knee&&handles.some(k=>k.id===node.knee)){pending.push(node);continue;}
   if(!fits(node.at)){
    const free=locate(node);
    if(!free){pending.push(node);continue;}
@@ -84,6 +130,7 @@ export function layoutHandles(candidates,w,h,coarse,obstacles=[]){
   if(node===handles[0]?.members[0])continue;
   let nearest,best=Infinity;
   for(const h of handles){
+   if(h.id===node.knee){nearest=h;break;}
    const d=distance(node.pivot,h.pivot)+distance(node.pivot,h.at)*.22+
     (node.area!==h.area?27:0)+
     (node.side&&h.side!==node.side?10:0);
@@ -92,6 +139,17 @@ export function layoutHandles(candidates,w,h,coarse,obstacles=[]){
   nearest.members.push(node);
  }
  return handles;
+}
+
+// Measure a projected wire, including long straight edges between vertices.
+export function wireDistance(paths,x,y){
+ let best=Infinity;
+ for(const path of paths)for(let i=1;i<path.length;i++){
+  const [a,b]=path[i-1],dx=path[i][0]-a,dy=path[i][1]-b;
+  const t=clamp(((x-a)*dx+(y-b)*dy)/(dx*dx+dy*dy||1),0,1);
+  best=Math.min(best,(x-a-t*dx)**2+(y-b-t*dy)**2);
+ }
+ return Math.sqrt(best);
 }
 
 // A gap between hit regions keeps a touch between neighbors from choosing
@@ -105,5 +163,24 @@ export function pickHandle(hits,p,touch){
  }
  // Mixed mouse/touch devices can get a touch on the more compact layout.
  // Ignore ambiguous taps instead of letting list order pick the joint.
- if(best<(touch?21:12)&&second-best>=(touch?5:2))return hit;
+ const margin=touch?5:2;
+ const distinct=second-best>=margin;
+ // Small shapes have a generous centre. On the big Blender controls
+ // grabbing any visible edge works, even far from the pivot.
+ if(distinct&&best<(touch?6:4))return hit;
+ let edge,near=Infinity,other=Infinity;
+ for(const h of hits){
+  if(!h.contours)continue;
+  const m=wireDistance(h.contours,...p);
+  if(m<near){other=near;near=m;edge=h;}
+  else other=Math.min(other,m);
+ }
+ if(near<(touch?11:6)){
+  if(other-near<margin*.55)return;
+  // A fingertip between a small centre and another cage must not
+  // drag the other joint merely because its wire passes through here.
+  if(edge!==hit&&best<(touch?13:8)&&near>1.4)return;
+  return edge;
+ }
+ if(distinct&&best<(touch?21:12))return hit;
 }

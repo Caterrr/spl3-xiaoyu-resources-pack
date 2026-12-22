@@ -33,7 +33,29 @@ export function curlFingers(joints,side,index,value,count){
 }
 const curlAngles=(digit,s2)=>s2?(digit.index?[-63,-71]:[-34]):(digit.index?[60,72,47]:[26,38,24]);
 
-function hairBones(character){
+// Keep the complete bind hierarchy for existing projects and exports. Only
+// the primary pivots are interactive, one per finger or independent lock.
+const body=['Head','Spine_3','Skl_Root',...sides.flatMap(s=>
+ ['Arm_1','Arm_2','Wrist','Leg_1','Leg_2','Ankle'].map(k=>k+'_'+s))];
+const expression=/^(?:Gaze(?:_[LR])?|Blink_[LR]|Head_Eyeblow_[LR]|Mouth_Corner_[LR]|Mouth_Joe|eyebrow\d*|mouth00)$/;
+export function poseTargets(controls,rotate=false){
+ const zones={body:body.filter(k=>controls.has(k)&&(rotate||!k.startsWith('Leg_1_'))),face:[],hair:[],L:[],R:[]};
+ const hair=new Set();
+ for(const c of controls.values()){
+  if(c.group==='face'&&expression.test(c.id))zones.face.push(c.id);
+  if(c.digit?.segment===1)zones[c.digit.side].push(c.id);
+  if(c.group==='hair'&&!/^(?:Z_|Scaler|Ph[yi]sicsRoot|Nape_Root|Hair_All)/i.test(c.id))hair.add(c.bone);
+ }
+ for(const side of sides)if(controls.has('Grip_'+side))zones[side].push('Grip_'+side);
+ for(const {id,bone,group} of controls.values()){
+  if(group!=='hair'||!hair.has(bone))continue;
+  const parent=bone.parent;
+  if(!hair.has(parent)||/^(?:Head_Root|Hair)$/i.test(parent.name)||parent.children.filter(b=>hair.has(b)).length>1)zones.hair.push(id);
+ }
+ return zones;
+}
+
+function hairBones(character,meshes){
  const result=new Set(),used=new Set(),mounted=new Set();
  // The second game's meshes are reparented onto the player. In particular
  // Hair03_01's mesh is just called "base", but its bones still use this mount.
@@ -44,11 +66,13 @@ function hairBones(character){
   while(parent&&!/^(Har_|Hair_Mount$|Hair\d)/i.test(parent.name))parent=parent.parent;
   if(!mounted.size&&!parent)return;
   const {skinWeight,skinIndex}=o.geometry.attributes;
+  let mountedHair=false;
   for(let i=0;i<skinIndex.count;i++)for(let j=0;j<4;j++){
    if(skinWeight.getComponent(i,j)<=1e-5)continue;
    const b=o.skeleton.bones[skinIndex.getComponent(i,j)];
-   if(!mounted.size||mounted.has(b))used.add(b);
+   if(!mounted.size||mounted.has(b)){used.add(b);mountedHair=true;}
   }
+  if(mountedHair)meshes.add(o);
  });
  for(const bone of used){
   for(let b=bone;b?.isBone;b=b.parent){
@@ -63,7 +87,7 @@ function hairBones(character){
 // Hair and eyebrows sometimes each own a bone called Head_Root.
 export function createPoseRig(made,setPreset){
  const {character,game}=made,s2=game==='spl2';
- const records=new Map(),all=new Map(),controls=new Map(),hair=hairBones(character);
+ const records=new Map(),all=new Map(),controls=new Map(),hairMeshes=new Set(),hair=hairBones(character,hairMeshes);
  character.updateMatrixWorld(true);
  character.traverse(bone=>{
   if(!bone.isBone)return;
@@ -81,7 +105,7 @@ export function createPoseRig(made,setPreset){
  const get=id=>records.get(id)?.bone;
  function add(group,id,type='rotate',props={}){
   const r=records.get(id);
-  if(!r&&type!=='gaze')return;
+  if(!r&&type!=='gaze'&&type!=='blink')return;
   const side=sideOf(id),mate=side&&sibling(id,side);
   controls.set(id,{...r,id,group,type,side,mate:mate&&records.has(mate)?mate:null,...props});
  }
@@ -97,6 +121,7 @@ export function createPoseRig(made,setPreset){
  if(gaze){
   add('face','Gaze','gaze');
   for(const c of gaze.controls)add('face',c.name,'gaze',{mate:'Gaze_'+other(sideOf(c.name))});
+  if(gaze.blink)for(const s of sides)add('face','Blink_'+s,'blink',{mate:'Blink_'+other(s)});
  }
  if(s2){
   for(const id of records.keys())if(/^eyebrow\d*$/i.test(id)||id==='mouth00')add('face',id,'face');
@@ -140,6 +165,28 @@ export function createPoseRig(made,setPreset){
   const handPose=ranks[hands?.[hand(side)]];
   return Array.from({length:s2?3:5},(_,i)=>joints[curlKey(side,i)]?.[0]??(handPose&&handPose[i]*100));
  };
+ function rotationBase(c,hands,joints){
+  if(!c.digit)return c.base;
+  const {index,side,segment}=c.digit;
+  const curl=gripTargets(hands,joints,side)[index];
+  if(curl==null)return c.base;
+  const angle=rad(curlAngles(c.digit,s2)[segment-1]*clamp(curl,0,100)/100);
+  return c.bind.clone().multiply(new Quaternion().setFromAxisAngle(new Vector3(0,0,1),angle));
+ }
+ // Reapply manual finger rotations relative to the new bend. Each sample
+ // uses the stored pose, so moving the slider back never compounds a twist.
+ function bendFingers(joints,hands,side,index,value){
+  const next=curlFingers(joints,side,index,value,s2?3:5);
+  for(const [id,angles] of Object.entries(joints)){
+   const c=controls.get(id);
+   if(c?.digit?.side!==side||index!=null&&c.digit.index!==index)continue;
+   const old=new Quaternion().setFromEuler(new Euler(...angles.map(rad)));
+   const delta=rotationBase(c,hands,joints).clone().invert().multiply(old);
+   const e=new Euler().setFromQuaternion(rotationBase(c,hands,next).clone().multiply(delta));
+   next[id]=xyz.map(k=>deg(e[k]));
+  }
+  return next;
+ }
  // Estimate the starting curl from the posed knuckles, including library
  // poses. Reading an estimate must never overwrite the artist's rotations.
  function curlLevels(hands,joints,side){
@@ -149,7 +196,7 @@ export function createPoseRig(made,setPreset){
    const q=bind.clone().invert().multiply(bone.quaternion);
    const z=wrap(deg(2*Math.atan2(q.z,q.w)));
    angles[digit.index].push(clamp(z/curlAngles(digit,s2)[digit.segment-1],0,1)*100);
-   if(joints[id])values[digit.index]=null;
+   if(joints[id]&&!joints[curlKey(side,digit.index)])values[digit.index]=null;
   }
   return values.map((v,i)=>v??(angles[i].length?average(angles[i]):0));
  }
@@ -240,7 +287,7 @@ export function createPoseRig(made,setPreset){
   character.updateMatrixWorld(true);
   character.traverse(o=>{if(o.isSkinnedMesh){o.computeBoundingBox();o.computeBoundingSphere();}});
  }
- return {controls,visibility,gaze,fingerCount:s2?3:5,resolveLook,setLook,faceCamera,headOrientation:()=>angle(character).multiply(faceFrame()),apply,tracksFor,refreshBounds,curlLevels,get,character,s2};
+ return {controls,visibility,gaze,hairMeshes,rotationBase,bendFingers,fingerCount:s2?3:5,resolveLook,setLook,faceCamera,headOrientation:()=>angle(character).multiply(faceFrame()),apply,tracksFor,refreshBounds,curlLevels,get,character,s2};
 }
 
 function moveRange(c){
@@ -282,12 +329,16 @@ function footRoll(rig,c,frame,from,to){
  const target=flat.multiply(new Quaternion().setFromAxisAngle(x,rad(to))).multiply(rest);
  b.quaternion.copy(angle(b.parent).invert().multiply(target));
 }
-export function isRotatable(c){return c&&!['face','gaze','grip'].includes(c.type);}
+export function isRotatable(c){return c&&!['face','gaze','blink','grip'].includes(c.type);}
 export function poseFields(rig,c,joints,rotate,hands){
  const fields=[];
  const field=(name,value,min,max,unit='°',step=1)=>fields.push({name,value:Math.round(value/step)*step,min,max,unit,step});
- if(c.type==='grip'){
+ if(c.digit&&!rotate){
+  field('bend',rig.curlLevels(hands,joints,c.side)[c.digit.index],0,100,'%');
+ }else if(c.type==='grip'){
   field('grip',average(rig.curlLevels(hands,joints,c.side)),0,100,'%');
+ }else if(c.type==='blink'){
+  field('blink',joints[c.id]?.[0]||0,0,100,'%');
  }else if(c.type==='gaze'){
   const values=eyes(rig.resolveLook(joints),c.id);
   field('horizontal',100*average(values.map(p=>p[0])),-100,100,'%');
@@ -296,8 +347,8 @@ export function poseFields(rig,c,joints,rotate,hands){
  }else if(rotate||c.type==='rotate'){
   // Simple controls use character axes, rings and exact angles use local bone axes.
   const q=c.parentBind.clone().multiply(c.bone.quaternion).multiply(c.base.clone().invert()).multiply(c.parentBind.clone().invert());
-  const simple=!rotate&&!c.side&&c.group==='body';
-  const local=c.base.clone().invert().multiply(c.bone.quaternion);
+  const simple=!rotate&&c.group==='body';
+  const local=rig.rotationBase(c,hands,joints).clone().invert().multiply(c.bone.quaternion);
   const values=simple?new Euler().setFromQuaternion(q,'YXZ').toArray():new Euler().setFromQuaternion(local).toArray();
   const names=simple?['nod','turn','tilt']:['X','Y','Z'];
   names.forEach((k,i)=>field(k,deg(values[i]),simple&&i===0?-90:-180,simple&&i===0?90:180));
@@ -338,6 +389,7 @@ export function resetJoint(rig,c,joints,{mirror=false,rotate=false}={}){
   const item=rig.controls.get(id);
   if(!item)continue;
   if(item.type==='grip')next=clearFingers(next,item.side);
+  if(item.digit&&!rotate)next=clearFingers(next,item.side,item.digit.index);
   if(item.type==='gaze'){
    for(const s of pair(id)){
     delete next['Gaze_'+s];delete next[blinkKey(s)];delete next['Look_'+s];
@@ -352,7 +404,8 @@ export function resetJoint(rig,c,joints,{mirror=false,rotate=false}={}){
    if(item.family==='leg')delete next['Roll_'+item.side];
   }
   if(rotate&&item.type==='reach'&&item.family==='leg')delete next['Roll_'+item.side];
-  delete next[positionKey(id)];delete next[id];
+  if(!rotate)delete next[positionKey(id)];
+  delete next[id];
  }
  return next;
 }
@@ -436,13 +489,14 @@ export function beginPoseEdit(rig,c,joints,hands,{mirror=false,pin=false,rotate=
   return finish({...joints},c.chain);
  }
  function field(key,value){
-  if(type==='grip'){
-   let next=curlFingers(joints,c.side,null,value,rig.fingerCount);
-   if(partner)next=curlFingers(next,partner.side,null,value,rig.fingerCount);
+  if(type==='grip'||c.digit&&key==='bend'){
+   const digit=c.digit?.index;
+   let next=rig.bendFingers(joints,hands,c.side,digit,value);
+   if(partner)next=rig.bendFingers(next,hands,partner.side,digit,value);
    return finish(next,[]);
   }
   const coord=['horizontal','vertical','depth'].indexOf(key);
-  if(type==='gaze'){
+  if(type==='gaze'||type==='blink'){
    if(key==='blink')return look(null,value);
    return look(baseEyes.map(p=>p.with(coord,(coord?-1:1)*value/100)));
   }
@@ -471,8 +525,9 @@ export function beginPoseEdit(rig,c,joints,hands,{mirror=false,pin=false,rotate=
    const e=new Euler().setFromQuaternion(q,'YXZ');e[xyz[i]]=rad(value);
    return rotation(c.parentBind.clone().invert().multiply(new Quaternion().setFromEuler(e)).multiply(c.parentBind).multiply(c.base));
   }
-  const e=new Euler().setFromQuaternion(c.base.clone().invert().multiply(bases.q));e[key.toLowerCase()]=rad(value);
-  return rotation(c.base.clone().multiply(new Quaternion().setFromEuler(e)));
+  const base=rig.rotationBase(c,hands,joints);
+  const e=new Euler().setFromQuaternion(base.clone().invert().multiply(bases.q));e[key.toLowerCase()]=rad(value);
+  return rotation(base.clone().multiply(new Quaternion().setFromEuler(e)));
  }
  function drag(delta){
   if(type==='reach'&&frame)return solve(frame.end.clone().add(delta));
@@ -480,7 +535,9 @@ export function beginPoseEdit(rig,c,joints,hands,{mirror=false,pin=false,rotate=
   return move(local.multiplyScalar(100*c.units/worldScale(bone.parent)).add(vector().fromArray(offset)).toArray());
  }
  function swipe(x,y,camera){
+  if(c.digit&&!rotate)return field('bend',initial('bend')+y);
   if(type==='grip')return field('grip',initial('grip')+y);
+  if(type==='blink')return field('blink',initial('blink')+y*1.5);
   if(type==='bend'&&!rotate&&frame){
    const projected=vector().crossVectors(frame.axis,frame.pole).applyQuaternion(camera.clone().invert());
    const sign=projected.x<0?-1:1;
