@@ -75,3 +75,28 @@ test('worker failure falls back with integrity checks and permits a fresh worker
   workers[1].emit(workers[1].tasks[0].id,'ready',{blob:new Blob([bytes])});
   assert.equal((await other).size,bytes.length);
 });
+
+test('consecutive downloads release their own URLs soon after dispatch and leave shared URLs alone',async t=>{
+  await harness(t);
+  const {saveModelFile}=await import('../src/model-files.js?test='+serial);
+  const live=new Set(),calls=[],pending=[];
+  let count=0;
+  t.mock.method(URL,'createObjectURL',()=>{const url='blob:save'+ ++count;live.add(url);return url;});
+  t.mock.method(URL,'revokeObjectURL',url=>{assert.ok(live.delete(url));});
+  document.body={append(){}};
+  document.createElement=()=>({
+    click(){assert.ok(live.has(this.href)||this.href==='blob:external');calls.push(this.download);},
+    remove(){this.removed=true;}
+  });
+  t.mock.method(globalThis,'setTimeout',(release,delay)=>{
+    assert.ok(delay>0&&delay<=5000);
+    pending.push(release);
+  });
+  for(const name of ['map.glb','map.blend'])saveModelFile(new Blob([bytes]),name);
+  saveModelFile(new Blob([bytes]),'saved.glb',{url:'blob:external'});
+  assert.deepEqual(calls,['map.glb','map.blend','saved.glb']);
+  assert.equal(live.size,2);
+  assert.equal(pending.length,2);
+  pending.forEach(release=>release());
+  assert.equal(live.size,0);
+});

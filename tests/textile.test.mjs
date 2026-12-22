@@ -245,3 +245,50 @@ test('paintable bristles keep the live ink map separate from transmitted light',
   assert.equal(released.length, 1);
 });
 
+
+test('map instances share only matching samplers and retain them until the final owner closes',async t=>{
+  const loaded=[],disposed=[];
+  t.mock.method(TextureLoader.prototype,'loadAsync',async()=>{
+    const tex=new Texture();
+    tex.addEventListener('dispose',()=>disposed.push(tex));
+    loaded.push(tex);
+    return tex;
+  });
+  const ctrl=new AbortController();
+  const materials=[0,1].map(()=>{
+    const m=new MeshPhysicalMaterial();
+    m.userData.spl3Surface={
+      kind:'jelly',views:{base:0,coat:0,thickness:0},tint:[1,1,1],
+      samplers:{base:[10497,10497,9987],coat:[33071,10497,9985],thickness:[10497,10497,9987]},
+      power:.5,strength:.64,opacity:1,transmission:{tint:[1,1,1],rate:.6,scatter:.85,edge:.1}
+    };
+    return m;
+  });
+  const blob=new Blob([data]);
+  t.mock.method(blob,'arrayBuffer',()=>assert.fail('read the entire download'));
+  await applyShowcase(new Mesh(undefined,materials),blob,ctrl.signal);
+  assert.equal(loaded.length,3);
+  assert.equal(loaded[1].wrapS,ClampToEdgeWrapping);
+  assert.notEqual(loaded[0].colorSpace,loaded[2].colorSpace);
+  const {fragmentShader,vertexShader}=ShaderLib.physical;
+  for(const material of materials){
+    const shader={fragmentShader,vertexShader,uniforms:{}};
+    material.onBeforeCompile(shader);
+    assert.match(shader.fragmentShader,/texture2D\(jellyThickness, jellyUV\)/);
+    assert.equal(shader.uniforms.jellyThickness.value,loaded[2]);
+    assert.match(material.customProgramCacheKey(),/backlight-thickness/);
+  }
+  materials[0].dispose();
+  assert.equal(disposed.length,0);
+  ctrl.abort();
+  materials[1].dispose();
+  assert.deepEqual(disposed,loaded);
+});
+
+test('closing a projected preview during texture loading releases late results exactly once',async t=>{
+  const ctrl=new AbortController();
+  const {scene,released}=gear(t,{},()=>ctrl.abort());
+  await applyShowcase(scene,new Blob([data]),ctrl.signal);
+  scene.material.dispose();
+  assert.equal(released.length,1);
+});

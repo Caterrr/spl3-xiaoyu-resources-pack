@@ -5,6 +5,7 @@ import {createGearBrandFilter} from './gear-brand-filter.js';
 import {compatibleWeapon, createWeaponMount, setupWeaponPicker} from './pose-weapons.js';
 import {selection} from './weapon-forms.js';
 import {loadingFailure} from './loading-failure.js';
+import {saveModelFile} from './model-files.js';
 import {capturePng, setupExportDialog} from './customizer-png.js';
 import * as THREE from './vendor/three/build/three.module.min.js';
 import {OrbitControls} from './vendor/three/examples/jsm/controls/OrbitControls.js';
@@ -473,8 +474,7 @@ export function mountCharacterEditor({gameKey,readStart,saveView,openScene,studi
             blob=format==='blend' ? await (await import('./customizer-blend.js')).blenderCharacter(bytes)
               : new Blob([bytes],{type:'model/gltf-binary'});
           }
-          const url=URL.createObjectURL(blob),a=document.createElement('a');
-          a.href=url;a.download=`${title}${transparent?"-transparent":""}.${format}`;a.style.display='none';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+          saveModelFile(blob,`${title}${transparent?"-transparent":""}.${format}`);
           downloadStatus.textContent=format==='blend'?'在 Blender 中打开文件，点击 ▶ 或按 Alt + P 载入搭配，然后保存。':`已生成 ${format.toUpperCase()} · ${(blob.size/1024/1024).toFixed(1)} MB`;
         }catch(e){downloadStatus.textContent='下载未完成，请重新点击下载。';console.error(e);}
         finally{exporting=false;updateDownload();}

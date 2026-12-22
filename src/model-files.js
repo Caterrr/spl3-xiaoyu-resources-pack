@@ -75,6 +75,11 @@ export function loadModelFile(item,format,{signal,onProgress=()=>{}}={}){
 
 export function saveModelFile(blob,filename,{url:existingUrl}={}){
  const url=existingUrl||URL.createObjectURL(blob),link=document.createElement('a');
- link.href=url;link.download=filename;document.body.append(link);link.click();link.remove();
- if(!existingUrl)setTimeout(()=>URL.revokeObjectURL(url),60000);
+ try{
+  link.href=url;link.download=filename;document.body.append(link);link.click();
+ }finally{
+  link.remove();
+  // Allow the browser to start saving without pinning a minute of large maps.
+  if(!existingUrl)setTimeout(()=>URL.revokeObjectURL(url),5000);
+ }
 }

@@ -1,7 +1,8 @@
-// Custom shaders may need the original buffer view indices. Leave them,
-// user imports and weapons with form/ink controls on their own paths.
+// Map surfaces can read their authored views separately from the original Blob.
+// Other custom readers, user imports and weapon controls keep the full GLB.
 export function useSlices(item,section) {
-  return item?.glbBytes>=16*1024*1024 && !item.eyeProfile && !item.surfaceProfile &&
+  const projected=item?.surfaceProfile==='spl3-showcase' && (section==='maps'||section==='scenes');
+  return item?.glbBytes>=16*1024*1024 && !item.eyeProfile && (!item.surfaceProfile||projected) &&
     !item.nativeBombMotions && ['maps','scenes','props','characters','enemies','decor'].includes(section);
 }
 
@@ -23,9 +24,18 @@ export async function slicedPreview(source,signal,activeMaps) {
   if(bin.getUint32(4,true)!==0x004e4942||bin.getUint32(0,true)+start!==source.size||
       buffers?.length!==1||buffers[0].uri||buffers[0].byteLength>source.size-start||
       !images?.length||!bufferViews?.length||!accessors?.length||
-      json.extensionsUsed?.some(k=>!['KHR_materials_emissive_strength','KHR_texture_transform','KHR_materials_specular'].includes(k))) return source;
+      json.extensionsUsed?.some(k=>!['KHR_materials_emissive_strength','KHR_texture_transform','KHR_materials_specular','KHR_materials_diffuse_transmission'].includes(k))) return source;
 
   const textures=new Set(images.map(i=>i.bufferView));
+  // Keep the fixed-view atlas in the download. The map shader projects the
+  // original colors, so decoding a second copy of the scene lighting is wasteful.
+  for(const m of json.materials||[]){
+    const surface=m.extras?.spl3Surface;
+    if(surface?.kind!=='jelly'||!surface.samplers||!surface.transmission)continue;
+    for(const index of Object.values(surface.views))textures.add(index);
+    delete m.pbrMetallicRoughness.baseColorTexture;
+    delete m.extensions?.KHR_materials_diffuse_transmission;
+  }
   if(images.some(i=>i.uri||!bufferViews[i.bufferView]||!['image/png','image/jpeg'].includes(i.mimeType))||
       accessors.some(a=>a.sparse||!bufferViews[a.bufferView]||textures.has(a.bufferView))) return source;
   const chunks=[],views=[],indices=[];
@@ -94,8 +104,26 @@ export async function parsePreview(loader,source,item,section,signal) {
       });
     }
     const asset=await loader.parseAsync(data,'');
-    return {asset,data};
+    return {asset,data:preview!==source&&item.surfaceProfile?source:data};
   }finally{
     slices?.abort();
   }
+}
+
+// Distant scenery makes the default near plane cut through nearby objects.
+// Keep the original depth range in the overview and tighten it when zooming in.
+export function mapDepth(viewer,signal) {
+  const scene=Object.getOwnPropertySymbols(viewer).find(key=>key.description==='scene');
+  const camera=viewer[scene]?.camera;
+  if(!camera||signal.aborted)return;
+  const adjust=()=>{
+    const radius=viewer.getCameraOrbit().radius;
+    const near=Math.min(camera.far/1000,Math.max(.02,radius*.06));
+    if(near>0&&near!==camera.near){
+      camera.near=near;
+      camera.updateProjectionMatrix();
+    }
+  };
+  adjust();
+  viewer.addEventListener('camera-change',adjust,{signal});
 }

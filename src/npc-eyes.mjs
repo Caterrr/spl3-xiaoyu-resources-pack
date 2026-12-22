@@ -21,11 +21,13 @@ export async function readEmbeddedTexture(data, binaryStart, views, index, color
   const view = views[index];
   const offset = view?.byteOffset ?? 0;
   if (!view || view.buffer !== 0 || !Number.isSafeInteger(offset) || offset < 0 ||
-      !Number.isSafeInteger(view.byteLength) || view.byteLength <= 0 || binaryStart + offset + view.byteLength > data.byteLength) {
+      !Number.isSafeInteger(view.byteLength) || view.byteLength <= 0 || binaryStart + offset + view.byteLength > (data instanceof Blob ? data.size : data.byteLength)) {
     throw new Error('Invalid embedded texture');
   }
-  const bytes = new Uint8Array(data, binaryStart + offset, view.byteLength);
-  const url = URL.createObjectURL(new Blob([bytes], { type: 'image/png' }));
+  const start = binaryStart + offset;
+  const image = data instanceof Blob ? data.slice(start, start + view.byteLength, 'image/png') :
+    new Blob([new Uint8Array(data, start, view.byteLength)], {type: 'image/png'});
+  const url = URL.createObjectURL(image);
   try {
     const texture = await new TextureLoader().loadAsync(url);
     texture.flipY = false;

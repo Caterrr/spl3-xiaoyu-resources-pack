@@ -273,6 +273,7 @@ function project(shader, surface, textures, mask) {
       return;
     }
     uniforms.jellyBase = {value: textures.base};
+    if (textures.thickness) uniforms.jellyThickness = {value: textures.thickness};
     uniforms.jellyTint = {value: new Vector3(...surface.tint)};
     uniforms.jellySurface = {value: new Vector3(surface.power, surface.strength, surface.opacity)};
     if (surface.transmission) {
@@ -293,6 +294,7 @@ function project(shader, surface, textures, mask) {
     // filter with its luminance so a transparent canvas still composites.
     shader.fragmentShader = varying +
       'uniform sampler2D jellyBase, jellyCoat; uniform vec3 jellyTint, jellySurface;\n' +
+      (textures.thickness ? 'uniform sampler2D jellyThickness;\n' : '') +
       (textures.glow ? 'uniform sampler2D jellyGlow; uniform vec3 jellyEmission;\n' : '') +
       shader.fragmentShader.replace('#include <emissivemap_fragment>', [
         'vec4 jellyTexel = texture2D(jellyBase, jellyUV);',
@@ -300,7 +302,8 @@ function project(shader, surface, textures, mask) {
         'vec3 jellyLayer = texture2D(jellyCoat, jellyProjection).rgb;',
         'float facing = clamp(dot(normalize(normal), normalize(vViewPosition)), 0.001, 1.0);',
         'float film = clamp(pow(facing, jellySurface.x) * jellySurface.y, 0.0, 1.0);',
-        surface.transmission ? 'film *= jellyTexel.a;' : '',
+        textures.thickness ? 'film *= 1.0 - texture2D(jellyThickness, jellyUV).r;' :
+          surface.transmission ? 'film *= jellyTexel.a;' : '',
         'float filterLight = dot(sqrt(jellyColor), vec3(0.298912, 0.586611, 0.114477));',
         'diffuseColor.a = 1.0 - (1.0 - jellySurface.z) * filterLight;',
         'diffuseColor.rgb = mix(jellyColor, jellyLayer * jellyTint, film) * jellySurface.z / max(1e-5, diffuseColor.a);',
@@ -358,14 +361,21 @@ export async function applyShowcase(target, data, signal) {
   // bounding sphere centers switch order as the camera orbits the case.
   const scene = target.isObject3D ? target :
     target[Object.getOwnPropertySymbols(target).find(key => key.description === 'scene')];
-  const size = new DataView(data).getUint32(12, true);
-  const {bufferViews} = JSON.parse(new TextDecoder().decode(new Uint8Array(data, 20, size)));
+  if (signal?.aborted) return clothMaps;
+  // The preview may have remapped the geometry. Surface views refer to the
+  // verified GLB. Only read its header, JSON and the requested texture slices.
+  const blob = data instanceof Blob;
+  const size = new DataView(blob ? await data.slice(0, 20).arrayBuffer() : data).getUint32(12, true);
+  if (size > (blob ? data.size : data.byteLength) - 28) throw Error('Invalid surface header');
+  const {bufferViews} = JSON.parse(blob ? await data.slice(20, 20 + size).text() :
+    new TextDecoder().decode(new Uint8Array(data, 20, size)));
+  const shared = new Map();
   for (const material of materials) {
     if (signal?.aborted) break;
     if (material.userData?.spl2SourceRaster) applyLayoutBlend(material);
     const surface = material.userData?.spl3Surface;
     if (!surface) continue;
-    const textures = {};
+    const textures = {}, handles = [];
     const original = material.onBeforeCompile;
     const depthWrite = material.depthWrite;
     const pane = surface.kind === 'glass' && material.isMeshPhysicalMaterial;
@@ -382,7 +392,12 @@ export async function applyShowcase(target, data, signal) {
     const release = () => {
       if (released) return;
       released = true;
-      for (const texture of Object.values(textures)) texture.dispose();
+      for (const handle of handles) {
+        if (--handle.users) continue;
+        if (handle.key) shared.delete(handle.key);
+        handle.texture.dispose();
+      }
+      handles.length = 0;
       material.removeEventListener('dispose', release);
       signal?.removeEventListener('abort', release);
       material.onBeforeCompile = original;
@@ -401,14 +416,28 @@ export async function applyShowcase(target, data, signal) {
     try {
       for (const [name, index] of Object.entries(surface.views || {})) {
         const jelly = surface.kind === 'jelly' || surface.kind === 'jelly-light';
-        const color = (gear && name !== 'direct' && name !== 'rampMask') || name === 'crystal' || (jelly ? name !== 'dots' : name === 'print');
-        const texture = await readEmbeddedTexture(data, 28 + size, bufferViews, index, color ? SRGBColorSpace : NoColorSpace);
-        if (released) { texture.dispose(); return; }
-        textures[name] = texture;
-        if (name === 'viewRamp' || (name === 'light' && surface.clampLight) || (!surface.wrap && (jelly || !color)) || (name === 'original' && surface.film?.multiply)) {
-          texture.wrapS = texture.wrapT = ClampToEdgeWrapping;
+        const color = (gear && name !== 'direct' && name !== 'rampMask') || name === 'crystal' ||
+          (jelly ? name !== 'dots' && name !== 'thickness' : name === 'print');
+        const sampler = jelly && surface.samplers?.[name];
+        // Instances may share pixels but have different wrap or mip settings.
+        const key = sampler && [index, color, ...sampler].join('/');
+        let handle = shared.get(key);
+        if (!handle) {
+          const texture = await readEmbeddedTexture(data, 28 + size, bufferViews, index, color ? SRGBColorSpace : NoColorSpace);
+          if (released) { texture.dispose(); return; }
+          if (sampler) {
+            if (sampler[0] === 33071) texture.wrapS = ClampToEdgeWrapping;
+            if (sampler[1] === 33071) texture.wrapT = ClampToEdgeWrapping;
+          } else if (name === 'viewRamp' || (name === 'light' && surface.clampLight) || (!surface.wrap && (jelly || !color)) || (name === 'original' && surface.film?.multiply)) {
+            texture.wrapS = texture.wrapT = ClampToEdgeWrapping;
+          }
+          if (sampler?.[2] !== 9987) texture.minFilter = LinearMipmapNearestFilter;
+          handle = {texture, key, users: 0};
+          if (key) shared.set(key, handle);
         }
-        texture.minFilter = LinearMipmapNearestFilter;
+        handle.users++;
+        handles.push(handle);
+        textures[name] = handle.texture;
       }
       if (pane) {
         material.transparent = false;
@@ -428,7 +457,7 @@ export async function applyShowcase(target, data, signal) {
       const variant = gear ? ['transmission', 'edge', 'film', 'fabric'].filter(k => surface[k]).join('-') :
         surface.transmission ? 'backlight' : textures.glow ? 'glow' : mask ? 'mask' : '';
       const key = cacheKey.call(material) + '|showcase-' + surface.kind + (variant ? '-' + variant : '') +
-        (textures.direct ? '-direct' : '') + (surface.film?.diffuse ? '-gel' : surface.film?.paintable ? '-brush' : surface.film?.multiply ? '-multiply' : '') + (textures.back ? '-back' : '') +
+        (textures.thickness ? '-thickness' : '') + (textures.direct ? '-direct' : '') + (surface.film?.diffuse ? '-gel' : surface.film?.paintable ? '-brush' : surface.film?.multiply ? '-multiply' : '') + (textures.back ? '-back' : '') +
         (surface.reflector ? '-reflector' : '') + (surface.textured ? '-textured' : '') +
         (textures.viewRamp ? '-ramp' : '') + (textures.rampMask ? '-masked' : '') + (surface.edge?.backTint ? '-tinted' : '');
       material.onBeforeCompile = function(shader, renderer) {

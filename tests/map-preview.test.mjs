@@ -51,16 +51,16 @@ test('checks map download integrity and preserves original bytes',async () => {
 });
 
 import {resolveObjectURL} from 'node:buffer';
-import {useSlices,slicedPreview,parsePreview} from '../src/model-preview.mjs';
+import {useSlices,slicedPreview,parsePreview,mapDepth} from '../src/model-preview.mjs';
 
-function fixture(extension='KHR_materials_specular'){
+function fixture(extension='KHR_materials_specular',extra={}){
   // Mesh data spans both sides of an image. Preserve accessor order and alignment.
   const data=Buffer.from([1,2,0,0,3,4,5,6,7,8,9,10]);
   const body=JSON.stringify({
     asset:{version:'2.0'},extensionsUsed:[extension],buffers:[{byteLength:data.length}],
     bufferViews:[{buffer:0,byteLength:2},{buffer:0,byteOffset:4,byteLength:4},{buffer:0,byteOffset:8,byteLength:4}],
     accessors:[{bufferView:2},{bufferView:0}],images:[{bufferView:1,mimeType:'image/png'}],
-    meshes:[{primitives:[{attributes:{POSITION:0},indices:1}]}]
+    meshes:[{primitives:[{attributes:{POSITION:0},indices:1}]}],...extra
   });
   const json=body.padEnd(Math.ceil(body.length/4)*4);
   const words=(...v)=>new Uint32Array(v);
@@ -110,4 +110,52 @@ test('a failed editor parse cleans up slices and skips queued decodes after canc
   await assert.rejects(parsePreview(loader,fixture(),{glbBytes:20*1024*1024},'maps',controller.signal),/stopped/);
   assert.equal(calls,1);
   for(const url of [geometry,image])assert.equal(resolveObjectURL(url),undefined);
+});
+
+test('projected maps keep the embedded shader views and fallback atlas out of the geometry buffer',async()=>{
+  const item={surfaceProfile:'spl3-showcase',glbBytes:60*1024*1024};
+  assert(useSlices(item,'maps')&&useSlices(item,'scenes'));
+  assert(!useSlices({...item,eyeProfile:'special'},'maps'));
+  const ext='KHR_materials_diffuse_transmission';
+  const surface={kind:'jelly',views:{base:1,coat:3},samplers:{},transmission:{rate:.6}};
+  const file=fixture(ext,{
+    bufferViews:[{buffer:0,byteLength:2},{buffer:0,byteOffset:4,byteLength:4},{buffer:0,byteOffset:8,byteLength:4},{buffer:0,byteOffset:2,byteLength:2}],
+    materials:[{extras:{spl3Surface:surface},pbrMetallicRoughness:{baseColorTexture:{index:0}},extensions:{[ext]:{}}}]
+  });
+  const original=await file.arrayBuffer(),urls=[];
+  const loader={register(){},async parseAsync(bytes){
+    const json=JSON.parse(new TextDecoder().decode(bytes));
+    const m=json.materials[0];
+    assert.equal(json.bufferViews.length,2);
+    assert.equal(json.buffers[0].byteLength,8);
+    assert.deepEqual(m.extras.spl3Surface.views,surface.views);
+    assert.equal(m.pbrMetallicRoughness.baseColorTexture,undefined);
+    assert.equal(m.extensions[ext],undefined);
+    urls.push(json.images[0].uri,json.buffers[0].uri);
+    return {scene:{}};
+  }};
+  const {data}=await parsePreview(loader,file,item,'maps',new AbortController().signal);
+  assert.equal(data,file);
+  assert.deepEqual(await data.arrayBuffer(),original);
+  assert.equal(urls.length,2);
+  for(const url of urls)assert.equal(resolveObjectURL(url),undefined);
+});
+
+test('a far horizon does not clip nearby map details and closing the viewer stops updates',()=>{
+  const viewer=new EventTarget(),ctrl=new AbortController();
+  let radius=300,count=0;
+  const camera={near:7.2,far:7200,updateProjectionMatrix(){count++}};
+  viewer[Symbol('scene')]={camera};
+  viewer.getCameraOrbit=()=>({radius});
+  const move=r=>{radius=r;viewer.dispatchEvent(new Event('camera-change'));};
+  mapDepth(viewer,ctrl.signal);
+  move(3);
+  assert(camera.near>0&&camera.near<.3);
+  move(3);
+  move(300);
+  assert.equal(camera.near,7.2);
+  assert.equal(camera.far,7200);
+  ctrl.abort();
+  move(1);
+  assert.equal(count,2);
 });

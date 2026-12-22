@@ -1,4 +1,4 @@
-import {slicedPreview,useSlices} from './model-preview.mjs';
+import {slicedPreview,useSlices,mapDepth} from './model-preview.mjs';
 import {formOptions,formAsset,shapeWeapon,weaponLabel} from './weapon-forms.js';
 import weaponDisplayNames from './weapon-display-names.js';
 import {makeCatalogSearch,catalogResult} from './catalog-search.js';
@@ -270,7 +270,10 @@ async function loadModel(item){
    if(item.nativeBombMotions)import('./bomb-motion.mjs').then(m=>m.mountMotion(viewer,signal,item.nativeBombMotions));
    if(effects){
     try{
-     if(showcase)await effects.applyShowcase(viewer,await blob.arrayBuffer(),signal);
+     if(showcase){
+      if(section==='maps'||section==='scenes')mapDepth(viewer,signal);
+      await effects.applyShowcase(viewer,blob,signal);
+     }
      else if(eyes)await effects.applyNpcEyes(effects.viewerEyeMaterials(viewer),await blob.arrayBuffer(),signal);
      else effects.applyViewerLayoutBlend(viewer);
      if(signal.aborted||version!==modelVersion||!modelDialog.open)return;
