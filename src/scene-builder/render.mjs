@@ -1,3 +1,5 @@
+import {propPool} from './prop-pool.mjs';
+import {clone as cloneProp} from '../vendor/three/examples/jsm/utils/SkeletonUtils.js';
 import {parsePreview} from '../model-preview.mjs';
 import {frameDistance} from './framing.mjs';
 import {disposeModel as dispose} from '../model-disposal.mjs';
@@ -40,6 +42,7 @@ export function makeStage(surface,onCamera,onSelect,onTransform,onJoint,onSample
  const renderer=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});
  renderer.setClearColor(0,0);renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;
  const canvas=renderer.domElement;canvas.setAttribute('aria-label','三维场景，可用视图工具旋转或移动物件');canvas.tabIndex=0;surface.append(canvas);
+ const borrowProp=propPool(cloneProp,dispose);
  const scene=new T.Scene(),root=new T.Group(),current=new Map();scene.add(root);
  const cam=new T.PerspectiveCamera(34,1,.01,2000);cam.position.set(.25,1.03,3.8);
  const orbit=new OrbitControls(cam,canvas);orbit.target.set(0,.65,0);orbit.enableDamping=false;orbit.minDistance=.05;orbit.maxDistance=800;
@@ -132,7 +135,11 @@ export function makeStage(surface,onCamera,onSelect,onTransform,onJoint,onSample
    }
   }
   e.held?.clear();e.puppet?.gaze?.blink?.dispose();
-  for(const old of [...e.wrapper.children]){old.removeFromParent();dispose(old,true);}
+  for(const old of [...e.wrapper.children]){
+   old.removeFromParent();
+   if(old!==e.shared?.scene)dispose(old,true);
+  }
+  e.shared?.release();e.shared=null;
  }
  function remove(e){
   e.gen++;e.abort?.abort();
@@ -157,7 +164,7 @@ export function makeStage(surface,onCamera,onSelect,onTransform,onJoint,onSample
  async function build(e,a){
   ++e.gen;e.abort?.abort();e.abort=new AbortController();
   const signal=e.abort.signal;
-  let weaponAsset,actual,made,held,item,profile,pose,puppet,installed=false;
+  let weaponAsset,actual,shared,made,held,item,profile,pose,puppet,installed=false;
   try{
    if(a.kind==='character'){
     profile=await loadProfile(a.game);
@@ -186,9 +193,16 @@ export function makeStage(surface,onCamera,onSelect,onTransform,onJoint,onSample
      if(a.section==='weapons'){
       weaponAsset=await weaponModel(item,selection(a.weapon).form,signal);
       file=weaponAsset.blob;
+     }else if(a.kind==='prop'&&item.glbSha256&&!item.nativeBombMotions&&!item.studioReflection&&
+              !item.surfaceProfile&&!item.eyeProfile&&!item.rasterProfile){
+      shared=await borrowProp(item.glbSha256,signal,async sharedSignal=>{
+       const blob=await loadModelFile(item,'glb',{signal:sharedSignal});
+       const {asset}=await parsePreview(new GLTFLoader(),blob,item,a.section,sharedSignal);
+       return asset.scene;
+      });
      }else file=await loadModelFile(item,'glb',{signal});
     }
-    const {asset,data}=await parsePreview(new GLTFLoader(),file,item,a.section,signal);
+    const {asset,data}=shared?{asset:shared}:await parsePreview(new GLTFLoader(),file,item,a.section,signal);
     actual=asset.scene;
     signal.throwIfAborted();
     if(item?.nativeBombMotions)(await import('../bomb-motion.mjs')).restPose(T,asset);
@@ -220,7 +234,7 @@ export function makeStage(surface,onCamera,onSelect,onTransform,onJoint,onSample
    signal.throwIfAborted();
    actual.traverse(obj=>studioShadows(obj,true,true));
    releaseContents(e);
-   e.wrapper.add(actual);Object.assign(e,{made,puppet,held,item,weaponAsset,weapon:a.weapon,profile,pose,ready:true,error:null});
+   e.wrapper.add(actual);Object.assign(e,{made,puppet,held,item,shared,weaponAsset,weapon:a.weapon,profile,pose,ready:true,error:null});
    installed=true;
    if(puppet)updateJoints(e,e.spec);
   }catch(err){
@@ -228,7 +242,8 @@ export function makeStage(surface,onCamera,onSelect,onTransform,onJoint,onSample
   }finally{
    if(!installed){
     if(e.abort.signal===signal)e.abort.abort();
-    held?.clear();puppet?.gaze?.blink?.dispose();dispose(actual,true);
+    held?.clear();puppet?.gaze?.blink?.dispose();
+    if(shared)shared.release();else dispose(actual,true);
    }
   }
  }
