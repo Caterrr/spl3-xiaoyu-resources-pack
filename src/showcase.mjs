@@ -132,6 +132,12 @@ function textile(shader, surface, textures) {
     after.push('totalEmissiveRadiance += ' + mask + ' * pow(1.0 - gearFacing, gearPower) * gearEdge * (irradiance + iblIrradiance) * RECIPROCAL_PI;');
   }
   if (transmission) {
+    if (transmission.inkSample) {
+      // Sample a fully painted texel at full resolution, including after live ink edits.
+      definitions.push('uniform vec2 inkSample;');
+      shader.uniforms.inkSample = {value: new Float32Array(transmission.inkSample)};
+      after.push('gearSample.rgb = textureLod(map, inkSample, 0.0).rgb;');
+    }
     if (textures.back) {
       definitions.push('uniform sampler2D gearBack;');
       shader.uniforms.gearBack = {value: textures.back};
@@ -480,6 +486,7 @@ export async function applyShowcase(target, data, signal) {
         textures.lens ? 'lens' : surface.transmission ? 'backlight' : textures.glow ? 'glow' : mask ? 'mask' : '';
       const key = cacheKey.call(material) + '|showcase-' + surface.kind + (variant ? '-' + variant : '') +
         (textures.thickness ? '-thickness' : '') + (textures.direct ? '-direct' : '') + (surface.film?.surfaceOnly ? '-surface' : surface.film?.diffuse ? '-gel' : surface.film?.paintable ? '-brush' : surface.film?.multiply ? '-multiply' : '') + (textures.back ? '-back' : '') +
+        (surface.transmission?.inkSample ? '-ink' : '') +
         (surface.reflector ? '-reflector' : '') + (surface.textured ? '-textured' : '') +
         (textures.viewRamp ? '-ramp' : '') + (textures.rampMask ? '-masked' : '') + (surface.edge?.backTint ? '-tinted' : '');
       material.onBeforeCompile = function(shader, renderer) {

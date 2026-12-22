@@ -27,8 +27,9 @@ export function colorBlend(raw,profile,hex) {
   const parts=[];let start=0;
   const rgb=new Uint8Array(12), floats=new DataView(rgb.buffer);
   tint.forEach((v,c)=>floats.setFloat32(c*4,v,true));
+  const sourceInk=colorChannels(profile.baseInk??'#ff5d1c');
   const edits=profile.offsets.map(offset=>{
-    if([255,93,28].some((v,c)=>Math.abs(view.getFloat32(offset+c*4,true)-linear[v])>.00001))
+    if(sourceInk.some((v,c)=>Math.abs(view.getFloat32(offset+c*4,true)-v)>.00001))
       throw Error('Unexpected Blender ink socket');
     return {at:offset,skip:12,bytes:rgb};
   });
@@ -193,7 +194,10 @@ export async function colorGlb(prepared,hex) {
     }
     const image=await appendImage(width,height,rgba);
     for(const index of materials) {
-      const pbr=doc.materials[index].pbrMetallicRoughness, slot=pbr.baseColorTexture;
+      const mat=doc.materials[index], pbr=mat.pbrMetallicRoughness, slot=pbr.baseColorTexture;
+      const back=mat.extensions?.KHR_materials_diffuse_transmission;
+      if(back && mat.extras?.spl3Surface?.transmission?.inkSample)
+        back.diffuseTransmissionColorFactor=colorChannels(hex);
       const texture={...doc.textures[slot?.index],source:image};
       const target=doc.textures.push(texture)-1;
       if(paint) {

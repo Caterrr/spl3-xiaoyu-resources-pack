@@ -66,7 +66,6 @@ const palette=[
   ['橙','#ff5d1c'],['黄','#f5cc26'],['黄绿','#a5d83d'],['青绿','#25b89a'],['蓝','#3587ed'],
   ['靛紫','#6147d4'],['紫','#b546da'],['粉','#ef68ae'],['白','#eeeeee'],['黑','#222222']
 ];
-const originalChip='#ff5d1c';
 export function bindInkHover(box, signal) {
   const canHover = matchMedia('(any-hover: hover) and (any-pointer: fine)');
   const summary = box.querySelector('summary');
@@ -113,6 +112,7 @@ export function bindInkHover(box, signal) {
 export async function enableInk({item,signal,original,links,loadBlend,viewer,size,ready,initial,sourceLabel}) {
   const profile=await inkProfile(item);
   if(signal.aborted || !profile)return;
+  const originalChip=profile.baseInk??'#ff5d1c';
   const box=document.querySelector('#weapon-ink'), swatches=box.querySelector('.ink-swatches');
   const summary=box.querySelector('summary'),custom=box.querySelector('[type=color]');
   const field=box.querySelector('[type=text]'),reset=box.querySelector('.ink-reset'),status=box.querySelector('[role=status]');

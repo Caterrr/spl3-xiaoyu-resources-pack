@@ -332,3 +332,16 @@ test('the undercoat changes diffuse lighting and retains the independent edge ma
   material.dispose();
   assert.equal(released.length, 3);
 });
+
+test('painted trim takes its transmitted tint from the editable map', async (t) => {
+  const transmission = {rate: .3, scatter: .5, tint: [1, 1, 1], edge: 0, inkSample: [.25, .5]};
+  const {material, scene, released} = gear(t, {edge, transmission});
+  const shader = {fragmentShader: ShaderLib.physical.fragmentShader, uniforms: {}};
+  await applyShowcase(scene, data);
+  material.onBeforeCompile(shader);
+  assert.match(material.customProgramCacheKey(), /-ink$/);
+  assert.deepEqual([...shader.uniforms.inkSample.value], transmission.inkSample);
+  assert.match(shader.fragmentShader, /gearSample.rgb = textureLod\(map, inkSample, 0.0\)/);
+  material.dispose();
+  assert.equal(released.length, 1);
+});

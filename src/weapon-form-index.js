@@ -100,7 +100,7 @@ export default {
   "Wmn_Roller_Heavy-cc1b2388":["7c6755770841a87e","wide","fold"],
   "Wmn_Roller_Heavy_SprlA-078f8830":["2696c1d5df1eda33","wide","fold"],
   "Wmn_Roller_Heavy_SprlB-68119be2":["f85d7712869f3007","wide","fold"],
-  "Wmn_Roller_Heavy_SprlC-86c5e88a":["c2e43d6f39a7aa63","wide","fold"],
+  "Wmn_Roller_Heavy_SprlC-86c5e88a":["bddbd954e50d9d21","wide","fold"],
   "Wmn_Roller_Heavy_SprlD-d3bcc54d":["e905e7838d3c615f","wide","fold"],
   "Wmn_Roller_Heavy_SprlE-28ad2433":["d0bed58d8a00e938","wide","fold"],
   "Wmn_Roller_Heavy_SprlF-0ee9dd19":["2ae318764a6367e7","wide","fold"],
