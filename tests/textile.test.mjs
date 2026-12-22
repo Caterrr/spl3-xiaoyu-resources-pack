@@ -490,3 +490,26 @@ for (const covered of [true, false]) {
     assert.equal(released.length, 3);
   });
 }
+
+test('tank foil follows the original UVs and replaces the static GLB contribution', async t => {
+  const {material, scene, released} = gear(t, {
+    views: {light: 0, viewRamp: 0}, samplers: {light: [10497, 10497], viewRamp: [33071, 33071]},
+    polish: [.1, 5.2]
+  });
+  const controller = new AbortController();
+  const key = material.customProgramCacheKey();
+  await applyShowcase(scene, data, controller.signal);
+  const shader = {uniforms: {}, fragmentShader: ShaderLib.physical.fragmentShader};
+  material.onBeforeCompile(shader);
+  assert.equal(material.customProgramCacheKey(), key + '|showcase-textile-polish-ramp');
+  assert.deepEqual(shader.uniforms.foilParams.value, new Float32Array([.1, 5.2]));
+  assert.equal(shader.uniforms.viewRamp.value.wrapS, ClampToEdgeWrapping);
+  assert.equal(shader.uniforms.viewRamp.value.colorSpace, SRGBColorSpace);
+  assert.ok(shader.fragmentShader.includes('totalEmissiveRadiance = diffuseColor.rgb * foil * gearSample.a'));
+  assert.ok(!shader.fragmentShader.includes('texture2D(viewRamp, vec2(gearFacing))'));
+  controller.abort();
+  material.dispose();
+  assert.equal(material.customProgramCacheKey(), key);
+  assert.equal(new Set(released).size, 2);
+  assert.equal(released.length, 2);
+});

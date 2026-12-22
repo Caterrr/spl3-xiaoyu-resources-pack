@@ -51,12 +51,25 @@ function textile(shader, surface, textures) {
   if (textures.viewRamp) {
     definitions.push('uniform sampler2D viewRamp;');
     shader.uniforms.viewRamp = {value: textures.viewRamp};
-    if (textures.rampMask) {
-      definitions.push('uniform sampler2D rampMask;');
-      shader.uniforms.rampMask = {value: textures.rampMask};
+    if (surface.polish) {
+      // The tank's reflective foil slides horizontally with the reflected view.
+      definitions.push('uniform vec2 foilParams;');
+      shader.uniforms.foilParams = {value: new Float32Array(surface.polish)};
+      diffuse.push(
+        'float foilView = saturate(2.0 * gearFacing * gearFacing - 1.0);',
+        'vec3 foil = texture2D(viewRamp, vMapUv + vec2(foilView * foilParams.x, 0.0)).rgb;',
+        'float foilFresnel = exp2((-5.55473 * foilView - 6.98316) * foilView);',
+        'foil *= mix(material.specularColor, vec3(1.0), foilFresnel);',
+        'totalEmissiveRadiance = diffuseColor.rgb * foil * gearSample.a * foilParams.y;'
+      );
+    } else {
+      if (textures.rampMask) {
+        definitions.push('uniform sampler2D rampMask;');
+        shader.uniforms.rampMask = {value: textures.rampMask};
+      }
+      const weight = textures.rampMask ? ' * texture2D(rampMask, vMapUv).r' : '';
+      before.push('diffuseColor.rgb += texture2D(viewRamp, vec2(gearFacing)).rgb' + weight + ';');
     }
-    const weight = textures.rampMask ? ' * texture2D(rampMask, vMapUv).r' : '';
-    before.push('diffuseColor.rgb += texture2D(viewRamp, vec2(gearFacing)).rgb' + weight + ';');
   }
   if (textures.direct) {
     definitions.push('uniform sampler2D directLightMask;');
@@ -646,7 +659,7 @@ export async function applyShowcase(target, data, signal) {
         material.depthWrite = order.size > 0;
       }
       if (edge) material.sheen = 0;
-      const variant = gear ? ['transmission', 'edge', 'film', 'fabric', 'scatterTint'].filter(k => surface[k]).join('-') :
+      const variant = gear ? ['transmission', 'edge', 'film', 'fabric', 'scatterTint', 'polish'].filter(k => surface[k]).join('-') :
         textures.lens ? 'lens' : surface.transmission ? 'backlight' : textures.glow ? 'glow' : mask ? 'mask' : '';
       const key = cacheKey.call(material) + '|showcase-' + surface.kind + (variant ? '-' + variant : '') +
         (textures.thickness ? '-thickness' : '') + (textures.direct ? '-direct' : '') + (surface.film?.surfaceOnly ? '-surface' : surface.film?.diffuse ? '-gel' : surface.film?.paintable ? '-brush' : surface.film?.multiply ? '-multiply' : '') + (textures.back ? (surface.transmission?.covered ? '-covered' : '-back') : '') +
