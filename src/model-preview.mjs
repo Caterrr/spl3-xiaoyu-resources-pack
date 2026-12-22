@@ -6,6 +6,11 @@ export function useSlices(item,section) {
     !item.nativeBombMotions && ['maps','scenes','props','characters','enemies','decor'].includes(section);
 }
 
+const streamedExtensions = new Set([
+  'KHR_materials_emissive_strength', 'KHR_texture_transform', 'KHR_materials_sheen',
+  'KHR_materials_ior', 'KHR_materials_transmission'
+]);
+
 // Blender's large models store most of their bytes in embedded images.
 // Give the loaders slices of the verified file so they need only the geometry
 // in JS memory. The original Blob stays intact for either download path.
@@ -24,7 +29,7 @@ export async function slicedPreview(source,signal,activeMaps) {
   if(bin.getUint32(4,true)!==0x004e4942||bin.getUint32(0,true)+start!==source.size||
       buffers?.length!==1||buffers[0].uri||buffers[0].byteLength>source.size-start||
       !images?.length||!bufferViews?.length||!accessors?.length||
-      json.extensionsUsed?.some(k=>!['KHR_materials_emissive_strength','KHR_texture_transform','KHR_materials_specular','KHR_materials_diffuse_transmission'].includes(k))) return source;
+      json.extensionsUsed?.some(k=>!streamedExtensions.has(k)&&k!=='KHR_materials_specular'&&k!=='KHR_materials_diffuse_transmission')) return source;
 
   const textures=new Set(images.map(i=>i.bufferView));
   // Keep the fixed-view atlas in the download. The map shader projects the
@@ -102,6 +107,12 @@ function uploadable({textures,materials}){
     samplers.set(source,sampler);
   }
   for(const m of materials){
+    // Extension textures can be cloned or shared with a standard material slot.
+    const sheen=m.extensions?.KHR_materials_sheen;
+    const glass=m.extensions?.KHR_materials_transmission;
+    for(const def of [sheen?.sheenColorTexture,sheen?.sheenRoughnessTexture,glass?.transmissionTexture]){
+      if(def)skip.add(textures[def.index].source);
+    }
     const p=m.pbrMetallicRoughness||{};
     for(const [def,srgb] of [[p.baseColorTexture,true],[m.emissiveTexture,true],
       [p.metallicRoughnessTexture,false],[m.normalTexture,false],[m.occlusionTexture,false]]){
@@ -118,7 +129,7 @@ function uploadable({textures,materials}){
 function mapImages(parser,signal,renderer,uploaded,done){
   const g=parser.json;
   const colors=renderer&&parser.textureLoader?.isImageBitmapLoader&&g.materials&&g.textures&&
-    !g.extensionsUsed?.some(k=>k!=='KHR_materials_emissive_strength'&&k!=='KHR_texture_transform')
+    !g.extensionsUsed?.some(k=>!streamedExtensions.has(k))
     ?uploadable(g):null;
   return {name:'mapImages',loadTexture(index){
     return queueImage(async()=>{

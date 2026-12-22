@@ -211,6 +211,17 @@ test('editor uploads unambiguous textures before closing, keeping shared pixels 
     return events;
   };
   assert.deepEqual(await run({samplers:[0,0],other:{emissiveTexture:{index:1}}}),['srgb']);
+  for(const [ext,slots] of [
+    ['KHR_materials_sheen',['sheenColorTexture','sheenRoughnessTexture']],
+    ['KHR_materials_transmission',['transmissionTexture']],
+    ['KHR_materials_ior',[]]
+  ]){
+    assert.deepEqual(await run({ext}),['srgb']);
+    for(const slot of slots){
+      const other={extensions:{[ext]:{[slot]:{index:0}}}};
+      assert.deepEqual(await run({ext,other}),[]);
+    }
+  }
   assert.deepEqual(await run({fail:true}),['srgb','dispose']);
   assert.deepEqual(await run({omit:true}),['srgb','dispose']);
   for(const sample of [{ext:'KHR_materials_specular'},{samplers:[0,1]},{contextLost:true},
