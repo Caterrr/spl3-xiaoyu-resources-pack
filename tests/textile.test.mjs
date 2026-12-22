@@ -424,3 +424,46 @@ test('an opaque film can soften normals independently of backlighting', async t 
   assert.equal(material.alphaTest, .5);
   material.dispose();
 });
+
+test('salt crust preserves alpha testing, samples both relief layers and releases textures', async t => {
+  const {material, scene, released} = gear(t, {
+    kind: 'saltCoat', edge, tint: [.83, .75, .61], coat: [.5, .4, .002], f0: .3,
+    views: {ground: 0, frost: 0, slope: 0}
+  });
+  material.alphaTest = .5;
+  const controller = new AbortController();
+  await applyShowcase(scene, data, controller.signal);
+  const shader = {fragmentShader: ShaderLib.physical.fragmentShader, uniforms: {}};
+  material.onBeforeCompile(shader);
+  assert.equal(material.sheen, 0);
+  assert.equal(material.alphaTest, .5);
+  assert.equal(shader.uniforms.saltGround.value.colorSpace, SRGBColorSpace);
+  assert.equal(shader.uniforms.saltCrust.value.colorSpace, SRGBColorSpace);
+  assert.notEqual(shader.uniforms.saltSlope.value.colorSpace, SRGBColorSpace);
+  assert.match(shader.fragmentShader, /texture2D\(saltSlope, vMapUv\)\.rg/);
+  assert.match(shader.fragmentShader, /texture2D\(saltSlope, saltUV\)\.ba/);
+  assert.match(shader.fragmentShader, /#include <alphatest_fragment>/);
+  controller.abort();
+  material.dispose();
+  assert.equal(released.length, 3);
+  assert.equal(material.sheen, .6);
+});
+
+test('salt crystals use both source vertex masks without multiplying the fallback diffuse map', async t => {
+  const {material, scene, released} = gear(t, {
+    kind: 'saltLight', views: {height: 0, spark: 0}, base: [0, 0, .08],
+    glow: .3, height: [1.5, .05], layer: [1.45, .1, 3.85], power: [.2, .7],
+    film: [.7, .5], light: [[3.9, .75, 0], [8, 4.5, 0], [2, .1, 0]],
+    spark: [[0, 1.1, .4], [2, .03, .1]]
+  });
+  await applyShowcase(scene, data);
+  const shader = {...ShaderLib.physical, uniforms: {}};
+  material.onBeforeCompile(shader);
+  assert.match(shader.vertexShader, /saltMasks = uv1;/);
+  assert.match(shader.fragmentShader, /smoothstep\(0\., \.5, saltMasks\.x\)/);
+  assert.match(shader.fragmentShader, /pow\(saturate\(saltMasks\.y\), saltPower\.y\)/);
+  assert.match(shader.fragmentShader, /saltCos \/ max\(saltCos \* saltCos, 1e-8\)/);
+  assert.match(shader.fragmentShader, /totalEmissiveRadiance = crystalGlow;/);
+  material.dispose();
+  assert.equal(released.length, 2);
+});

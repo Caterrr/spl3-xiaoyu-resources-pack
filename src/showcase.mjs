@@ -168,6 +168,107 @@ function textile(shader, surface, textures) {
 }
 
 
+// The salt crust and the crystals both project through a textured surface.
+// Evaluate their depth in tangent space, with a finite limit at grazing angles.
+function mineral(shader, surface, textures) {
+  const coat = surface.kind === 'saltCoat';
+  const uniforms = [];
+  const bind = (name, type, value) => {
+    uniforms.push('uniform ' + type + ' ' + name + ';');
+    shader.uniforms[name] = {value: Array.isArray(value) ? new Float32Array(value) : value};
+  };
+  const setup = [
+    'vec3 saltView = isOrthographic ? vec3(0., 0., 1.) : normalize(vViewPosition);',
+    'vec3 saltT = normalize(tbn[0]);',
+    'float saltCos = dot(normal, saltView);',
+    'vec2 saltRay = vec2(dot(saltT, saltView), dot(cross(normal, saltT), saltView));',
+    'saltRay *= saltCos / max(saltCos * saltCos, 1e-8);'
+  ];
+  let normal, lighting;
+  if (coat) {
+    bind('saltGround', 'sampler2D', textures.ground);
+    bind('saltCrust', 'sampler2D', textures.frost);
+    bind('saltSlope', 'sampler2D', textures.slope);
+    bind('saltTint', 'vec3', surface.tint);
+    bind('saltParams', 'vec3', surface.coat);
+    bind('saltRim', 'vec3', surface.edge.tint.map(v => v * surface.edge.rate));
+    bind('saltPower', 'float', surface.edge.power);
+    bind('saltF0', 'float', surface.f0);
+    uniforms.push('vec3 saltNormal(vec2 p) {',
+      '  vec2 xy = p * 2.0 - 1.0;',
+      '  return normalize(vec3(xy, sqrt(max(0.0, 1.0 - dot(xy, xy)))));',
+      '}');
+    normal = [
+      'normal = normalize(tbn * saltNormal(texture2D(saltSlope, vMapUv).rg));',
+      ...setup,
+      'vec4 saltBase = texture2D(saltGround, vMapUv);',
+      'vec4 grain = texture2D(saltCrust, vMapUv);',
+      'float coverageSalt = grain.g;',
+      'vec2 saltUV = vMapUv;',
+      'for (int i = 0; i < 3; ++i) {',
+      '  saltUV += saltRay * saltParams.z * grain.a;',
+      '  grain = texture2D(saltCrust, saltUV);',
+      '}',
+      'vec3 saltN = normalize(tbn * saltNormal(texture2D(saltSlope, saltUV).ba));',
+      'normal = normalize(mix(normal, saltN, coverageSalt));',
+      'vec3 substrate = max(saltBase.rgb, vec3(grain.r + coverageSalt * saltParams.y));',
+      'diffuseColor.rgb = saturate(substrate * mix(vec3(1.), saltTint, coverageSalt));',
+      'roughnessFactor = mix(saltBase.a, pow(grain.b, saltParams.x), coverageSalt);'
+    ];
+    lighting = [
+      '#ifdef USE_SPECULAR_INTENSITYMAP',
+      '  float amount = texture2D(specularIntensityMap, vSpecularIntensityMapUv).a;',
+      '  float gloss = saturate((amount * saltF0 - 0.04) / (saltF0 - 0.04));',
+      '  material.specularColor = mix(mix(vec3(.04), diffuseColor.rgb, metalnessFactor), vec3(saltF0), gloss);',
+      '  material.specularF90 = 1.0;',
+      '#endif'
+    ];
+    shader.fragmentShader = shader.fragmentShader.replace('#include <lights_fragment_end>', [
+      '#include <lights_fragment_end>',
+      'float saltEdge = pow(saturate(1.0 - dot(normal, saltView)), saltPower) * (1.0 - coverageSalt);',
+      'totalEmissiveRadiance += saltRim * saltEdge * (irradiance + iblIrradiance) * RECIPROCAL_PI;'
+    ].join('\n'));
+  } else {
+    // UV1 keeps the two original vertex masks separate from glTF color multiplication.
+    shader.vertexShader = '#ifndef USE_UV1\nattribute vec2 uv1;\n#endif\nvarying vec2 saltMasks;\n' +
+      shader.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\nsaltMasks = uv1;');
+    uniforms.push('varying vec2 saltMasks;');
+    bind('saltHeight', 'sampler2D', textures.height);
+    bind('saltSpark', 'sampler2D', textures.spark);
+    bind('saltBase', 'vec3', surface.base);
+    bind('saltGlow', 'float', surface.glow);
+    bind('saltHeightParams', 'vec2', surface.height);
+    bind('saltLayer', 'vec3', surface.layer);
+    bind('saltFilm', 'vec2', surface.film);
+    bind('saltPower', 'vec2', surface.power);
+    surface.light.forEach((v, i) => bind('saltLight' + i, 'vec3', v));
+    surface.spark.forEach((v, i) => bind('saltVein' + i, 'vec3', v));
+    normal = [
+      '#include <normal_fragment_maps>',
+      ...setup,
+      'vec2 lightUV = vMapUv * saltHeightParams.x;',
+      'lightUV -= saltRay * texture2D(saltHeight, lightUV).r * saltHeightParams.y;',
+      'vec2 veinUV = vMapUv * saltLayer.x - saltRay * texture2D(saltHeight, vMapUv).r * saltLayer.y;',
+      'vec3 c = mix(saltLight0, saltLight1, smoothstep(0., .5, saltMasks.x));',
+      'c = mix(c, saltLight2, smoothstep(.5, 1., saltMasks.x));',
+      'vec3 crystalGlow = c * texture2D(saltHeight, lightUV).r * abs(saltCos) * saltGlow;',
+      'float pitch = -inverseTransformDirection(saltView, viewMatrix).y;',
+      'float phase = pow(acos(clamp(pitch, -1., 1.)), saltPower.x);',
+      'vec3 veins = saltVein0 * (0.5 + 0.5 * sin(phase)) * texture2D(saltSpark, veinUV).r;',
+      'veins += saltVein1 * (0.5 + 0.5 * cos(phase)) * texture2D(saltSpark, veinUV + vec2(0., .25)).r;',
+      'veins *= abs(saltCos) * saltLayer.z * pow(saturate(saltMasks.y), saltPower.y);',
+      'float film = saturate(saltFilm.x * pow(clamp(saltCos, .001, 1.), saltFilm.y));',
+      'diffuseColor.rgb = mix(saltBase, veins, film);',
+      'normal = normalize(mix(normal, nonPerturbedNormal, film));'
+    ];
+    lighting = ['totalEmissiveRadiance = crystalGlow;'];
+  }
+  shader.fragmentShader = uniforms.join('\n') + '\n' + shader.fragmentShader
+    .replace('#include <normal_fragment_maps>', normal.join('\n'))
+    .replace('#include <lights_physical_fragment>', ['#include <lights_physical_fragment>', ...lighting].join('\n'));
+}
+
+
 function salt(shader, surface, textures) {
   const definitions = ['uniform sampler2D saltGrain, saltCrystal;', 'uniform vec2 saltParams;'];
   const after = [];
@@ -314,6 +415,7 @@ function project(shader, surface, textures, mask) {
     return;
   }
   if (surface.kind === 'glass') return glass(shader, surface, textures);
+  if (surface.kind === 'saltCoat' || surface.kind === 'saltLight') return mineral(shader, surface, textures);
   if (surface.kind === 'salt') return salt(shader, surface, textures);
   if (surface.kind === 'textile') return textile(shader, surface, textures);
   const uniforms = shader.uniforms;
@@ -470,9 +572,9 @@ export async function applyShowcase(target, data, signal) {
     const transmission = material.transmission;
     // GLB viewers use the sheen fallback. Reuse its mask and avoid adding both effects.
     const gear = surface.kind === 'textile';
-    const edge = surface.kind === 'edge' || (gear && !!surface.edge);
+    const edge = surface.kind === 'edge' || surface.kind === 'saltCoat' || (gear && !!surface.edge);
     const sheen = material.sheen;
-    const mask = !gear && edge && material.sheenColorMap;
+    const mask = surface.kind === 'edge' && material.sheenColorMap;
     const order = new Map();
     const cacheKey = material.customProgramCacheKey;
     let released = false;
@@ -503,7 +605,8 @@ export async function applyShowcase(target, data, signal) {
     try {
       for (const [name, index] of Object.entries(surface.views || {})) {
         const jelly = surface.kind === 'jelly' || surface.kind === 'jelly-light';
-        const color = (gear && name !== 'direct' && name !== 'rampMask') || name === 'crystal' || name === 'lens' ||
+        const color = (surface.kind === 'saltCoat' && name !== 'slope') ||
+          (gear && name !== 'direct' && name !== 'rampMask') || name === 'crystal' || name === 'lens' ||
           (jelly ? name !== 'dots' && name !== 'thickness' : name === 'print');
         const sampler = surface.samplers?.[name];
         // Instances may share pixels but have different wrap or mip settings.
