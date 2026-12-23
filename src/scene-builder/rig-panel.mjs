@@ -8,7 +8,7 @@ const fullReset=(c,rotate)=>!rotate&&['bend','reach'].includes(c.type);
 
 export function createRigPanel({make,btn,menu,disclosure,lang,text,stage,selected,refresh,patch,activate}){
  const t=k=>rigText(k,lang()),name=c=>jointName(c,lang());
- const defaults={id:'Head',zone:'body',mirror:false,rotate:false,axes:false,pin:false};
+ const defaults={id:'Head',zone:'body',mirror:false,rotate:false,pin:false};
  const options={...defaults};
  let sync=()=>{},cancelInput,full=false;
  const dock=make('div','',{class:'sb-fields sb-rig-dock',hidden:''});
@@ -17,18 +17,17 @@ export function createRigPanel({make,btn,menu,disclosure,lang,text,stage,selecte
  const focus=btn('',()=>stage()?.zoomJoint(options.id),{id:'rig-focus'});
  const transform=make('div','',{class:'sb-rig-transform',role:'group'});
  const modes=[false,true].map(rotate=>btn('',()=>{
-  if(rotate===options.rotate)return;
-  cancel();options.rotate=rotate;options.axes=false;
+  if(rotate===options.rotate){
+   if(rotate)stage()?.configurePose(options,true);
+   return;
+  }
+  cancel();options.rotate=rotate;
   if(!rotate)options.id=options.id.replace(/^Leg_1_/,'Leg_2_');
   configure();refresh();
  },{id:rotate?'rig-rotate':'rig-drag','aria-keyshortcuts':rotate?'R':'G'}));
- const axes=btn('XYZ',()=>{
-  cancel();options.axes=!options.axes;
-  configure();refresh();
- },{id:'rig-axes'});
  const current=make('span','',{'aria-live':'polite'});
  focus.innerHTML=magnifier;
- focus.append(current);transform.append(...modes,axes);hud.append(focus,transform);
+ focus.append(current);transform.append(...modes);hud.append(focus,transform);
  document.getElementById('stage-box').append(hud);
 
  function cancel(){
@@ -45,7 +44,7 @@ export function createRigPanel({make,btn,menu,disclosure,lang,text,stage,selecte
   if(!isRotatable(c))options.rotate=false;
   // Selecting one eye always looks independently of mirrored eyelids.
   if(c.type==='gaze')options.mirror=false;
-  if(restore)Object.assign(options,{mirror:restore.mirror,rotate:restore.rotate,axes:restore.axes});
+  if(restore)Object.assign(options,{mirror:restore.mirror,rotate:restore.rotate});
   configure();refresh();
  }
  function hide(){
@@ -71,9 +70,6 @@ export function createRigPanel({make,btn,menu,disclosure,lang,text,stage,selecte
   focus.title=zoomed?t('unfocus'):t('focus')+' · '+name(c);
   focus.setAttribute('aria-label',focus.title);
   current.textContent=name(c);
-  axes.hidden=!options.rotate;
-  axes.title=t('axes');axes.setAttribute('aria-label',axes.title+' (XYZ)');
-  axes.setAttribute('aria-pressed',String(options.axes));
   transform.hidden=!isRotatable(c);
   transform.setAttribute('aria-label',name(c));
   for(const [i,b] of modes.entries()){
@@ -166,7 +162,7 @@ export function createRigPanel({make,btn,menu,disclosure,lang,text,stage,selecte
     const previous=rig.controls.get(options.id);
     // Changing hands keeps the same digit selected when the rig supplies it.
     const id=ids.includes(previous?.mate)?previous.mate:ids[0];
-    Object.assign(options,{zone:key,id,rotate:false,axes:false,mirror:false});
+    Object.assign(options,{zone:key,id,rotate:false,mirror:false});
     configure();
     if(key==='body')stage().unfocus(true);
     else stage().zoomJoint(id,true);

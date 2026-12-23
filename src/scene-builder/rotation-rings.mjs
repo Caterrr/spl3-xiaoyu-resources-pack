@@ -8,16 +8,6 @@ const axes = [
 const tau = 2*Math.PI;
 const distance = (a,b) => Math.hypot(a[0]-b[0],a[1]-b[1]);
 
-// The simple dial turns in the plane of the screen, even for a bent
-// wrist viewed from the side. The edit API takes an axis local to the bone.
-export function screenRing(center,orientation,radius,blocked=[]){
-  const unit=new Vector3(0,0,1).applyQuaternion(orientation.clone().invert());
-  const at=t=>[center[0]+radius*Math.cos(t),center[1]-radius*Math.sin(t)];
-  const grip=[0,4,6,2,7,5,1,3].map(i=>at(i*tau/8))
-    .find(p=>blocked.every(b=>distance(p,b)>45))||at(0);
-  return {axis:'',unit,center,radius,grip,u:{x:1,y:0},v:{x:0,y:1}};
-}
-
 // Orthographic overlay in CSS pixels. Each ring's first half faces the viewer.
 // Keep a slight rim even when the camera looks straight along the ring plane.
 export function rotationRings(center,orientation,radius,obstacles,width,height,touch=false) {
@@ -67,10 +57,6 @@ export function rotationRings(center,orientation,radius,obstacles,width,height,t
 }
 
 export function pickRing(rings,p,touch) {
-  if(rings.length===1){
-    const [r]=rings;
-    return Math.abs(distance(p,r.center)-r.radius)<(touch?22:10)?r:null;
-  }
   let label,threshold=touch?22:11;
   for(const ring of rings){
     const d=distance(p,ring.label);
@@ -96,7 +82,7 @@ export function pickRing(rings,p,touch) {
 
 // Freeze the drag frame on pointer-down. A nearly edge-on ellipse is better
 // controlled by sliding along its long axis than by dividing by its tiny width.
-export function ringDrag({center,u,v,radius,grip},start) {
+export function ringDrag({center,u,v,radius},start) {
   const coords=p=>{
     const dx=p[0]-center[0],dy=center[1]-p[1];
     return [dx*u.x+dy*u.y,dx*v.x+dy*v.y];
@@ -110,17 +96,11 @@ export function ringDrag({center,u,v,radius,grip},start) {
   let previous=Math.atan2(y/minor,x),angle=0;
   return p=>{
     const [a,b]=coords(p);
-    // Pause inside the dial. Crossing the pivot in one pointer sample
-    // must not flip the joint by half a turn, even at a low frame rate.
-    if(Math.hypot(a,b)<(grip?radius*.35:7)){
-      if(grip)previous=null;
-      return angle;
-    }
-    const next=Math.atan2(b/minor,a);
-    if(previous!==null){
-      const d=next-previous,delta=Math.atan2(Math.sin(d),Math.cos(d));
-      if(!grip||Math.abs(delta)<Math.PI*.8)angle+=delta;
-    }
+    if(Math.hypot(a,b)<7)return angle;
+    const next=Math.atan2(b/minor,a),d=next-previous;
+    const delta=Math.atan2(Math.sin(d),Math.cos(d));
+    // Jumping across the pivot in one sample must not flip the joint.
+    if(Math.abs(delta)<Math.PI*.8)angle+=delta;
     previous=next;
     return angle;
   };

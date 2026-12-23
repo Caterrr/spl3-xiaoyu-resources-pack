@@ -1,5 +1,5 @@
 import {Plane,Raycaster,Vector2,Vector3,MathUtils} from '../vendor/three/build/three.module.min.js';
-import {rotationRings,screenRing,pickRing,ringDrag} from './rotation-rings.mjs';
+import {rotationRings,pickRing,ringDrag} from './rotation-rings.mjs';
 import {beginPoseEdit,isRotatable,poseTargets} from './pose-rig.mjs';
 import {point,angle} from './limbs.mjs';
 import {bodyAnchor,bodyPart,headArc,eyeHandles} from './rig-shapes.mjs';
@@ -130,8 +130,7 @@ export function poseOverlay({canvas,surface,cam,current,draw,previewPose,select,
    const margin=Math.min(radius+(coarseUI?22:11),Math.min(w,h)/2);
    const center=pivot.map((x,i)=>clamp(x,margin,(i?h:w)-margin));
    const blocked=obstacles.flatMap(([l,t,r,b])=>[[l,(t+b)/2],[(l+r)/2,(t+b)/2],[r,(t+b)/2]]);
-   rings=edit?.rings||(options.axes?rotationRings(center,orientation,radius,blocked,w,h,coarseUI):
-    [screenRing(center,orientation,radius,blocked)]);
+   rings=edit?.rings||rotationRings(center,orientation,radius,blocked,w,h,coarseUI);
    // Keep the whole control reachable near the canvas edge and visibly
    // tether it to the true pivot. Rotations still use the bone's own frame.
    const origin=rings[0].center;
@@ -142,29 +141,22 @@ export function poseOverlay({canvas,surface,cam,current,draw,previewPose,select,
    }
    // The axis centre is fixed, never fed through the collision solver.
    if(distance(origin,pivot)>4)lines.push(line(pivot,origin,{'data-leader':''}));
-   if(rings.length===1){
-    const {radius:r,grip}=rings[0],[cx,cy]=origin;
-    lines.push(svg('circle',{cx,cy,r,'data-ring':'screen'}));
-    const [x,y]=edit?.grip||grip;
-    markers.push(svg('circle',{cx:x,cy:y,r:coarseUI?8:6,'data-grip':''}));
-   }else{
-    for(const back of [true,false])for(const ring of rings){
-     const pts=back?ring.points.slice(32):ring.points.slice(0,33);
-     lines.push(svg('path',{'data-ring':ring.axis,d:pathD(pts),fill:'none',stroke:ring.color,
-      'stroke-width':edit?.ring===ring?4:2.5,opacity:edit?.ring&&edit.ring!==ring?.15:back?.42:1}));
-    }
-    for(const ring of rings){
-     const [x,y]=ring.label,label=svg('g',{'data-axis-label':ring.axis,opacity:edit?.ring&&edit.ring!==ring?.2:1});
-     label.append(svg('circle',{cx:x,cy:y,r:coarseUI?15:11,style:'fill:'+ring.color}));
-     const text=svg('text',{x,y:y+4,'text-anchor':'middle'});text.textContent=ring.axis;
-     label.append(text);markers.push(label);
-    }
+   for(const back of [true,false])for(const ring of rings){
+    const pts=back?ring.points.slice(32):ring.points.slice(0,33);
+    lines.push(svg('path',{'data-ring':ring.axis,d:pathD(pts),fill:'none',stroke:ring.color,
+     'stroke-width':edit?.ring===ring?4:2.5,opacity:edit?.ring&&edit.ring!==ring?.15:back?.42:1}));
+   }
+   for(const ring of rings){
+    const [x,y]=ring.label,label=svg('g',{'data-axis-label':ring.axis,opacity:edit?.ring&&edit.ring!==ring?.2:1});
+    label.append(svg('circle',{cx:x,cy:y,r:coarseUI?15:11,style:'fill:'+ring.color}));
+    const text=svg('text',{x,y:y+4,'text-anchor':'middle'});text.textContent=ring.axis;
+    label.append(text);markers.push(label);
    }
    if(edit?.ring&&edit.next){
     const [x,y]=edit.ring.center;
     const readout=svg('text',{x:clamp(x,34,w-34),y:clamp(y>radius+30?y-radius-14:y+radius+23,16,h-12),
-     'text-anchor':'middle','data-angle':'',fill:edit.ring.axis?edit.ring.color:'#fff'});
-    readout.textContent=(edit.ring.axis?edit.ring.axis+' ':'')+edit.degrees+'°';markers.push(readout);
+     'text-anchor':'middle','data-angle':'',fill:edit.ring.color});
+    readout.textContent=edit.ring.axis+' '+edit.degrees+'°';markers.push(readout);
    }
   }
   hits=layoutHandles(nodes,w,h,coarseUI,obstacles);
@@ -192,8 +184,6 @@ export function poseOverlay({canvas,surface,cam,current,draw,previewPose,select,
    if(hit.span&&!crowded&&!rings.length)hit.contours=headArc(hit,hits,coarseUI);
    if(hit.contours){
     markers.push(svg('path',{d:hit.contours.map(pathD).join(''),'data-kind':'head',...attrs}));
-   }else if(picked&&rings.length===1){
-    markers.push(svg('circle',{cx,cy,r:coarseUI?6:5,'data-kind':'pivot',...attrs}));
    }else if(hit.id==='Gaze'&&!crowded){
     markers.push(svg('path',{d:'M'+(cx-2)+' '+cy+'h4m-4 0a5 5 0 1 1 -10 0a5 5 0 1 1 10 0m4 0a5 5 0 1 1 10 0a5 5 0 1 1 -10 0','data-kind':'pair',...attrs}));
    }else if(c.type==='blink'&&!crowded){
@@ -341,10 +331,6 @@ export function poseOverlay({canvas,surface,cam,current,draw,previewPose,select,
   }
   const dx=p[0]-g.p[0],dy=p[1]-g.p[1];
   if(g.ring){
-   if(g.ring.grip){
-    const {center,radius}=g.ring,len=distance(p,center);
-    if(len>=radius*.35)g.grip=p.map((n,i)=>center[i]+radius*(n-center[i])/len);
-   }
    g.degrees=Math.round(radToDeg(rotation));g.next=g.operation.ring(g.ring.unit,rotation);
   }else if(g.hit.eyes){
    g.next=g.operation.look(g.hit.eyes.map(h=>h.drag(dx,dy)));
@@ -390,7 +376,6 @@ export function poseOverlay({canvas,surface,cam,current,draw,previewPose,select,
   const shortcut=e.key.toLowerCase();
   if(isRotatable(active)&&(shortcut==='g'||shortcut==='r'||e.key==='Escape'&&options.rotate)){
    e.preventDefault();e.stopPropagation();
-   if(shortcut==='r'&&folded){folded=false;draw();return;}
    document.getElementById(shortcut==='r'?'rig-rotate':'rig-drag')?.click();
    return;
   }
@@ -418,8 +403,8 @@ export function poseOverlay({canvas,surface,cam,current,draw,previewPose,select,
  for(const [type,fn] of Object.entries(events))canvas.addEventListener(type,fn,true);
  window.addEventListener('keydown',key,true);
  window.addEventListener('blur',blur);
- return {paint,cancel,configure(value){
-   const redraw=options.id!==value.id||options.zone!==value.zone||options.rotate!==value.rotate||options.axes!==value.axes||options.lang!==value.lang;
+ return {paint,cancel,configure(value,showRings=false){
+   const redraw=(showRings&&folded)||options.id!==value.id||options.zone!==value.zone||options.rotate!==value.rotate||options.lang!==value.lang;
    if(redraw){clearHover();choice.close();folded=false;chosenGroup=null;}
    options={...value};if(redraw)draw();
   },

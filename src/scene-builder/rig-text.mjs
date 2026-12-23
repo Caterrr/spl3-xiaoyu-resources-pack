@@ -1,7 +1,6 @@
 const labels={
  zonebody:['身体','Body','体','몸'],zoneface:['表情','Face','表情','표정'],zonehair:['头发','Hair','髪','머리'],
  zoneL:['左手','L hand','左手','왼손'],zoneR:['右手','R hand','右手','오른손'],
- axes:['三轴旋转','Three-axis rotation','3軸回転','3축 회전'],
  freeDrag:['拖动','Drag','ドラッグ','드래그'],
  nearby:['选择关节','Choose a joint','関節を選択','관절 선택'],
  keys:['方向键选择关节，回车选择重叠的关节，G 拖动，R 旋转','Arrow keys select joints, Enter opens overlapping joints, G to drag, R to rotate','矢印キーで関節を移動、Enterで重なる関節を選択、Gで移動、Rで回転','방향키로 관절을 이동하고 Enter로 겹친 관절 선택, G로 이동, R로 회전'],

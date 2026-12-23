@@ -399,8 +399,6 @@
 #surface[data-tool=pose] canvas:active {cursor:grabbing;}
 #surface .sb-joint-overlay {position:absolute;inset:0;width:100%;height:100%;pointer-events:none;}
 .sb-joint-overlay [data-ring] {filter:drop-shadow(0 1px 1px #000c);stroke-linecap:round;}
-.sb-joint-overlay [data-ring=screen] {fill:none;stroke:#fff;stroke-width:2.5;}
-.sb-joint-overlay [data-grip] {fill:var(--sb-accent);stroke:#fff;stroke-width:2;filter:drop-shadow(0 1px 1px #101010);}
 .sb-joint-overlay path[data-part] {fill:none;stroke:var(--sb-accent);stroke-linecap:round;stroke-linejoin:round;opacity:.36;}
 .sb-joint-overlay[data-dragging] path[data-part] {opacity:.16;}
 .sb-joint-overlay circle[data-part] {fill:var(--sb-accent);opacity:.22;}
@@ -419,7 +417,6 @@
 .sb-joint-overlay [data-joint][data-lit] {--joint:var(--sb-accent);stroke-width:3;}
 .sb-joint-overlay [data-kind=point] {fill:var(--joint);stroke:white;stroke-width:1.5;}
 .sb-joint-overlay [data-kind=point]:is([data-active],[data-lit]) {stroke-width:2;}
-.sb-joint-overlay [data-kind=pivot][data-active] {fill:#171717;stroke:#fff;stroke-width:2;}
 .sb-joint-overlay [data-kind=eye] {stroke-width:1.8;}
 .sb-joint-overlay[data-rotating] [data-joint]:not([data-active],[data-lit]) {opacity:.65;}
 .sb-joint-overlay[data-dragging] :is([data-joint]:not([data-active]),line,[data-plus-mark]) {opacity:.09;}
@@ -435,7 +432,6 @@
 .sb-rig-hud svg {flex:none;}
 .sb-rig-transform {display:flex;max-width:60%;border-radius:99px;background:#141414e8;pointer-events:auto;}
 .sb .sb-rig-transform button {max-width:none;background:transparent;}
-.sb .sb-rig-transform #rig-axes {order:-1;font-family:system-ui,sans-serif;font-size:.78rem;padding-inline:9px;}
 .sb-rig-zones {display:flex;min-width:0;align-items:stretch;border-bottom:1px solid var(--sb-edge);}
 .sb .sb-rig-zones button {
   flex:1;min-width:0;min-height:44px;background:none;border-radius:0;padding:4px 2px;
@@ -450,7 +446,6 @@
 .sb-fields .sb-rig-field[data-parameter=Z] label {color:#88adff;}
 @container (max-width:359px) {
   .sb .sb-rig-hud #rig-focus {max-width:58px;padding:5px;flex-direction:column;gap:2px;font-size:.74rem;}
-  .sb .sb-rig-transform #rig-axes {order:1;}
   .sb .sb-rig-transform {flex-direction:column;align-items:stretch;border-radius:22px;}
   .sb .sb-rig-hud .sb-rig-transform button {width:52px;min-height:44px;padding:4px 2px;font-size:.74rem;white-space:normal;}
 }
