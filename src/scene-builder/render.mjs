@@ -378,9 +378,13 @@ export function makeStage(surface,onCamera,onSelect,onTransform,onJoint,onSample
   return tool==='pose'&&entry?.ready&&!entry.pending&&!entry.error&&entry.wrapper.visible&&!exporting?entry:null;
  }
  // Looking closely at a finger must not change the saved composition.
- function unfocus(){
+ function unfocus(backToBody=false){
   if(!focus)return;
-  const prev=focus;focus=null;setCamera(prev);onSample?.();
+  if(backToBody&&focus.bodyView){
+   const prev=focus.bodyView;delete focus.bodyView;
+   focus.hand=false;setCamera(prev,true);
+  }else setCamera(focus);
+  onSample?.();
  }
  // In a group photo the active actor can be only a few pixels tall.
  // Frame the body once on entry, without following the pointer while posing.
@@ -407,7 +411,7 @@ export function makeStage(surface,onCamera,onSelect,onTransform,onJoint,onSample
   const extent=box.getSize(new T.Vector3());
   extent.x+=.32*size;
   const dist=frameDistance(extent,cam);
-  focus=snapCamera();
+  focus=snapCamera();focus.framed=true;
   setCamera({...focus,target:target.toArray(),position:dir.multiplyScalar(dist).add(target).toArray()},true);
   onSample?.();
  }
@@ -418,7 +422,9 @@ export function makeStage(surface,onCamera,onSelect,onTransform,onJoint,onSample
   const center=(face?rig.get('Head'):c.bone).getWorldPosition(new T.Vector3());
   const size=rig.character.getWorldScale(new T.Vector3()).x;
   const dir=focus?new T.Vector3().fromArray(focus.position).sub(new T.Vector3().fromArray(focus.target)).normalize():cam.position.clone().sub(orbit.target).normalize();
-  let targetSize=(face?(rig.s2?.64:.73):.78)*size;
+  // Leave enough room between the eyes and brows to edit them by touch.
+  const faceSize=clamp(Math.min(canvas.clientWidth,canvas.clientHeight)/310,.73,1);
+  let targetSize=(c.group==='face'?(rig.s2?.51:.56)*faceSize:face?(rig.s2?.64:.73):.78)*size;
   if(face){
    const forward=rig.headOrientation();
    center.add(new T.Vector3(0,rig.s2?.18:.21,0).applyQuaternion(forward).multiplyScalar(size));
@@ -449,6 +455,9 @@ export function makeStage(surface,onCamera,onSelect,onTransform,onJoint,onSample
    targetSize=Math.max(size*.26,box.getSize(new T.Vector3()).length()*.91);
   }
   const dist=targetSize*.6/Math.tan(rads(cam.fov)/2)/Math.min(1,cam.aspect)+targetSize*.31;
+  // Preserve the temporary full-body framing of a small actor across
+  // close-ups. Leaving the editor still restores the original group shot.
+  if(retarget&&focus?.framed)focus.bodyView??=snapCamera();
   focus??=snapCamera();focus.hand=c.group==='fingers';
   setCamera({...focus,position:center.clone().addScaledVector(dir,dist).toArray(),target:center.toArray()},true);
   onSample?.();
@@ -476,13 +485,14 @@ export function makeStage(surface,onCamera,onSelect,onTransform,onJoint,onSample
  function previewPose(){
   moveFrame??=requestAnimationFrame(()=>{moveFrame=null;draw();});
  }
- const overlay=poseOverlay({canvas,surface,cam,current:editable,draw,previewPose,select:onJoint,commit:commitPose,sample:onSample,zoom:pinchZoom});
- function pick(x,y){
+ const overlay=poseOverlay({canvas,surface,cam,current:editable,draw,previewPose,select:onJoint,commit:commitPose,sample:onSample,zoom:pinchZoom,frontHit});
+ function pick(x,y){return frontHit(x,y)?.id;}
+ function frontHit(x,y){
   rayAt(x,y);
   for(const hit of ray.intersectObjects(root.children,true)){
    let o=hit.object, id=null, visible=true;
    while(o&&o!==root){if(!o.visible)visible=false;id??=o.userData.sceneId;o=o.parent;}
-   if(id&&visible)return id;
+   if(id&&visible)return {id,hit};
   }
  }
  function pickArrow(x,y){
@@ -508,7 +518,7 @@ export function makeStage(surface,onCamera,onSelect,onTransform,onJoint,onSample
  canvas.addEventListener('pointerdown',event=>{
   if(event.button!==0)return;
   if(tool==='view'||tool==='pose'){
-   active=[event.clientX,event.clientY];
+   active=event.pointerType==='touch'&&!event.isPrimary?null:[event.clientX,event.clientY];
    if(tool==='view'&&!locked&&['x','y','z'].includes(axis)){
     cameraGesture={base:snapCamera(),pointer:event.pointerId,axis,changed:false};canvas.setPointerCapture(event.pointerId);
    }

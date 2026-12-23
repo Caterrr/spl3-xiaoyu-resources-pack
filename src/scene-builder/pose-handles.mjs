@@ -1,7 +1,7 @@
 export const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 const clamp=(x,lo,hi)=>Math.max(lo,Math.min(x,hi));
 
-const rank=id=>id==='Head'?1:id==='Skl_Root'?2:/^Wrist_[LR]$/.test(id)?3:/^Ankle_[LR]$/.test(id)?4:/^Leg_2_/.test(id)?5:
+const rank=id=>/^Gaze_[LR]$/.test(id)?0:id==='Head'?1:id==='Skl_Root'?2:/^Wrist_[LR]$/.test(id)?3:/^Ankle_[LR]$/.test(id)?4:/^Leg_2_/.test(id)?5:
   /^Arm_2_/.test(id)?6:id==='Spine_3'?7:id==='Gaze'?8:/^Ear_/i.test(id)?9:/^(HairRoot|Front_1|Hair_1_[LR])$/.test(id)?10:11;
 const area=id=>/^(Finger|Grip|Wrist|Weapon|Arm|Elbow)/i.test(id)?'arm':
   /^(Ankle|Leg|Toe|Knee|crotch)/i.test(id)?'leg':/^(Hair|Front|Nape|Side)/.test(id)?'hair':
@@ -13,7 +13,7 @@ export function layoutHandles(candidates,w,h,coarse,obstacles=[]){
  if(!(w>0&&h>0))return [];
  const gap=coarse?44:26,margin=Math.min(gap/2,w/2,h/2),limit=coarse?16:9;
  const gap2=gap*gap;
- const compact=coarse?clamp((268-h)/60,0,1):0;
+ const compact=coarse?clamp((268-h)/52,0,1):0;
  const used=new Set(),points=[],main=[],handles=[];
  const bounded=([x,y])=>[clamp(x,margin,w-margin),clamp(y,margin,h-margin)];
  function safe([x,y]){
@@ -63,11 +63,14 @@ export function layoutHandles(candidates,w,h,coarse,obstacles=[]){
  }
  if(compact){
   const center=main.find(p=>p.id==='Skl_Root');
-  const slots={Head:[0,24],Spine_3:[0,69],Skl_Root:[0,114],Arm_1:[46,60],Arm_2:[54,104],Wrist:[80,141],Leg_2:[35,146],Ankle:[32,192]};
+  // Keep the knee markers clear of the actual palm and ankle. The
+  // outermost lane fits between the top and bottom toolbars.
+  const slots={Head:[0,25],Spine_3:[0,70],Skl_Root:[0,122],Arm_1:[45,58],Arm_2:[46,102.5],Wrist:[83.5,128],Leg_2:[47,155],Ankle:[22.25,192]};
   if(center)for(const {id,at,pivot,side} of main){
    const slot=slots[id.replace(/_[LR]$/,'')];
    if(!slot)continue;
-   const x=center.pivot[0]+Math.sign(pivot[0]-center.pivot[0])*slot[0],y=slot[1]*h/214;
+   const mid=clamp(center.pivot[0],Math.min(w/2,140),Math.max(w/2,w-140));
+   const x=mid+Math.sign(pivot[0]-center.pivot[0])*slot[0],y=slot[1]*h/214;
    if(distance([x,y],pivot)>(side?61:33))continue;
    at[0]+=(x-at[0])*compact;at[1]+=(y-at[1])*compact;
   }
@@ -82,7 +85,8 @@ export function layoutHandles(candidates,w,h,coarse,obstacles=[]){
     overlap=true;
     const dx=d>.001?(a.at[0]-b.at[0])/d:(a.side==='R'?-1:1);
     const dy=d>.001?(a.at[1]-b.at[1])/d:0;
-    const shift=(gap+.2-d)*.5,share=a.id==='Head'?.15:b.id==='Head'?1.85:1;
+    const shift=(gap+.2-d)*.5;
+    const share=a.priority===b.priority?1:a.priority===0?0:b.priority===0?2:a.id==='Head'?.15:b.id==='Head'?1.85:1;
     a.at[0]+=dx*shift*share;a.at[1]+=dy*shift*share;
     b.at[0]-=dx*shift*(2-share);b.at[1]-=dy*shift*(2-share);
    }
@@ -90,7 +94,7 @@ export function layoutHandles(candidates,w,h,coarse,obstacles=[]){
   if(!overlap)break;
   for(const node of main){
    const {id,at,pivot,side}=node;
-   const scale=Math.max(1,distance(at,pivot)/(id==='Head'?6:coarse&&side?39+18*compact:id==='Skl_Root'?9+11*compact:coarse?19+10*compact:limit));
+   const scale=Math.max(1,distance(at,pivot)/(id==='Head'?6+14*compact:coarse&&side?39+18*compact:id==='Skl_Root'?9+11*compact:coarse?19+10*compact:limit));
    node.at=bounded(at.map((x,k)=>pivot[k]+(x-pivot[k])/scale));
   }
  }
@@ -99,7 +103,7 @@ export function layoutHandles(candidates,w,h,coarse,obstacles=[]){
  const spread=coarse?46+compact*12:16;
  // On compact screens look in a small radius around the joint before
  // sharing a handle. Hands, feet and the center line get first choice.
- if(coarse)points.sort((a,b)=>a.priority-b.priority);
+ if(coarse||points.some(n=>n.priority===0))points.sort((a,b)=>a.priority-b.priority);
  const locate=node=>{
   const {at:[x,y],priority}=node;
   const s=node.side==='R'?-1:1;
@@ -141,7 +145,7 @@ export function layoutHandles(candidates,w,h,coarse,obstacles=[]){
  return handles;
 }
 
-// Measure a projected wire, including long straight edges between vertices.
+// Distance to the visible head arc, including its arrowheads.
 export function wireDistance(paths,x,y){
  let best=Infinity;
  for(const path of paths)for(let i=1;i<path.length;i++){
@@ -154,7 +158,7 @@ export function wireDistance(paths,x,y){
 
 // A gap between hit regions keeps a touch between neighbors from choosing
 // either. Do not let a linked gaze handle steal touches near an individual eye.
-export function pickHandle(hits,p,touch){
+export function pickHandle(hits,p,touch,blocked){
  let best=Infinity,second=Infinity,hit;
  for(const h of hits){
   const d=distance(p,h.at);
@@ -164,23 +168,22 @@ export function pickHandle(hits,p,touch){
  // Mixed mouse/touch devices can get a touch on the more compact layout.
  // Ignore ambiguous taps instead of letting list order pick the joint.
  const margin=touch?5:2;
- const distinct=second-best>=margin;
- // Small shapes have a generous centre. On the big Blender controls
- // grabbing any visible edge works, even far from the pivot.
- if(distinct&&best<(touch?6:4))return hit;
- let edge,near=Infinity,other=Infinity;
+ const arc=hits.find(h=>h.contours);
+ const edge=arc?wireDistance(arc.contours,...p):Infinity;
+ if(edge<3)return arc;
+ if(second-best<margin&&best<(touch?25:15))return blocked;
+ if(best<(touch?21:12))return hit;
+ if(edge<(touch?11:6))return arc;
+}
+
+// When handles spread apart, preserve the original anatomical target as
+// well. A tight radius here leaves the space around crowded joints neutral.
+export function pickPivot(hits,p,touch){
+ let best=touch?10:7,second=Infinity,hit;
  for(const h of hits){
-  if(!h.contours)continue;
-  const m=wireDistance(h.contours,...p);
-  if(m<near){other=near;near=m;edge=h;}
-  else other=Math.min(other,m);
+  const d=Math.min(distance(h.pivot,p),h.origin?distance(h.origin,p):Infinity);
+  if(d<best){second=hit?best:second;best=d;hit=h;}
+  else second=Math.min(second,d);
  }
- if(near<(touch?11:6)){
-  if(other-near<margin*.55)return;
-  // A fingertip between a small centre and another cage must not
-  // drag the other joint merely because its wire passes through here.
-  if(edge!==hit&&best<(touch?13:8)&&near>1.4)return;
-  return edge;
- }
- if(distinct&&best<(touch?21:12))return hit;
+ if(second-best>=(touch?4:2))return hit;
 }

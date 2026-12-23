@@ -8,7 +8,7 @@ const fullReset=(c,rotate)=>!rotate&&['bend','reach'].includes(c.type);
 
 export function createRigPanel({make,btn,menu,disclosure,lang,text,stage,selected,refresh,patch,activate}){
  const t=k=>rigText(k,lang()),name=c=>jointName(c,lang());
- const defaults={id:'Head',zone:'body',mirror:false,rotate:false,pin:false};
+ const defaults={id:'Head',zone:'body',mirror:false,rotate:false,axes:false,pin:false};
  const options={...defaults};
  let sync=()=>{},cancelInput,full=false;
  const dock=make('div','',{class:'sb-fields sb-rig-dock',hidden:''});
@@ -18,20 +18,24 @@ export function createRigPanel({make,btn,menu,disclosure,lang,text,stage,selecte
  const transform=make('div','',{class:'sb-rig-transform',role:'group'});
  const modes=[false,true].map(rotate=>btn('',()=>{
   if(rotate===options.rotate)return;
-  cancel();options.rotate=rotate;
+  cancel();options.rotate=rotate;options.axes=false;
   if(!rotate)options.id=options.id.replace(/^Leg_1_/,'Leg_2_');
-  stage().configurePose(options);refresh();
+  configure();refresh();
  },{id:rotate?'rig-rotate':'rig-drag','aria-keyshortcuts':rotate?'R':'G'}));
+ const axes=btn('XYZ',()=>{
+  cancel();options.axes=!options.axes;
+  configure();refresh();
+ },{id:'rig-axes'});
  const current=make('span','',{'aria-live':'polite'});
  focus.innerHTML=magnifier;
- focus.append(current);transform.append(...modes);hud.append(focus,transform);
+ focus.append(current);transform.append(...modes,axes);hud.append(focus,transform);
  document.getElementById('stage-box').append(hud);
 
  function cancel(){
   cancelInput?.();
   stage()?.cancelPose();
  }
- function select(id){
+ function select(id,restore){
   const editor=stage();
   if(!editor?.entry(selected()?.id)?.puppet?.controls.has(id))return;
   const rig=editor.entry(selected().id).puppet;
@@ -41,7 +45,8 @@ export function createRigPanel({make,btn,menu,disclosure,lang,text,stage,selecte
   if(!isRotatable(c))options.rotate=false;
   // Selecting one eye always looks independently of mirrored eyelids.
   if(c.type==='gaze')options.mirror=false;
-  editor.configurePose(options);refresh();
+  if(restore)Object.assign(options,{mirror:restore.mirror,rotate:restore.rotate,axes:restore.axes});
+  configure();refresh();
  }
  function hide(){
   if(!hud.hidden)Object.assign(options,defaults);
@@ -54,12 +59,21 @@ export function createRigPanel({make,btn,menu,disclosure,lang,text,stage,selecte
  function beginActor(){
   cancel();Object.assign(options,defaults);hide();
  }
+ // Lay out the controls before measuring the free space in the viewport.
+ function configure(){
+  const editor=stage(),c=editor.entry(selected()?.id)?.puppet?.controls.get(options.id);
+  if(c)updateHUD(c);
+  editor.configurePose(options);
+ }
  function updateHUD(c){
   const zoomed=!!stage()?.focused();
   focus.setAttribute('aria-pressed',String(zoomed));
   focus.title=zoomed?t('unfocus'):t('focus')+' · '+name(c);
   focus.setAttribute('aria-label',focus.title);
   current.textContent=name(c);
+  axes.hidden=!options.rotate;
+  axes.title=t('axes');axes.setAttribute('aria-label',axes.title+' (XYZ)');
+  axes.setAttribute('aria-pressed',String(options.axes));
   transform.hidden=!isRotatable(c);
   transform.setAttribute('aria-label',name(c));
   for(const [i,b] of modes.entries()){
@@ -152,9 +166,9 @@ export function createRigPanel({make,btn,menu,disclosure,lang,text,stage,selecte
     const previous=rig.controls.get(options.id);
     // Changing hands keeps the same digit selected when the rig supplies it.
     const id=ids.includes(previous?.mate)?previous.mate:ids[0];
-    Object.assign(options,{zone:key,id,rotate:false,mirror:false});
-    stage().configurePose(options);
-    if(key==='body')stage().unfocus();
+    Object.assign(options,{zone:key,id,rotate:false,axes:false,mirror:false});
+    configure();
+    if(key==='body')stage().unfocus(true);
     else stage().zoomJoint(id,true);
     refresh();
    },{'data-rig-zone':key,'aria-pressed':String(key===options.zone)}));

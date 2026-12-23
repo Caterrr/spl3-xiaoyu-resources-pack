@@ -76,7 +76,9 @@ export function createGaze(character){
    const at=[(1+p.x)*w/2,(1-p.y)*h/2],radius=Math.max(24,len*scale[0]/.006);
    const start=value;
    const drag=(x,y)=>gazeVector(start[0]+(x*dx+y*dy)/len/radius,start[1]+(y*dx-x*dy)/len/radius);
-   return {at,spec:[name],drag};
+   const neutral=value[0]||value[1]?point(u-value[0]*scale[0]*(packed?.25:1),v-value[1]*scale[1])?.project(cam):null;
+   const home=neutral?[(1+neutral.x)*w/2,(1-neutral.y)*h/2]:at;
+   return {at,home,spec:[name],drag};
   }
   return {name,set,project};
  });

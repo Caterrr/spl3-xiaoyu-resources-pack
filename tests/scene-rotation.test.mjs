@@ -1,11 +1,38 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {Bone,Euler,Quaternion,Vector3} from '../src/vendor/three/build/three.module.min.js';
-import {rotationRings,pickRing,ringDrag,rotateJoint} from '../src/scene-builder/rotation-rings.mjs';
+import {rotationRings,screenRing,pickRing,ringDrag,rotateJoint} from '../src/scene-builder/rotation-rings.mjs';
 import {project,normalizeProject} from '../src/scene-builder/project.mjs';
 
 const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-6,a+' != '+b);
 const ringSet=(q=new Quaternion())=>rotationRings([160,140],q,50,[[166,85],[155,170]],320,280);
+
+test('the default dial turns around the screen normal regardless of the bone and camera frames',()=>{
+ for(let i=0;i<21;i++){
+  const frame=new Quaternion().setFromEuler(new Euler(i/3,i/5,-i/8));
+  const ring=screenRing([125,110],frame,63,[[188,110]]);
+  close(ring.unit.clone().applyQuaternion(frame).distanceTo(new Vector3(0,0,1)),0);
+  assert.notDeepEqual(ring.grip,[188,110]);
+  const sample=i=>[125+63*Math.cos(i*Math.PI/32),110-63*Math.sin(i*Math.PI/32)];
+  for(let i=0;i<64;i++)assert.equal(pickRing([ring],sample(i),false),ring);
+  assert.equal(pickRing([ring],[207,110],true),ring);
+  assert.equal(pickRing([ring],[207,110],false),null);
+  assert.equal(pickRing([ring],ring.center,true),null);
+  const turn=ringDrag(ring,sample(0));
+  for(let j=1;j<=64;j++)close(turn(sample(j)),j*Math.PI/32);
+  close(turn(sample(48)),1.5*Math.PI);
+ }
+});
+
+test('crossing the dial centre pauses rotation and never adds a half turn',()=>{
+ const ring=screenRing([90,90],new Quaternion(),60);
+ const turn=ringDrag(ring,[150,90]);
+ close(turn([90,30]),Math.PI/2);
+ close(turn([88,94]),Math.PI/2);
+ close(turn([90,150]),Math.PI/2);
+ close(turn([90,30]),Math.PI/2);
+ close(turn([150,90]),0);
+});
 
 test('X, Y and Z remain individually accessible on touch and desktop at varying view angles',()=>{
  for(let i=0;i<50;i++){
